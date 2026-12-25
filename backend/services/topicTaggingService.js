@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import TopicAlias from "../models/topicAliasModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import { normalizeTopicTags } from "../utils/topicTagValidation.js";

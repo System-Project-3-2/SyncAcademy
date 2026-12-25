@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
 
 const round4 = (value) => Number(Number(value || 0).toFixed(4));

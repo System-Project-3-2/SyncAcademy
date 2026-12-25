@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Enrollment Service
  * Handles all enrollment-related API calls

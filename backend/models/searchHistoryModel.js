@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import mongoose from "mongoose";
 
 const searchHistorySchema = new mongoose.Schema(

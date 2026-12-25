@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * EmptyState Component
  * Displays a polished placeholder when there's no content

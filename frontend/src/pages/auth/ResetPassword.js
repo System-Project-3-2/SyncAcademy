@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Reset Password Page
  * Allows users to reset their password using OTP

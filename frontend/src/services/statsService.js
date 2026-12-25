@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Statistics Service
  * Handles dashboard statistics API calls

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Routes
  * Routes for user profile operations

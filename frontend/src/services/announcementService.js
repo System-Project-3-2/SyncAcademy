@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Announcement Service
  * API calls for course notice / announcement features

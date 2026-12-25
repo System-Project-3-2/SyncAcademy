@@ -1,9 +1,13 @@
 node_modules
 .env
 uploads/
+# Files kept by STORAGE_PROVIDER=local
+backend/storage/
 *.log
 *.vscode
 *.txt
+!Licence.txt
+!requirements*.txt
 backend/ml/model_registry/*
 backend/ml/reports/*
 

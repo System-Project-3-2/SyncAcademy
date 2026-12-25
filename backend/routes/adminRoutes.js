@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Routes
  * All routes require authentication and admin role

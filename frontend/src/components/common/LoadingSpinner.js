@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * LoadingSpinner Component
  * Displays a centered loading spinner with dark mode support

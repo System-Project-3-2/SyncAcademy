@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Auth Pages Index
  * Export all auth pages from a single point

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Management Page
  * CRUD interface for managing courses (Admin/Teacher)

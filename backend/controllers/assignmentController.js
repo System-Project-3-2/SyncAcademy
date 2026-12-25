@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Assignment Controller
  * Handles CRUD for assignments and student submissions/grading
@@ -7,10 +8,9 @@ import Submission from "../models/submissionModel.js";
 import Course from "../models/courseModel.js";
 import Enrollment from "../models/enrollmentModel.js";
 import User from "../models/userModel.js";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
+import { deleteFile, parseRemovedFiles, saveFile } from "../utils/fileStorage.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
-import deletefromCloudinary from "../utils/cloudinaryDelete.js";
 import path from "path";
 import PDFDocument from "pdfkit";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
@@ -120,6 +120,7 @@ export const getAssignmentsByCourse = async (req, res) => {
       });
 
       assignments.forEach((a) => {
+        delete a.resultSheetUrl; // lists every student's marks
         const sub = subMap[a._id.toString()];
         if (sub) {
           if (sub.grade !== null && sub.grade !== undefined) {
@@ -170,6 +171,9 @@ export const getAssignment = async (req, res) => {
       return res.status(404).json({ message: "Assignment not found" });
     }
 
+    // The result sheet lists every student's marks
+    if (req.user.role === "student") assignment.resultSheetUrl = undefined;
+
     res.json(assignment);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -204,9 +208,10 @@ export const updateAssignment = async (req, res) => {
 
     // Remove specified attachments
     if (removeAttachments) {
-      const toRemove = Array.isArray(removeAttachments) ? removeAttachments : [removeAttachments];
-      for (const url of toRemove) {
-        try { await deletefromCloudinary(url); } catch { /* best effort */ }
+      const toRemove = parseRemovedFiles(removeAttachments);
+      // Only this assignment's own files: the list comes from the client
+      for (const { fileUrl } of assignment.attachments.filter((a) => toRemove.includes(a.fileUrl))) {
+        try { await deleteFile(fileUrl); } catch { /* best effort */ }
       }
       assignment.attachments = assignment.attachments.filter(
         (a) => !toRemove.includes(a.fileUrl)
@@ -246,16 +251,16 @@ export const deleteAssignment = async (req, res) => {
       return res.status(403).json({ message: "You can only delete assignments in your own courses" });
     }
 
-    // Delete attachments from cloudinary
+    // Delete attachment files
     for (const att of assignment.attachments) {
-      try { await deletefromCloudinary(att.fileUrl); } catch { /* best effort */ }
+      try { await deleteFile(att.fileUrl); } catch { /* best effort */ }
     }
 
-    // Delete submission files from cloudinary
+    // Delete submission files
     const submissions = await Submission.find({ assignment: assignment._id }).lean();
     for (const sub of submissions) {
       if (sub.fileUrl) {
-        try { await deletefromCloudinary(sub.fileUrl); } catch { /* best effort */ }
+        try { await deleteFile(sub.fileUrl); } catch { /* best effort */ }
       }
     }
 
@@ -312,9 +317,9 @@ export const submitAssignment = async (req, res) => {
     if (req.file) {
       // Delete old file if re-submitting
       if (existing?.fileUrl) {
-        try { await deletefromCloudinary(existing.fileUrl); } catch { /* best effort */ }
+        try { await deleteFile(existing.fileUrl); } catch { /* best effort */ }
       }
-      fileUrl = await uploadToCloudinary(req.file.path);
+      fileUrl = await saveFile(req.file.path);
       fileName = req.file.originalname;
     }
 
@@ -845,8 +850,8 @@ export const generateResultSheet = async (req, res) => {
       stream.on("error", reject);
     });
 
-    // Upload to Cloudinary
-    const pdfUrl = await uploadToCloudinary(tmpFile);
+    // Store the sheet
+    const pdfUrl = await saveFile(tmpFile);
 
     // Clean up temp file
     fs.unlink(tmpFile, () => {});
@@ -893,10 +898,10 @@ export const saveEvaluatedFile = async (req, res) => {
 
     // Delete old evaluated file if exists
     if (submission.evaluatedFileUrl) {
-      try { await deletefromCloudinary(submission.evaluatedFileUrl); } catch { /* best effort */ }
+      try { await deleteFile(submission.evaluatedFileUrl); } catch { /* best effort */ }
     }
 
-    const fileUrl = await uploadToCloudinary(req.file.path);
+    const fileUrl = await saveFile(req.file.path);
     submission.evaluatedFileUrl = fileUrl;
     await submission.save();
 

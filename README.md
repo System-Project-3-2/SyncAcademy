@@ -2,7 +2,7 @@
 A modern academic platform for AI-assisted learning, analytics, and role-based course operations.
 
 ![Build](https://img.shields.io/badge/build-To%20Be%20Confirmed-lightgrey)
-![License](https://img.shields.io/badge/license-To%20Be%20Confirmed-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-blue)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Last Updated](https://img.shields.io/badge/last%20updated-2026--04--24-success)
 
@@ -38,8 +38,9 @@ A modern academic platform for AI-assisted learning, analytics, and role-based c
   - [Auth Strategy](#auth-strategy)
   - [Error Handling Conventions](#error-handling-conventions)
 - [Setup and Installation](#setup-and-installation)
-  - [Prerequisites](#prerequisites)
-  - [Local Setup (Frontend and Backend)](#local-setup-frontend-and-backend)
+  - [Quick start with Docker](#quick-start-with-docker)
+  - [Demo accounts](#demo-accounts)
+  - [Setup without Docker](#setup-without-docker)
   - [Environment Variable Template Tables](#environment-variable-template-tables)
   - [Run, Build, Test Commands](#run-build-test-commands)
 - [Deployment](#deployment)
@@ -331,10 +332,10 @@ gantt
 | Layer | Technology |
 |---|---|
 | **Frontend** | React 18, React Router v6, Material UI (MUI), Axios |
-| **Backend** | Node.js 18.x, Express, Mongoose, JWT + bcryptjs |
+| **Backend** | Node.js 24 (20.19+ and 22.13+ also supported), Express, Mongoose, JWT + bcryptjs |
 | **Database** | MongoDB |
-| **AI/ML** | Ollama (llama3.1), OpenAI SDK, Python KT/training scripts |
-| **File Processing** | Cloudinary, mammoth, officeparser, pdfjs-dist |
+| **AI/ML** | Ollama (llama3.1), embeddings from Ollama, Hugging Face or OpenAI, Python KT/training scripts |
+| **File Processing** | Local disk or Cloudinary, mammoth, officeparser, pdfjs-dist |
 | **Tooling** | Nodemon, Node test runner, React scripts |
 | **Deployment** | Render (frontend + backend) |
 
@@ -414,78 +415,138 @@ gantt
 
 ## Setup and Installation
 
-### Prerequisites
-- Node.js 18.x
-- npm
-- MongoDB connection URI
-- Ollama (for chatbot runtime)
-- Optional: cloud/email credentials for production integrations
+There are two ways to run SyncAcademy. Neither needs an external account.
 
-### Local Setup (Frontend and Backend)
+| | Needs | Best for |
+|---|---|---|
+| [Docker](#quick-start-with-docker) | Docker with Compose 2.24 or later | Trying it out |
+| [Without Docker](#setup-without-docker) | Node.js, MongoDB, and Ollama for AI features | Development |
+
+### Quick start with Docker
 
 ```bash
-# Clone repository
-git clone <repo-url>
+git clone https://github.com/System-Project-3-2/Student-Aid-Semantic-Search.git
 cd Student-Aid-Semantic-Search
-
-# Backend setup
-cd backend
-npm install
-cp .env.example .env
-npm start
+docker compose --profile ollama up -d --build
+docker compose logs -f ollama-models
 ```
 
+The last command shows the AI models being downloaded (about 2 GB, first time only). When it ends, add the demo course:
+
 ```bash
-# Frontend setup
-cd ../frontend
-npm install
-cp .env.example .env
-npm start
+docker compose exec backend npm run seed:demo
 ```
 
-**Optional AI runtime:**
+Open http://localhost:3000 and sign in with one of the [demo accounts](#demo-accounts).
+
+**Other ways to start it:**
+
+- **Without AI:** run `docker compose up -d --build`, then the same seed command. Search, the tutor and the quiz generator then say that AI is unavailable. Uploading a material also needs AI, because its text is indexed for search. Everything else works.
+- **With Ollama already installed on your computer:** the containers can use it, so no models are downloaded twice. Pull `llama3.2:3b` and `hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16`, set the variable `OLLAMA_BASE_URL=http://host.docker.internal:11434` in a `.env` file next to `docker-compose.yml`, and start without `--profile ollama`. On Linux, Ollama must also accept connections from containers (`OLLAMA_HOST=0.0.0.0`).
+- **If port 3000 is in use:** put `WEB_PORT=3001` in the same `.env` file.
+
+`docker compose --profile ollama down` stops everything and keeps the data. Adding `-v` also deletes the data and the downloaded models.
+
+This setup accepts connections from your computer only, because its default secret and the demo passwords are public.
+
+### Demo accounts
+
+`npm run seed:demo` creates one account per role. The password of all three is `Demo1234`.
+
+| Role | Email |
+|---|---|
+| Student | `student@demo.example` |
+| Teacher | `teacher@demo.example` |
+| Admin | `admin@demo.example` |
+
+They share a course on data structures with five lecture notes, two quizzes, an assignment, an announcement and an event. The student has taken the first quiz, so mastery scores and recommendations have something to show. The notes were written for this project and may be redistributed (see `backend/demo/corpus`).
+
+Running the command again **resets the demo and removes everything the demo accounts added**. It refuses to run if the database holds other data, or with `NODE_ENV=production`.
+
+### Setup without Docker
+
+You need:
+
+- Node.js 24, or 20.19+ / 22.13+. With nvm, run `nvm install 24`.
+- MongoDB, running on your computer or hosted. If you have Docker: `docker run -d --name syncacademy-mongo -p 127.0.0.1:27017:27017 mongo:8.0.40`
+- [Ollama](https://ollama.com/download), for search and AI features
+
+**1. AI models** (skip this to run without AI)
 
 ```bash
-ollama serve
+ollama pull hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16
 ollama pull llama3.1
 ```
+
+The first model (67 MB) is for search. The second is for the tutor and quiz generator, and `OLLAMA_MODEL` in `backend/.env` can name a smaller one, such as `llama3.2:3b`.
+
+**2. Backend**
+
+```bash
+cd backend
+npm ci
+cp .env.example .env
+npm run seed:demo
+npm start
+```
+
+`.env.example` works as it is with a local MongoDB. If a setting is missing or invalid, the server names it when it starts.
+
+**3. Frontend**, in a second terminal
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+The website opens at http://localhost:3000. The commands are the same in PowerShell and in a Linux or macOS terminal.
+
+### Running without email
+
+Without `EMAIL_USER` and `EMAIL_PASS`, no email is sent. The demo accounts are already verified. For any other account, the verification code is printed in the server's log (`docker compose logs backend`), except with `NODE_ENV=production`.
 
 ### Environment Variable Template Tables
 
 #### Backend
 
+`backend/.env.example` lists every variable, including tuning options. The main ones:
+
 | Variable | Required | Example | Purpose |
 |---|---|---|---|
-| `MONGO_URI` | Yes | `mongodb+srv://...` | Database connection |
-| `JWT_SECRET` | Yes | `long-random-secret` | JWT signing |
+| `MONGO_URI` | Yes | `mongodb://127.0.0.1:27017/syncacademy` | Database connection |
+| `JWT_SECRET` | Yes | `long-random-secret` | Signs logins and file links |
+| `NODE_ENV` | On a public server | `production` | Hides verification codes from the log and refuses the example secret |
 | `PORT` | No | `5000` | API port |
 | `JWT_EXPIRES_IN` | No | `1h` | How long a login lasts |
+| `FRONTEND_URL` | Recommended | `https://www.example.com` | Links in emails, and the default allowed website |
 | `CORS_ORIGINS` | No | `https://a.example,https://b.example` | Websites allowed to call the API. Default: `FRONTEND_URL`, plus `http://localhost:3000` outside production |
+| `API_PUBLIC_URL` | With local files on a public server | `https://api.example.com` | Address of the API as browsers see it, used in file links. Default: `http://localhost:PORT` |
 | `JSON_BODY_LIMIT` | No | `1mb` | Largest JSON request accepted |
 | `TRUST_PROXY_HOPS` | No | `1` | Proxies in front of the server, so rate limits see real addresses. Default: `1` in production, otherwise `0` |
 | `ALLOW_TEST_EMAILS` | No | `false` | Development only: lets `student@test.com`, `teacher@test.com` and `admin@test.com` register |
-| `OLLAMA_BASE_URL` | For RAG | `http://localhost:11434` | Ollama runtime URL |
-| `OLLAMA_MODEL` | For RAG | `llama3.1` | Active model |
-| `CLOUDINARY_CLOUD_NAME` | Optional | `value` | File/media integration |
-| `CLOUDINARY_API_KEY` | Optional | `value` | File/media integration |
-| `CLOUDINARY_API_SECRET` | Optional | `value` | File/media integration |
-| `OPENAI_API_KEY` | Optional | `value` | AI provider integration |
-| `EMAIL_USER` | Optional | `value` | Email sender |
-| `EMAIL_PASS` | Optional | `value` | Email auth |
-| `FRONTEND_URL` | Recommended | `https://syncacademy.onrender.com` | Links in emails, and the default allowed website |
-| `EMBEDDING_PROVIDER` | Optional | `huggingface` | Embedding provider |
-| `HUGGINGFACE_API_KEY` | Optional | `value` | Embedding auth |
+| `STORAGE_PROVIDER` | No | `local` | `local` or `cloudinary`. Default: `cloudinary` if its settings are filled in, otherwise `local` |
+| `LOCAL_STORAGE_DIR` | No | `storage` | Folder for local files, relative to `backend/` |
+| `FILE_LINK_LIFETIME_SECONDS` | No | `3600` | How long a link to a local file works |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For Cloudinary | `value` | Cloudinary account |
+| `EMAIL_USER`, `EMAIL_PASS` | No | `value` | Gmail address and app password |
+| `EMBEDDING_PROVIDER` | No | `ollama` | `ollama` (local), `huggingface` (default) or `openai` |
+| `OLLAMA_EMBEDDING_MODEL`, `HUGGINGFACE_EMBEDDING_MODEL`, `OPENAI_EMBEDDING_MODEL` | No | `text-embedding-3-large` | Model used by each provider |
+| `HUGGINGFACE_API_KEY`, `OPENAI_API_KEY` | For that provider | `value` | Provider account |
+| `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama address |
+| `OLLAMA_MODEL` | No | `llama3.1` | Model for the tutor and quiz generator |
+
+After changing the embedding provider or model, upload the materials again. Vectors from different models can't be compared.
 
 #### Frontend
 
-| Variable | Required | Example | Purpose |
-|---|---|---|---|
-| `REACT_APP_LOCAL_API_BASE_URL` | Yes | `http://localhost:5000/api` | Local backend API |
-| `REACT_APP_REMOTE_API_BASE_URL` | Yes | `https://student-aid-1mvg.onrender.com/api` | Remote backend API |
-| `REACT_APP_API_BASE_URL` | Compatibility | `https://student-aid-1mvg.onrender.com/api` | Fallback API URL |
-| `VITE_LOCAL_API_BASE_URL` | Compatibility | `http://localhost:5000/api` | Local API URL |
-| `VITE_REMOTE_API_BASE_URL` | Compatibility | `https://student-aid-1mvg.onrender.com/api` | Remote API URL |
-| `VITE_API_BASE_URL` | Compatibility | `https://student-aid-1mvg.onrender.com/api` | Fallback API URL |
+All optional. They are read when the website is built.
+
+| Variable | Example | Purpose |
+|---|---|---|
+| `REACT_APP_LOCAL_API_BASE_URL` | `http://localhost:5000/api` | API address when the website is opened on `localhost` |
+| `REACT_APP_REMOTE_API_BASE_URL` | `https://api.example.com/api` | API address when it is opened anywhere else. Default: `/api` on the website's own address |
+| `REACT_APP_API_BASE_URL` | `https://api.example.com/api` | Older name for the one above |
 
 ### Run, Build, Test Commands
 
@@ -493,6 +554,7 @@ ollama pull llama3.1
 # Backend
 cd backend
 npm start
+npm run seed:demo # demo accounts and course
 npm test          # everything; the API tests need a MongoDB server (below)
 npm run test:kt   # calculation tests only, no database needed
 ```
@@ -528,7 +590,8 @@ npm run kt:sequence:train
 
 ### Production Setup Notes
 - Configure environment variables in hosting platform.
-- Ensure frontend points to deployed backend API.
+- Set `REACT_APP_REMOTE_API_BASE_URL` when building the frontend, unless the website passes `/api` on to the backend itself.
+- Many hosts erase the disk on restart. Use Cloudinary there, or put `LOCAL_STORAGE_DIR` on a permanent disk.
 - Configure SPA refresh rewrites for frontend hosting.
 - Validate CORS and `FRONTEND_URL` values for email links and browser flows.
 
@@ -553,7 +616,7 @@ npm run kt:sequence:train
 - Passing backend tests
 - Frontend build success
 - Smoke test of role-based routes
-- API health checks (including `/api/chat/health`)
+- API health checks: `/api/health` (server and database, no login needed) and `/api/chat/health` (AI model)
 
 > Coverage thresholds and required quality gates: **To Be Confirmed**.
 
@@ -664,13 +727,13 @@ Yes. Teacher/admin quiz generation workflows are available.
 Yes. Enrollment routes and role-based course participation workflows are included.
 
 **Q: What is required to run AI locally?**  
-Ollama runtime plus llama3.1 model availability.
+Ollama with an embedding model for search and a language model for the tutor and quizzes. See [Setup](#setup-and-installation).
 
 ---
 
 ## License
 
-**To Be Confirmed**
+MIT. See [Licence.txt](Licence.txt).
 
 ---
 

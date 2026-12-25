@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * StatCard Component
  * Displays a polished statistic card for dashboards with dark mode support

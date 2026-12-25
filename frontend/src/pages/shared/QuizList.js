@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * QuizList Page (Shared)
  * Shows quizzes for a course. Teachers see all (draft+published), students see only published.

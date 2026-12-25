@@ -1,12 +1,15 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import mongoose from "mongoose";
 import multer from "multer";
 import {
   corsOptions,
   hideServerErrors,
   rejectQueryOperators,
 } from "./middleware/securityMiddleware.js";
+import { signFileFields } from "./utils/fileStorage.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import materialRoutes from "./routes/materialRoutes.js";
@@ -27,9 +30,13 @@ import eventRoutes from "./routes/eventRoutes.js";
 import quizRoutes from "./routes/quizRoutes.js";
 import topicTagRoutes from "./routes/topicTagRoutes.js";
 import knowledgeTracingRoutes from "./routes/knowledgeTracingRoutes.js";
+import fileRoutes from "./routes/fileRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
 
 const app = express();
+
+// Every response turns stored file addresses into links the user can open
+app.set("json replacer", signFileFields);
 
 // Behind a hosting proxy, the visitor's real address is needed for rate limits
 app.set(
@@ -48,6 +55,14 @@ app.use(rejectQueryOperators);
 
 app.get("/", (req, res) => {
   res.send("Welcome to the Educational Materials API");
+});
+
+// For containers and monitoring: is the server able to answer requests?
+app.get("/api/health", (req, res) => {
+  const isDatabaseReady = mongoose.connection.readyState === 1;
+  res
+    .status(isDatabaseReady ? 200 : 503)
+    .json({ status: isDatabaseReady ? "ok" : "unavailable", database: isDatabaseReady });
 });
 
 app.use("/api/auth", authRoutes);
@@ -69,6 +84,7 @@ app.use("/api/events", eventRoutes);
 app.use("/api/quizzes", quizRoutes);
 app.use("/api/topic-tags", topicTagRoutes);
 app.use("/api/kt", knowledgeTracingRoutes);
+app.use("/api/files", fileRoutes);
 app.use("/", recommendationRoutes);
 
 // Uploads, request bodies and anything a route didn't handle itself

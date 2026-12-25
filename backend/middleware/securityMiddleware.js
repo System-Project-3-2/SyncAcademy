@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { normalizeEmail } from "../utils/validation.js";
 

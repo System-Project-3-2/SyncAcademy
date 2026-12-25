@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * QuizEdit Page (Teacher)
  * Edit an existing quiz: modify questions, title, and publish

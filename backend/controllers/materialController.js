@@ -1,9 +1,9 @@
+// SPDX-License-Identifier: MIT
 import Material from "../models/materialModel.js";
 import extractPdfText from "../utils/pdfParser.js";
 import extractDocText from "../utils/docParser.js";
 import extractPptx from "../utils/pptxParser.js";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
-import deletefromCloudinary from "../utils/cloudinaryDelete.js";
+import { deleteFile, isLocalFile, saveFile, signLocalFile } from "../utils/fileStorage.js";
 
 import MaterialChunk from "../models/materialChunkModel.js";
 import { chunkText } from "../utils/chunkText.js";
@@ -14,6 +14,7 @@ import Course from "../models/courseModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
 import { normalizeTopicTags, toTopicSlug } from "../utils/topicTagValidation.js";
+import { sendError } from "../utils/aiErrors.js";
 import { buildMaterialScope, canManageCourse } from "../utils/courseAccess.js";
 import { escapeRegex, parsePagination } from "../utils/validation.js";
 
@@ -176,10 +177,7 @@ export const uploadMaterial = async (req, res) => {
       embeddedChunks.push({ chunkText: chunk, embedding: await embedText(chunk) });
     }
 
-    const fileUrl = await uploadToCloudinary(file.path, {
-      originalName: file.originalname,
-      mimeType: file.mimetype,
-    });
+    const fileUrl = await saveFile(file.path);
 
     const explicitTopicTags = parseTopicTagsInput(req.body.topicTags, req.user._id);
     const selectedOrCreatedTopicTags = await buildTopicTagsFromSelection({
@@ -218,7 +216,7 @@ export const uploadMaterial = async (req, res) => {
     }).catch(() => {});
   } catch (error) {
     if (req.file) fs.rmSync(req.file.path, { force: true }); // remove the temp upload
-    res.status(500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -356,15 +354,15 @@ export const deleteMaterial = async (req, res) => {
       return res.status(403).json({ message: "Access denied. You can only delete your own materials." });
     }
 
-    // Delete from database first, then attempt Cloudinary cleanup
+    // Delete from database first, then attempt to remove the file
     await Material.findByIdAndDelete(id);
     await MaterialChunk.deleteMany({ materialId: id });
 
-    // Attempt Cloudinary deletion but don't fail the request if it errors
+    // Attempt to delete the file, but don't fail the request if it errors
     try {
-      await deletefromCloudinary(material.fileUrl);
-    } catch (cloudErr) {
-      console.error("Cloudinary delete failed (non-blocking):", cloudErr.message);
+      await deleteFile(material.fileUrl);
+    } catch (storageError) {
+      console.error("File delete failed (non-blocking):", storageError.message);
     }
 
     res.status(200).json({ message: "Material deleted successfully" });
@@ -382,6 +380,10 @@ export const getMaterialSignedUrl = async (req, res) => {
     const fileUrl = material.fileUrl;
     if (!fileUrl) {
       return res.status(400).json({ message: "File URL not available for this material." });
+    }
+
+    if (isLocalFile(fileUrl)) {
+      return res.status(200).json({ ...signLocalFile(fileUrl), signed: true });
     }
 
     const parseCloudinaryUrl = (urlString) => {

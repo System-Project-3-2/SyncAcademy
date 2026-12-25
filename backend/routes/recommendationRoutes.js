@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import { getRecommendationsByUserAndCourse } from "../controllers/knowledgeTracingController.js";

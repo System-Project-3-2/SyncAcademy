@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * API Configuration
  * Central configuration for axios instance with interceptors for auth
@@ -10,25 +11,17 @@ const isLocalHostname = (hostname) => {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 };
 
+/**
+ * Where the API is. On this computer that is the local backend. Anywhere else the
+ * address comes from the build settings, or is /api on the website's own address.
+ */
 const resolveApiBaseUrl = () => {
-  const localApiBaseUrl =
-    process.env.REACT_APP_LOCAL_API_BASE_URL ||
-    'http://localhost:5000/api';
-
-  const remoteApiBaseUrl =
-    process.env.REACT_APP_REMOTE_API_BASE_URL ||
-    process.env.REACT_APP_API_BASE_URL ||
-    'https://student-aid-1mvg.onrender.com/api';
-
-  if (typeof window !== 'undefined') {
-    if (isLocalHostname(window.location.hostname)) {
-      return normalizeUrl(localApiBaseUrl);
-    }
-
-    return normalizeUrl(remoteApiBaseUrl);
+  if (typeof window !== 'undefined' && isLocalHostname(window.location.hostname)) {
+    return normalizeUrl(process.env.REACT_APP_LOCAL_API_BASE_URL || 'http://localhost:5000/api');
   }
-
-  return normalizeUrl(remoteApiBaseUrl);
+  return normalizeUrl(
+    process.env.REACT_APP_REMOTE_API_BASE_URL || process.env.REACT_APP_API_BASE_URL || '/api'
+  );
 };
 
 // Create axios instance with base URL from environment variable

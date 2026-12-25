@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
 import { generateChatJSON } from "./ollamaService.js";

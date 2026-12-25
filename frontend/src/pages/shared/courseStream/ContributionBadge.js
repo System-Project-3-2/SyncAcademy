@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Chip } from '@mui/material';
 import { Star as StarIcon } from '@mui/icons-material';

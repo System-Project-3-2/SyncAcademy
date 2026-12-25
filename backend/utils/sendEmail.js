@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import nodemailer from "nodemailer";
 
 /**
@@ -55,6 +56,19 @@ const buildHtml = (name, message, link) => {
 </html>`;
 };
 
+export const isEmailConfigured = () => Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+
+/**
+ * What to tell someone who is waiting for a code.
+ * @param {string} message - Used when the server can send email
+ */
+export const codeSentMessage = (message) => {
+  if (isEmailConfigured()) return message;
+  return process.env.NODE_ENV === "production"
+    ? "This server can't send email, so no code was sent. Please contact the administrator."
+    : "Email is not set up on this server. Your code was printed in the server's log.";
+};
+
 /**
  * Send an email.
  * @param {string} to - Recipient address
@@ -75,7 +89,7 @@ export const sendEmail = async (to, subject, text, options = {}) => {
     console.log(`=================================\n`);
   }
 
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  if (!isEmailConfigured()) {
     console.warn("Email credentials not configured. Email not sent.");
     return;
   }

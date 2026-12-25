@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Service
  * Handles user profile operations

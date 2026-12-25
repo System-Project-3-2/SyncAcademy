@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Controller
  * CRUD operations for course management

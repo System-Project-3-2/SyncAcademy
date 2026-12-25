@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Quiz Controller
  * Handles AI quiz generation, CRUD, student attempts, and results
@@ -7,7 +8,7 @@ import QuizAttempt from "../models/quizAttemptModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import Course from "../models/courseModel.js";
 import { generateQuiz as generateQuizFromMaterials } from "../services/quizGeneratorService.js";
-import { UserFacingError } from "../utils/aiErrors.js";
+import { sendError } from "../utils/aiErrors.js";
 import { inferTopicTagsFromText } from "../services/topicTaggingService.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
 import {
@@ -182,7 +183,7 @@ export const generateQuiz = async (req, res) => {
 
     res.status(201).json(populated);
   } catch (error) {
-    res.status(error instanceof UserFacingError ? error.status : 500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 

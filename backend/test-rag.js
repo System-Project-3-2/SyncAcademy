@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Quick RAG Test Script
  * Run: node test-rag.js

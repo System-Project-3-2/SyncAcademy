@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import User from "../models/userModel.js";
 
 /** Find a user by email. Falls back to ignoring case, because older accounts kept the case they typed. */

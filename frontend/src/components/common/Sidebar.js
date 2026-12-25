@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Sidebar Component
  * Role-based sidebar navigation

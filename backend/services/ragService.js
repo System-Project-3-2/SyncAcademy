@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * RAG Service — Hybrid Adaptive Retrieval + Self-Evaluation Pipeline
  *

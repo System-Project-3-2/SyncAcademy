@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Announcement Model
  * Represents course announcements (Google Classroom-style stream posts)

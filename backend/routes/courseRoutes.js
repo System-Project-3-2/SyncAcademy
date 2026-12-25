@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Routes
  * Routes for course management

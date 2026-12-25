@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * AssignmentDetail Page (Teacher/Admin)
  * Shows assignment details + all submissions + grading dialog

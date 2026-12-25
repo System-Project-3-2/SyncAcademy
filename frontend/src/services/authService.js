@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Authentication Service
  * Handles all authentication-related API calls

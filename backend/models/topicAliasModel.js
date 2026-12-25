@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import mongoose from "mongoose";
 
 const topicAliasSchema = new mongoose.Schema(

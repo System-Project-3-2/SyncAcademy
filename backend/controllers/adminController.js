@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Controller
  * Handles all admin-related operations for user management

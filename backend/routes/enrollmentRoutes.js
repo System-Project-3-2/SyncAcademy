@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Enrollment Routes
  * Routes for course enrollment management

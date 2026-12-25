@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Teacher Dashboard
  * Overview of teacher's activities and statistics

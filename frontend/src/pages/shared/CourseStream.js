@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CourseStream Page — Notice & Discussion
  *

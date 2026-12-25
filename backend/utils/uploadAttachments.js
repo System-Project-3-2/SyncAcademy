@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: MIT
 import path from "path";
-import uploadToCloudinary from "./cloudinaryUpload.js";
+import { saveFile } from "./fileStorage.js";
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
 
 /**
- * Upload multer files to Cloudinary and return them as attachment records.
+ * Store multer files and return them as attachment records.
  * @param {Array} files - Files from multer (req.files)
  * @returns {Promise<Array<{fileName: string, fileUrl: string, fileType: "image"|"document"}>>}
  */
@@ -14,7 +15,7 @@ const uploadAttachments = async (files = []) => {
     const extension = path.extname(file.originalname).toLowerCase();
     attachments.push({
       fileName: file.originalname,
-      fileUrl: await uploadToCloudinary(file.path),
+      fileUrl: await saveFile(file.path),
       fileType: IMAGE_EXTENSIONS.has(extension) ? "image" : "document",
     });
   }

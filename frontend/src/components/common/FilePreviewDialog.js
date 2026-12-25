@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * File Preview Dialog Component
  * In-app file preview for PDFs, documents, and images
@@ -36,6 +37,8 @@ import {
   Description as FileIcon,
   ErrorOutline as ErrorIcon,
 } from '@mui/icons-material';
+
+import materialService from '../../services/materialService';
 
 // ── helpers ──────────────────────────────────────────────
 
@@ -80,6 +83,8 @@ const getPreviewUrl = (url, fileType) => {
   if (fileType === 'image') return url;
   if (fileType === 'pdf') return url;
   if (fileType === 'doc' || fileType === 'ppt') {
+    // Google can't read files kept on our own server
+    if (materialService.isLocalFile(url)) return null;
     return `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
   }
   return null;
@@ -320,7 +325,8 @@ const FilePreviewDialog = ({ open, onClose, material }) => {
                 onError={handleError}
                 style={{ border: 'none' }}
                 allow="autoplay"
-                sandbox="allow-scripts allow-same-origin allow-popups"
+                // Chrome refuses to show a PDF inside a sandboxed frame
+                sandbox={fileType === 'pdf' ? undefined : 'allow-scripts allow-same-origin allow-popups'}
               />
             )}
           </>

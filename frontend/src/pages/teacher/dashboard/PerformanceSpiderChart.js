@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Box, Typography, useTheme, alpha } from '@mui/material';
 

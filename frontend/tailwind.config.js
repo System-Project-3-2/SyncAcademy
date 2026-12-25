@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** @type {import('tailwindcss').Config} */
 const config = {
   // Enable dark mode with class strategy for manual toggle

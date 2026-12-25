@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Dashboard
  * System overview with key statistics - polished with dark mode support

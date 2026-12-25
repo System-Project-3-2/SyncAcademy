@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * AssignmentSubmit Page (Student)
  * Shows assignment details, submit file / text, and shows grade+feedback

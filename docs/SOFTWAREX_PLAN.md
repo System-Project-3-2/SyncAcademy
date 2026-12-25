@@ -129,9 +129,9 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G3 | **Fixed in Phase 1.** Students can post learning events without validation of enrolment or outcome | `knowledgeTracingController.js` | 1 |
 | G4 | **Fixed in Phase 1.** No rate limits, security headers or CORS allow-list | `server.js` | 1 |
 | G5 | **Fixed in Phase 1.** User text goes into regular expressions unescaped | search, course, material, admin, enrolment controllers | 1 |
-| G6 | `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
-| G7 | No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
-| G8 | No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
+| G6 | **Fixed in Phase 2.** `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
+| G7 | **Fixed in Phase 2.** No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
+| G8 | **Fixed in Phase 2.** No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
 | G9 | Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
 | G10 | Tutor receives chat history but never uses it | `ragService.js` | 4 |
 | G11 | Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
@@ -240,15 +240,15 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 
 The target is a reviewer with Docker and no accounts who has the system running from the README.
 
-- [ ] **2.1 Node version.** Set `engines` to a supported range that satisfies all dependencies, add `.nvmrc`, and correct the README.
-- [ ] **2.2 Licence.** Add `Licence.txt` with the text chosen in 0.2, and add a `.gitignore` exception for it and for `requirements*.txt`. Add the `license` field to each `package.json` and an SPDX header to each source file. Confirm with `git check-ignore`.
-- [ ] **2.3 Embedding providers.** Add a local option through Ollama beside Hugging Face and OpenAI. Make the model configurable. Show a clear error if a provider is not configured.
-- [ ] **2.4 Local file storage** as an alternative to Cloudinary, with the same access checks as signed URLs.
-- [ ] **2.5 Email optional.** The system must be usable without email credentials, through pre-verified demo accounts.
-- [ ] **2.6 Docker Compose** for MongoDB, backend, frontend and an optional Ollama profile. Use pinned image versions, health checks and named volumes.
-- [ ] **2.7 Startup validation.** Check environment variables at startup, and name any that are missing or invalid.
-- [ ] **2.8 Demo seed.** `npm run seed:demo` creates one account per role, a small course from the redistributable corpus, chunks, quizzes and events. It must be repeatable, and must refuse to run against a database that holds other data.
-- [ ] **2.9 Clean up.** Remove hard-coded deployment URLs from the frontend, and list every variable the code reads in `.env.example`.
+- [x] **2.1 Node version.** Set `engines` to a supported range that satisfies all dependencies, add `.nvmrc`, and correct the README.
+- [x] **2.2 Licence.** Add `Licence.txt` with the text chosen in 0.2, and add a `.gitignore` exception for it and for `requirements*.txt`. Add the `license` field to each `package.json` and an SPDX header to each source file. Confirm with `git check-ignore`.
+- [x] **2.3 Embedding providers.** Add a local option through Ollama beside Hugging Face and OpenAI. Make the model configurable. Show a clear error if a provider is not configured.
+- [x] **2.4 Local file storage** as an alternative to Cloudinary, with the same access checks as signed URLs.
+- [x] **2.5 Email optional.** The system must be usable without email credentials, through pre-verified demo accounts.
+- [x] **2.6 Docker Compose** for MongoDB, backend, frontend and an optional Ollama profile. Use pinned image versions, health checks and named volumes.
+- [x] **2.7 Startup validation.** Check environment variables at startup, and name any that are missing or invalid.
+- [x] **2.8 Demo seed.** `npm run seed:demo` creates one account per role, a small course from the redistributable corpus, chunks, quizzes and events. It must be repeatable, and must refuse to run against a database that holds other data.
+- [x] **2.9 Clean up.** Remove hard-coded deployment URLs from the frontend, and list every variable the code reads in `.env.example`.
 
 **Acceptance**
 
@@ -523,6 +523,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-25 | Assignment grades reach mastery and recommendations only while the result is published. Unpublishing removes them again | Claude |
 | 2026-12-25 | Quiz submissions with repeated questions or an invalid order are refused, because they could inflate a score. The quiz page no longer sends its own copy of each result, which counted every answer twice | Claude |
 | 2026-12-25 | `helmet` stays on version 8, because version 9 needs Node 22 | Claude |
+| 2026-12-25 | 0.2: the licence is MIT. Niloy confirmed that Jony agrees. Keep that agreement in writing, and check the university's rules on student work | Niloy |
+| 2026-12-25 | Supported Node versions are 20.19+, 22.13+ and 24, the range that Mongoose 9 and pdfjs 5 both accept. `.nvmrc` and Docker use 24 | Claude |
+| 2026-12-25 | Embeddings default to Hugging Face when `EMBEDDING_PROVIDER` is empty, so existing servers don't change. `.env.example` and Docker choose Ollama | Claude |
+| 2026-12-25 | Local files are stored under random names. The API replaces the stored address with a signed link, valid for about an hour, only in records the user may read | Claude |
+| 2026-12-25 | The demo uses short notes written for this project (`backend/demo/corpus`), because 0.9 is still open. They are too small for the Phase 6 evaluation. Demo learning events carry `metadata.demo` so they can be left out of research exports | Claude |
+| 2026-12-25 | Uploading a material still needs embeddings. Without them it is refused with a clear message, so a material can't be saved that search never finds | Claude |
+| 2026-12-25 | The marks sheet of an assignment is no longer sent to students. It lists every student's marks | Claude |
 
 ### Follow-up from Phase 1
 

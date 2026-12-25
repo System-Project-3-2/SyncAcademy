@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * MyQuizAttempts Page (Student)
  * Shows all quiz attempts for the current student across all courses

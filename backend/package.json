@@ -1,10 +1,15 @@
 {
+  "name": "syncacademy-backend",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
-    "node": "18.x"
+    "node": "^20.19.0 || ^22.13.0 || ^24.0.0"
   },
   "scripts": {
     "start": "node server.js",
+    "seed:demo": "node scripts/seedDemo.js",
     "topic-tags:backfill": "node scripts/backfillTopicTags.js",
     "topic-tags:seed": "node scripts/seedTopicTaxonomy.js",
     "topic-tags:report": "node scripts/generateTopicTagReport.js",

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Register Page
  * Handles new user registration with OTP verification
@@ -91,13 +92,13 @@ const Register = () => {
     setError('');
 
     try {
-      await register({
+      const response = await register({
         name: formData.name,
         email: formData.email,
         idNumber: formData.idNumber,
         password: formData.password,
       });
-      toast.success('OTP sent to your email!');
+      toast.success(response?.message || 'OTP sent to your email!');
       setActiveStep(1);
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed. Please try again.';

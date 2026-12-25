@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export const cosineSimilarity = (vecA, vecB) => {
   if (!vecA || !vecB) {
     throw new Error("Input vectors must not be null or undefined");

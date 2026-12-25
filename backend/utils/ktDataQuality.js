@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const toDate = (value) => new Date(value instanceof Date ? value : String(value));
 
 export const computeNullRates = (rows, fields) => {

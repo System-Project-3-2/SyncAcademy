@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Knowledge Tracing Service
  * Frontend contract for mastery, weak topic, and recommendation insights

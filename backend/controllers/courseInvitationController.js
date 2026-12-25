@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Invitation Controller
  * Teachers can invite other teachers to co-teach a course.

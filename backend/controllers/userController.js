@@ -1,11 +1,12 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Profile Controller
  * Handles user profile operations (get, update, change password, avatar)
  */
 import User from "../models/userModel.js";
 import bcrypt from "bcryptjs";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
-import { sendEmail } from "../utils/sendEmail.js";
+import { saveFile } from "../utils/fileStorage.js";
+import { codeSentMessage, sendEmail } from "../utils/sendEmail.js";
 import { detectRoleFromEmail } from "../utils/detectRoleFromEmail.js";
 import { findUserByEmail } from "../utils/findUserByEmail.js";
 import { consumeOtp, issueOtp, OTP_PURPOSE, OTP_TTL_MINUTES } from "../utils/otp.js";
@@ -82,7 +83,7 @@ export const updateProfile = async (req, res) => {
 
     res.status(200).json({
       message: isEmailChange
-        ? `We sent a code to ${newEmail}. Enter it to finish changing your email.`
+        ? codeSentMessage(`We sent a code to ${newEmail}. Enter it to finish changing your email.`)
         : "Profile updated successfully",
       emailVerificationRequired: isEmailChange,
       user: toPublicUser(user),
@@ -196,7 +197,7 @@ export const uploadAvatar = async (req, res) => {
       return res.status(400).json({ message: "No image file provided" });
     }
 
-    const avatarUrl = await uploadToCloudinary(req.file.path);
+    const avatarUrl = await saveFile(req.file.path);
 
     const user = await User.findById(req.user._id);
     if (!user) {

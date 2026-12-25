@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Teacher Pages Index
  * Export all teacher pages from a single point

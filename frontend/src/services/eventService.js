@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import api from './api';
 
 const eventService = {
