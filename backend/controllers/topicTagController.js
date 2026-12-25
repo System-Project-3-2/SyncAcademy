@@ -81,10 +81,11 @@ export const createAlias = async (req, res) => {
       return res.status(400).json({ message: "alias and topicId are required" });
     }
 
-    if (courseId) {
-      const allowed = await canManageCourse(req.user._id, courseId, req.user.role);
-      if (!allowed) return res.status(403).json({ message: "Access denied" });
-    }
+    // An alias without a course applies to every course, so only admins may add one
+    const allowed = courseId
+      ? await canManageCourse(req.user._id, courseId, req.user.role)
+      : req.user.role === "admin";
+    if (!allowed) return res.status(403).json({ message: "Access denied" });
 
     const entry = await TopicAlias.findOneAndUpdate(
       {

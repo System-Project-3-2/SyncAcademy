@@ -15,15 +15,10 @@ import path from "path";
 import PDFDocument from "pdfkit";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
 import { sendEmail } from "../utils/sendEmail.js";
-import LearningEvent from "../models/learningEventModel.js";
-import { inferTopicTagsFromText } from "../services/topicTaggingService.js";
-import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
+import { removeAssignmentSignals, syncAssignmentSignals } from "../services/assignmentSignalService.js";
+import { parsePagination } from "../utils/validation.js";
 import fs from "fs";
 import os from "os";
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
 
 // ─── Assignment CRUD ──────────────────────────────────────────────────────────
 
@@ -87,14 +82,13 @@ export const createAssignment = async (req, res) => {
 export const getAssignmentsByCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const { page = 1, limit = 20 } = req.query;
+    const { page, limit, skip } = parsePagination(req.query);
 
     const hasAccess = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!hasAccess) {
       return res.status(403).json({ message: "You do not have access to this course" });
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
     const filter = { course: courseId, isPublished: true };
 
     // Teachers/admins also see unpublished
@@ -106,7 +100,7 @@ export const getAssignmentsByCourse = async (req, res) => {
       Assignment.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(Number(limit))
+        .limit(limit)
         .populate("createdBy", "name email avatar")
         .lean(),
       Assignment.countDocuments(filter),
@@ -144,8 +138,8 @@ export const getAssignmentsByCourse = async (req, res) => {
       assignments,
       pagination: {
         total,
-        page: Number(page),
-        pages: Math.ceil(total / Number(limit)),
+        page,
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -171,6 +165,9 @@ export const getAssignment = async (req, res) => {
     const hasAccess = await canAccessCourse(req.user._id, assignment.course._id, req.user.role);
     if (!hasAccess) {
       return res.status(403).json({ message: "You do not have access to this assignment" });
+    }
+    if (req.user.role === "student" && !assignment.isPublished) {
+      return res.status(404).json({ message: "Assignment not found" });
     }
 
     res.json(assignment);
@@ -471,7 +468,7 @@ export const gradeSubmission = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    if (Number(grade) < 0 || Number(grade) > assignment.totalMarks) {
+    if (!Number.isFinite(Number(grade)) || Number(grade) < 0 || Number(grade) > assignment.totalMarks) {
       return res.status(400).json({ message: `Grade must be between 0 and ${assignment.totalMarks}` });
     }
 
@@ -490,72 +487,8 @@ export const gradeSubmission = async (req, res) => {
     submission.gradedAt = new Date();
     await submission.save();
 
-    const course = await Course.findById(assignment.course).select("courseNo").lean();
-    if (course?.courseNo) {
-      const inference = await inferTopicTagsFromText({
-        text: [assignment.title, assignment.description, submission.textContent].filter(Boolean).join("\n"),
-        courseId: assignment.course,
-        taggedBy: req.user._id,
-      });
-
-      if (inference.tags.length) {
-        const normalizedScore = clamp01(Number(grade) / Math.max(1, Number(assignment.totalMarks || 100)));
-        const isCorrect = normalizedScore >= 0.5;
-        const eventTimestamp = new Date();
-
-        await LearningEvent.bulkWrite(
-          inference.tags.map((tag) => ({
-            updateOne: {
-              filter: {
-                student: submission.student,
-                course: assignment.course,
-                topicId: tag.topicId,
-                sourceId: assignment._id,
-                eventType: "assignment_attempt",
-              },
-              update: {
-                $set: {
-                  student: submission.student,
-                  course: assignment.course,
-                  topicId: tag.topicId,
-                  subtopicId: tag.subtopicId || "",
-                  sourceType: "assignment",
-                  sourceId: assignment._id,
-                  questionId: null,
-                  eventType: "assignment_attempt",
-                  isCorrect,
-                  rawScore: Number(grade),
-                  normalizedScore,
-                  difficulty: "medium",
-                  timeSpentSec: 0,
-                  responseLatencySec: 0,
-                  attemptNo: 1,
-                  hintUsed: false,
-                  explanationViewed: false,
-                  materialId: null,
-                  materialType: "",
-                  materialTopicMatchScore: 0,
-                  eventTimestamp,
-                  metadata: {
-                    assignmentId: assignment._id,
-                    submissionId: submission._id,
-                    graderId: req.user._id,
-                    inferenceCandidates: inference.candidates,
-                  },
-                },
-              },
-              upsert: true,
-            },
-          })),
-          { ordered: false }
-        );
-
-        await refreshTopicMasteryForTopics({
-          studentId: submission.student,
-          courseId: assignment.course,
-          topicIds: inference.tags.map((tag) => tag.topicId),
-        });
-      }
+    if (assignment.isResultPublished) {
+      await syncAssignmentSignals(assignment, submission);
     }
 
     const populated = await Submission.findById(submission._id)
@@ -635,6 +568,15 @@ export const publishResult = async (req, res) => {
     const { publish } = req.body;
     assignment.isResultPublished = !!publish;
     await assignment.save();
+
+    if (publish) {
+      // Can take a while for a large class, so don't keep the teacher waiting
+      syncAssignmentSignals(assignment).catch((error) =>
+        console.error("[Assignments] Could not update mastery:", error.message)
+      );
+    } else {
+      await removeAssignmentSignals(assignment);
+    }
 
     res.json({ message: publish ? "Result published" : "Result unpublished", isResultPublished: assignment.isResultPublished });
 

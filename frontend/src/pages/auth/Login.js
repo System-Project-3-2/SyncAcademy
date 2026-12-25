@@ -63,6 +63,9 @@ const Login = () => {
       const message = err.response?.data?.message || 'Login failed. Please try again.';
       setError(message);
       toast.error(message);
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        navigate('/register', { state: { verifyEmail: formData.email } });
+      }
     } finally {
       setIsLoading(false);
     }

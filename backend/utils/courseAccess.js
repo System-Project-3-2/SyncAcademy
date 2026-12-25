@@ -36,3 +36,40 @@ export const canAccessCourse = async (userId, courseId, userRole) => {
   }).lean();
   return !!enrollment;
 };
+
+/** Course numbers the user may read materials from, or null for "all" (admins). */
+const readableCourseNos = async (user) => {
+  if (user.role === "admin") return null;
+
+  if (user.role === "teacher") {
+    return Course.distinct("courseNo", {
+      $or: [{ createdBy: user._id }, { coTeachers: user._id }],
+    });
+  }
+
+  const courseIds = await Enrollment.distinct("course", { student: user._id, status: "active" });
+  return Course.distinct("courseNo", { _id: { $in: courseIds } });
+};
+
+/**
+ * Build a Material query limited to what the user may read.
+ * Optional filters are added on top, so they can narrow the result but never widen it.
+ */
+export const buildMaterialScope = async (user, { courseNo, type } = {}) => {
+  const conditions = [];
+
+  const courseNos = await readableCourseNos(user);
+  if (courseNos) {
+    const inReadableCourse = { courseNo: { $in: courseNos } };
+    conditions.push(
+      user.role === "teacher"
+        ? { $or: [inReadableCourse, { uploadedBy: user._id }] }
+        : inReadableCourse
+    );
+  }
+
+  if (typeof courseNo === "string" && courseNo) conditions.push({ courseNo });
+  if (typeof type === "string" && type) conditions.push({ type });
+
+  return conditions.length ? { $and: conditions } : {};
+};

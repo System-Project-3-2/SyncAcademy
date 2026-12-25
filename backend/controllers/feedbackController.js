@@ -1,4 +1,5 @@
 import Feedback from "../models/feedbackModel.js";
+import { parsePagination } from "../utils/validation.js";
 import User from "../models/userModel.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { createNotification } from "../utils/notificationHelper.js";
@@ -65,9 +66,7 @@ export const getMyFeedbacks = async (req, res) => {
       return res.json(feedbacks);
     }
 
-    const pageNum = parseInt(page) || 1;
-    const limitNum = parseInt(limit) || 20;
-    const skip = (pageNum - 1) * limitNum;
+    const { page: pageNum, limit: limitNum, skip } = parsePagination(req.query);
     const total = await Feedback.countDocuments(filter);
 
     const feedbacks = await Feedback.find(filter)
@@ -114,9 +113,7 @@ export const getAllFeedbacks = async (req, res) => {
       return res.json(feedbacks);
     }
 
-    const pageNum = parseInt(page) || 1;
-    const limitNum = parseInt(limit) || 20;
-    const skip = (pageNum - 1) * limitNum;
+    const { page: pageNum, limit: limitNum, skip } = parsePagination(req.query);
     const total = await Feedback.countDocuments(filter);
 
     const feedbacks = await Feedback.find(filter)

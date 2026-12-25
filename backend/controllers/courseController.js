@@ -4,6 +4,7 @@
  */
 import Course, { generateCourseCode } from "../models/courseModel.js";
 import Material from "../models/materialModel.js";
+import { escapeRegex, parsePagination } from "../utils/validation.js";
 
 /**
  * Create a new course
@@ -46,17 +47,19 @@ export const createCourse = async (req, res) => {
  */
 export const getAllCourses = async (req, res) => {
   try {
-    const { page = 1, limit = 20, search, department, semester, sort = "-createdAt" } = req.query;
+    const { search, department, semester, sort = "-createdAt" } = req.query;
+    const { page, limit, skip } = parsePagination(req.query);
 
     const filter = {};
     const andConditions = [];
 
     if (search) {
+      const pattern = escapeRegex(search);
       andConditions.push({
         $or: [
-          { courseNo: { $regex: search, $options: "i" } },
-          { courseTitle: { $regex: search, $options: "i" } },
-          { department: { $regex: search, $options: "i" } },
+          { courseNo: { $regex: pattern, $options: "i" } },
+          { courseTitle: { $regex: pattern, $options: "i" } },
+          { department: { $regex: pattern, $options: "i" } },
         ],
       });
     }
@@ -74,14 +77,13 @@ export const getAllCourses = async (req, res) => {
       filter.$and = andConditions;
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
     const total = await Course.countDocuments(filter);
 
     const courses = await Course.find(filter)
       .populate("createdBy", "name email")
       .sort(sort)
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(limit);
 
     // Get material counts for each course
     const coursesWithCounts = await Promise.all(
@@ -99,10 +101,10 @@ export const getAllCourses = async (req, res) => {
     res.status(200).json({
       data: coursesWithCounts,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -124,7 +126,9 @@ export const getCourseById = async (req, res) => {
     }
 
     const materialCount = await Material.countDocuments({ courseNo: course.courseNo });
-    res.status(200).json({ ...course.toObject(), materialCount });
+    const courseObj = { ...course.toObject(), materialCount };
+    if (req.user.role === "student") delete courseObj.courseCode;
+    res.status(200).json(courseObj);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

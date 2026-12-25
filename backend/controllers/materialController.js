@@ -1,5 +1,4 @@
 import Material from "../models/materialModel.js";
-import Enrollment from "../models/enrollmentModel.js";
 import extractPdfText from "../utils/pdfParser.js";
 import extractDocText from "../utils/docParser.js";
 import extractPptx from "../utils/pptxParser.js";
@@ -15,6 +14,8 @@ import Course from "../models/courseModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
 import { normalizeTopicTags, toTopicSlug } from "../utils/topicTagValidation.js";
+import { buildMaterialScope, canManageCourse } from "../utils/courseAccess.js";
+import { escapeRegex, parsePagination } from "../utils/validation.js";
 
 import fs from "fs";
 import path from "path";
@@ -67,7 +68,25 @@ const parseJsonArray = (raw) => {
   return [];
 };
 
-const buildTopicTagsFromSelection = async ({ req, courseNo, userId }) => {
+/** Find a course by its number, ignoring case because teachers can type it by hand. */
+const findCourseByNo = async (courseNo) => {
+  const wanted = typeof courseNo === "string" ? courseNo.trim() : "";
+  if (!wanted) return null;
+  return (
+    (await Course.findOne({ courseNo: wanted }).lean()) ||
+    Course.findOne({ courseNo: { $regex: `^${escapeRegex(wanted)}$`, $options: "i" } }).lean()
+  );
+};
+
+/** The course a material is being added to, or null if this user can't add to it. */
+const findManagedCourse = async (user, courseNo) => {
+  const course = await findCourseByNo(courseNo);
+  return course && (await canManageCourse(user._id, course._id, user.role)) ? course : null;
+};
+
+const NOT_YOUR_COURSE = "You can only add materials to a course you teach. Create the course first if it doesn't exist.";
+
+const buildTopicTagsFromSelection = async ({ req, course, userId }) => {
   const selectedTopicIds = parseJsonArray(req.body.selectedTopicIds)
     .map((value) => {
       if (typeof value === "object" && value) {
@@ -80,27 +99,6 @@ const buildTopicTagsFromSelection = async ({ req, courseNo, userId }) => {
   const newTopicsInput = parseJsonArray(req.body.newTopics);
   if (!selectedTopicIds.length && !newTopicsInput.length) return [];
 
-  const courseIdFromBody = String(req.body.courseId || "").trim();
-  let course = null;
-  if (courseIdFromBody) {
-    course = await Course.findById(courseIdFromBody).select("_id courseNo").lean();
-  }
-
-  if (!course) {
-    const normalizedCourseNo = String(courseNo || "").trim();
-    if (normalizedCourseNo) {
-      // Case-insensitive lookup so topic tagging still works when teachers type courseNo manually.
-      course = await Course.findOne({
-        courseNo: { $regex: `^${normalizedCourseNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
-      })
-        .select("_id courseNo")
-        .lean();
-    }
-  }
-
-  // Even if course mapping is missing, keep topic tags on material.
-  // Course lookup is only required for taxonomy upsert.
-
   const newTopicSlugs = [];
   for (const item of newTopicsInput) {
     if (!item) continue;
@@ -110,24 +108,22 @@ const buildTopicTagsFromSelection = async ({ req, courseNo, userId }) => {
     const slug = toTopicSlug(topicName);
     if (!slug) continue;
 
-    if (course?._id) {
-      await TopicTaxonomy.findOneAndUpdate(
-        { course: course._id, topicId: slug, subtopicId: "" },
-        {
-          course: course._id,
-          unitId,
-          unitName,
-          topicId: slug,
-          topicName: String(topicName || "").trim() || slug,
-          slug,
-          subtopicId: "",
-          subtopicName: "",
-          description: "",
-          status: "active",
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
-    }
+    await TopicTaxonomy.findOneAndUpdate(
+      { course: course._id, topicId: slug, subtopicId: "" },
+      {
+        course: course._id,
+        unitId,
+        unitName,
+        topicId: slug,
+        topicName: String(topicName || "").trim() || slug,
+        slug,
+        subtopicId: "",
+        subtopicName: "",
+        description: "",
+        status: "active",
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     newTopicSlugs.push(slug);
   }
@@ -146,12 +142,20 @@ const buildTopicTagsFromSelection = async ({ req, courseNo, userId }) => {
 // Upload material (Teacher/Admin only)
 export const uploadMaterial = async (req, res) => {
   try {
-    const { title, courseTitle, courseNo, type } = req.body;
+    const { title, type } = req.body;
     const file = req.file;
 
     if (!req.file) {
       return res.status(400).json({ message: "File missing" });
     }
+
+    const course = await findManagedCourse(req.user, req.body.courseNo);
+    if (!course) {
+      fs.rmSync(file.path, { force: true });
+      return res.status(403).json({ message: NOT_YOUR_COURSE });
+    }
+    const { courseNo } = course;
+    const courseTitle = req.body.courseTitle || course.courseTitle;
 
     let textContent = "";
     const ext = path.extname(file.originalname).toLowerCase();
@@ -180,7 +184,7 @@ export const uploadMaterial = async (req, res) => {
     const explicitTopicTags = parseTopicTagsInput(req.body.topicTags, req.user._id);
     const selectedOrCreatedTopicTags = await buildTopicTagsFromSelection({
       req,
-      courseNo,
+      course,
       userId: req.user._id,
     });
 
@@ -204,58 +208,35 @@ export const uploadMaterial = async (req, res) => {
     res.status(201).json(newMaterial);
 
     // Non-blocking: notify enrolled students
-    try {
-      const course = await Course.findOne({ courseNo }).lean();
-      if (course) {
-        notifyEnrolledStudents({
-          courseId: course._id,
-          type: "material_upload",
-          title: "New Material Uploaded",
-          message: `New material "${title || file.originalname}" has been uploaded in ${courseTitle}.Please check it out!`,
-          link: `/materials`,
-          sendEmailFlag: true,
-        });
-      }
-    } catch (_) { /* best effort */ }
+    notifyEnrolledStudents({
+      courseId: course._id,
+      type: "material_upload",
+      title: "New Material Uploaded",
+      message: `New material "${title || file.originalname}" has been uploaded in ${courseTitle}.Please check it out!`,
+      link: `/materials`,
+      sendEmailFlag: true,
+    }).catch(() => {});
   } catch (error) {
     if (req.file) fs.rmSync(req.file.path, { force: true }); // remove the temp upload
     res.status(500).json({ message: error.message });
   }
 };
 
-// Get all materials with pagination (Admin/Student - all, Teacher - own only)
+// Get all materials with pagination (Admin - all, Teacher - own and own courses, Student - enrolled courses)
 export const getAllMaterials = async (req, res) => {
   try {
-    const { role, _id } = req.user;
     const { page, limit, sort = "-createdAt", search, type, courseNo } = req.query;
 
-    // Build filter
-    const filter = {};
-    if (role === "teacher") {
-      filter.uploadedBy = _id;
-    }
-
-    // Students only see materials from enrolled courses
-    if (role === "student") {
-      const enrollments = await Enrollment.find({
-        student: _id,
-        status: "active",
-      }).populate("course", "courseNo");
-      const enrolledCourseNos = enrollments
-        .filter((e) => e.course)
-        .map((e) => e.course.courseNo);
-      filter.courseNo = { $in: enrolledCourseNos };
-    }
+    const filter = await buildMaterialScope(req.user, { courseNo, type });
     if (search) {
+      const pattern = escapeRegex(search);
       filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { courseTitle: { $regex: search, $options: "i" } },
-        { courseNo: { $regex: search, $options: "i" } },
-        { type: { $regex: search, $options: "i" } },
+        { title: { $regex: pattern, $options: "i" } },
+        { courseTitle: { $regex: pattern, $options: "i" } },
+        { courseNo: { $regex: pattern, $options: "i" } },
+        { type: { $regex: pattern, $options: "i" } },
       ];
     }
-    if (type) filter.type = type;
-    if (courseNo) filter.courseNo = courseNo;
 
     // If no pagination params, return all (backward compatible)
     if (!page && !limit) {
@@ -267,9 +248,7 @@ export const getAllMaterials = async (req, res) => {
     }
 
     // Paginated response
-    const pageNum = parseInt(page) || 1;
-    const limitNum = parseInt(limit) || 20;
-    const skip = (pageNum - 1) * limitNum;
+    const { page: pageNum, limit: limitNum, skip } = parsePagination(req.query);
     const total = await Material.countDocuments(filter);
 
     const materials = await Material.find(filter)
@@ -293,23 +272,27 @@ export const getAllMaterials = async (req, res) => {
   }
 };
 
+/** Load a material if this user may read it; otherwise send the error and return null. */
+const findReadableMaterial = async (req, res) => {
+  const material = await Material.findById(req.params.id).populate("uploadedBy", "name email");
+  if (!material) {
+    res.status(404).json({ message: "Material not found" });
+    return null;
+  }
+
+  const scope = await buildMaterialScope(req.user);
+  if (!(await Material.exists({ $and: [{ _id: material._id }, scope] }))) {
+    res.status(403).json({ message: "You do not have access to this material" });
+    return null;
+  }
+  return material;
+};
+
 // Get single material by ID
 export const getMaterialById = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { role, _id } = req.user;
-
-    const material = await Material.findById(id)
-      .populate("uploadedBy", "name email");
-
-    if (!material) {
-      return res.status(404).json({ message: "Material not found" });
-    }
-
-    // Teachers can only access their own materials
-    if (role === "teacher" && material.uploadedBy._id.toString() !== _id.toString()) {
-      return res.status(403).json({ message: "Access denied. You can only view your own materials." });
-    }
+    const material = await findReadableMaterial(req, res);
+    if (!material) return;
 
     res.status(200).json(material);
   } catch (error) {
@@ -338,7 +321,11 @@ export const updateMaterial = async (req, res) => {
     // Update only provided fields
     if (title !== undefined) material.title = title;
     if (courseTitle) material.courseTitle = courseTitle;
-    if (courseNo) material.courseNo = courseNo;
+    if (courseNo && courseNo !== material.courseNo) {
+      const course = await findManagedCourse(req.user, courseNo);
+      if (!course) return res.status(403).json({ message: NOT_YOUR_COURSE });
+      material.courseNo = course.courseNo;
+    }
     if (type) material.type = type;
     if (req.body.topicTags !== undefined) {
       material.topicTags = parseTopicTagsInput(req.body.topicTags, req.user._id);
@@ -389,18 +376,8 @@ export const deleteMaterial = async (req, res) => {
 // Get a signed URL for a material file (helps when Cloudinary raw PDFs return 401)
 export const getMaterialSignedUrl = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { role, _id } = req.user;
-
-    const material = await Material.findById(id).populate("uploadedBy", "name email");
-    if (!material) {
-      return res.status(404).json({ message: "Material not found" });
-    }
-
-    // Teachers can only access their own materials
-    if (role === "teacher" && material.uploadedBy?._id?.toString() !== _id.toString()) {
-      return res.status(403).json({ message: "Access denied. You can only view your own materials." });
-    }
+    const material = await findReadableMaterial(req, res);
+    if (!material) return;
 
     const fileUrl = material.fileUrl;
     if (!fileUrl) {

@@ -9,10 +9,12 @@ import fs from "fs";
 import {
   getProfile,
   updateProfile,
+  verifyEmailChange,
   changePassword,
   uploadAvatar,
 } from "../controllers/userController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { accountLimiter } from "../middleware/securityMiddleware.js";
 
 // Avatar upload middleware (accepts image files)
 const uploadDir = "./uploads";
@@ -54,10 +56,13 @@ router.use(protect);
 router.get("/profile", getProfile);
 
 // Update current user profile
-router.put("/profile", updateProfile);
+router.put("/profile", accountLimiter, updateProfile);
+
+// Confirm a changed email with the code sent to it
+router.post("/profile/verify-email", accountLimiter, verifyEmailChange);
 
 // Change password
-router.put("/change-password", changePassword);
+router.put("/change-password", accountLimiter, changePassword);
 
 // Upload avatar
 router.put("/avatar", avatarUpload.single("avatar"), uploadAvatar);

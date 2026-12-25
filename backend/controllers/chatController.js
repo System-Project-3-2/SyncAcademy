@@ -5,6 +5,10 @@
 import ChatSession from "../models/chatSessionModel.js";
 import { ragChat } from "../services/ragService.js";
 import { checkOllamaHealth } from "../services/ollamaService.js";
+import { isAiOffline, isAiTimeout } from "../utils/aiErrors.js";
+import { buildMaterialScope } from "../utils/courseAccess.js";
+
+const MAX_MESSAGE_LENGTH = 4000;
 
 /**
  * POST /api/chat
@@ -15,8 +19,11 @@ export const sendMessage = async (req, res) => {
     const { message, sessionId, filters } = req.body;
     const userId = req.user._id;
 
-    if (!message || !message.trim()) {
+    if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ message: "Message is required" });
+    }
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return res.status(400).json({ message: `Message is too long. The limit is ${MAX_MESSAGE_LENGTH} characters.` });
     }
 
     // Find or create session
@@ -39,8 +46,9 @@ export const sendMessage = async (req, res) => {
       content: m.content,
     }));
 
-    // Run RAG pipeline
-    const { answer, sources, metadata } = await ragChat(message.trim(), chatHistory, filters);
+    // The tutor may only read materials this user can open; filters narrow that further
+    const materialScope = await buildMaterialScope(req.user, filters || {});
+    const { answer, sources, metadata } = await ragChat(message.trim(), chatHistory, materialScope);
 
     // Guard: ensure content is never empty (Mongoose requires it)
     const safeAnswer = (answer || "").trim() || "I was unable to generate a response. Please try again.";
@@ -78,16 +86,14 @@ export const sendMessage = async (req, res) => {
     console.error("Chat error:", error.message);
 
     // Provide a user-friendly error if Ollama is down
-    if (error.message.includes("ECONNREFUSED")) {
+    if (isAiOffline(error)) {
       return res.status(503).json({
         message: "AI model is offline. Run 'ollama serve' in a terminal and try again.",
-        details: error.message,
       });
     }
-    if (error.message.includes("timed out")) {
+    if (isAiTimeout(error)) {
       return res.status(504).json({
         message: "AI took too long to respond. Try asking a shorter or simpler question.",
-        details: error.message,
       });
     }
 
@@ -189,6 +195,6 @@ export const healthCheck = async (req, res) => {
     const health = await checkOllamaHealth();
     res.json(health);
   } catch (error) {
-    res.status(500).json({ healthy: false, error: error.message });
+    res.status(500).json({ message: error.message });
   }
 };

@@ -40,6 +40,16 @@ const authService = {
   },
 
   /**
+   * Send a new account verification code
+   * @param {Object} data - { email }
+   * @returns {Promise} API response
+   */
+  resendOtp: async (data) => {
+    const response = await api.post('/auth/resend-otp', data);
+    return response.data;
+  },
+
+  /**
    * Request password reset OTP
    * @param {Object} data - { email }
    * @returns {Promise} API response

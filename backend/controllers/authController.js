@@ -1,98 +1,149 @@
 import User from "../models/userModel.js";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
 import { detectRoleFromEmail } from "../utils/detectRoleFromEmail.js";
+import { findUserByEmail } from "../utils/findUserByEmail.js";
+import { consumeOtp, issueOtp, OTP_PURPOSE, OTP_TTL_MINUTES } from "../utils/otp.js";
+import { toPublicUser } from "../utils/publicUser.js";
+import { signToken } from "../utils/token.js";
+import { isNonEmptyString, isValidEmail, normalizeEmail } from "../utils/validation.js";
+
+const MIN_PASSWORD_LENGTH = 6;
+const INVALID_CODE = "Invalid or expired code. Please request a new one.";
+
+// Compared against when no account exists, so response time doesn't reveal that
+const DUMMY_HASH = bcrypt.hashSync("no-such-account", 10);
+
+const sendVerificationCode = async (user) => {
+  const code = await issueOtp(user._id, OTP_PURPOSE.VERIFY_EMAIL);
+  if (!code) return;
+  await sendEmail(
+    user.email,
+    "Verify your email",
+    `Your OTP for email verification is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes from now.`
+  );
+};
 
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password, idNumber } = req.body;
+    const { password, idNumber } = req.body;
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const email = normalizeEmail(req.body.email);
+
+    if (!name || !isValidEmail(email)) {
+      return res.status(400).json({ message: "A name and a valid email are required" });
+    }
+    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({
+        message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
+      });
+    }
 
     const role = detectRoleFromEmail(email);
     if (!role) {
       return res.status(400).json({ message: "Invalid email domain" });
     }
 
-    const existingUser = await User.findOne({ email });
-
-    if (existingUser) {
+    if (await findUserByEmail(email)) {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    // Validate and check uniqueness of idNumber
-    if (!idNumber || !/^\d{7}$/.test(idNumber)) {
+    if (typeof idNumber !== "string" || !/^\d{7}$/.test(idNumber)) {
       return res.status(400).json({ message: "ID number must be exactly 7 digits" });
     }
-    const existingId = await User.findOne({ idNumber });
-    if (existingId) {
+    if (await User.exists({ idNumber })) {
       return res.status(400).json({ message: "This ID number is already in use" });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes from now
-
-    const user = {
+    const user = await User.create({
       name,
       email,
-      password: hashedPassword,
+      password: await bcrypt.hash(password, 10),
       role,
       idNumber,
-      otp,
-      otpExpiry,
-    };
-
-    const newUser = await User.create(user);
-
-    //send OTP
-    await sendEmail(
-      email,
-      "Verify your email",
-      `Your OTP for email verification is: ${otp}. It is valid for 10 minutes from now.`
-    );
-
-    res.status(201).json({
-      message: "OTP sent to your KUET email",
     });
+    await sendVerificationCode(user);
+
+    res.status(201).json({ message: "OTP sent to your KUET email" });
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "This email or ID number is already in use" });
+    }
+    res.status(500).json({ message: error.message });
   }
 };
 
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(400).json({ message: "User isn't registered" });
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+      return res.status(400).json({ message: "Email and password are required" });
     }
-    const isMatch = await bcrypt.compare(password, user.password);
 
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid credentials" });
+    const user = await findUserByEmail(email);
+    const isMatch = await bcrypt.compare(password, user?.password || DUMMY_HASH);
+    if (!user || !isMatch) {
+      return res.status(400).json({ message: "Invalid email or password" });
     }
 
     if (!user.isVerified) {
       return res.status(403).json({
-        message:
-          "Email not verified. Use the code we sent you, or reset your password to get a new one.",
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Email not verified. Enter the code we sent you, or request a new one.",
       });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "1h",
-    });
-
-    // Never send the password hash or a pending OTP to the client
-    const { password: _password, otp, otpExpiry, ...safeUser } = user.toObject();
-
-    res.status(200).json({ token, user: safeUser });
+    res.status(200).json({ token: signToken(user), user: toPublicUser(user) });
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Confirm a new account with the emailed code
+ * @route POST /api/auth/verify-otp
+ * @access Public
+ */
+export const verifyOtp = async (req, res) => {
+  try {
+    const user = await findUserByEmail(req.body.email);
+    if (
+      !user ||
+      user.isVerified ||
+      !(await consumeOtp(user._id, OTP_PURPOSE.VERIFY_EMAIL, req.body.otp))
+    ) {
+      return res.status(400).json({ message: INVALID_CODE });
+    }
+
+    user.isVerified = true;
+    await user.save();
+
+    res.json({
+      message: "Email verified successfully",
+      token: signToken(user),
+      role: user.role,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Send a new account verification code
+ * @route POST /api/auth/resend-otp
+ * @access Public
+ */
+export const resendOtp = async (req, res) => {
+  try {
+    const user = await findUserByEmail(req.body.email);
+    if (user && !user.isVerified) await sendVerificationCode(user);
+
+    // Same answer either way, so this can't be used to look up accounts
+    res.json({
+      message: "If this account needs verification, a code has been sent. Wait a minute before asking again.",
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -103,40 +154,25 @@ export const loginUser = async (req, res) => {
  */
 export const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-
-    if (!email) {
+    if (!isNonEmptyString(req.body.email)) {
       return res.status(400).json({ message: "Email is required" });
     }
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found with this email" });
+    const user = await findUserByEmail(req.body.email);
+    const code = user && (await issueOtp(user._id, OTP_PURPOSE.RESET_PASSWORD));
+    if (code) {
+      await sendEmail(
+        user.email,
+        "Password Reset OTP",
+        `Your OTP for password reset is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`
+      );
     }
 
-    // Generate OTP
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes
-
-    // Save OTP to user
-    user.otp = otp;
-    user.otpExpiry = otpExpiry;
-    await user.save();
-
-    // Send OTP email
-    await sendEmail(
-      email,
-      "Password Reset OTP",
-      `Your OTP for password reset is: ${otp}. It is valid for 10 minutes. If you didn't request this, please ignore this email.`
-    );
-
     res.status(200).json({
-      message: "Password reset OTP sent to your email",
+      message: "If an account exists for this email, a reset code has been sent.",
     });
   } catch (error) {
-    console.error("Forgot password error:", error);
-    res.status(500).json({ message: "Failed to send reset OTP" });
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -149,52 +185,28 @@ export const resetPassword = async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
 
-    if (!email || !otp || !newPassword) {
+    if (!isNonEmptyString(email) || !isNonEmptyString(otp) || !isNonEmptyString(newPassword)) {
+      return res.status(400).json({ message: "Email, OTP, and new password are required" });
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({
-        message: "Email, OTP, and new password are required",
+        message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
       });
     }
 
-    // Validate password length
-    if (newPassword.length < 6) {
-      return res.status(400).json({
-        message: "Password must be at least 6 characters long",
-      });
+    const user = await findUserByEmail(email);
+    if (!user || !(await consumeOtp(user._id, OTP_PURPOSE.RESET_PASSWORD, otp))) {
+      return res.status(400).json({ message: INVALID_CODE });
     }
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    // Check if OTP matches and is not expired
-    if (user.otp !== otp) {
-      return res.status(400).json({ message: "Invalid OTP" });
-    }
-
-    if (Date.now() > user.otpExpiry) {
-      return res.status(400).json({
-        message: "OTP has expired. Please request a new one",
-      });
-    }
-
-    // Hash new password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-
-    // Update password and clear OTP
-    user.password = hashedPassword;
-    user.isVerified = true; // the emailed OTP proves they own the address
-    user.otp = undefined;
-    user.otpExpiry = undefined;
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.isVerified = true; // the emailed code proves they own the address
     await user.save();
 
     res.status(200).json({
       message: "Password reset successful. You can now login with your new password",
     });
   } catch (error) {
-    console.error("Reset password error:", error);
-    res.status(500).json({ message: "Failed to reset password" });
+    res.status(500).json({ message: error.message });
   }
 };

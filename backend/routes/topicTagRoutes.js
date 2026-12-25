@@ -1,6 +1,7 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
+import { requireCourseManager } from "../middleware/courseAccessMiddleware.js";
 import {
   createTaxonomyEntry,
   listTaxonomyByCourse,
@@ -18,7 +19,7 @@ router.use(protect);
 router.use(authorize("teacher", "admin"));
 
 router.post("/taxonomy", createTaxonomyEntry);
-router.get("/taxonomy/:courseId", listTaxonomyByCourse);
+router.get("/taxonomy/:courseId", requireCourseManager, listTaxonomyByCourse);
 
 router.post("/aliases", createAlias);
 

@@ -29,6 +29,16 @@ const userService = {
   },
 
   /**
+   * Confirm a changed email with the code sent to it
+   * @param {Object} data - { otp }
+   * @returns {Promise} API response with updated user
+   */
+  verifyEmailChange: async (data) => {
+    const response = await api.post('/users/profile/verify-email', data);
+    return response.data;
+  },
+
+  /**
    * Change password
    * @param {Object} data - { currentPassword, newPassword }
    * @returns {Promise} API response

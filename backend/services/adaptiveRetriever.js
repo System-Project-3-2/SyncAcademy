@@ -10,6 +10,7 @@
  *  - Multi-query expansion → embed ALL sub-queries, merge results by best score
  */
 
+import Material from '../models/materialModel.js';
 import MaterialChunk from '../models/materialChunkModel.js';
 import { embedText }  from './embeddingServices.js';
 import { cosineSimilarity } from '../utils/cosineSimilarity.js';
@@ -28,31 +29,29 @@ const RETRIEVAL_CONFIG = {
   complex:  { topK: 8, threshold: 0.35, noContextThreshold: 0.30 },
 };
 
-const loadCandidateChunks = async (filters = {}) => {
-  const materialFilter = {};
-  if (filters.courseNo) materialFilter.courseNo = filters.courseNo;
-  if (filters.type) materialFilter.type = filters.type;
+const loadCandidateChunks = async (materialScope) => {
+  // Required, so a caller can't search every course by leaving it out
+  if (!materialScope) throw new Error('materialScope is required');
 
-  const chunks = await MaterialChunk.find()
-    .populate({
-      path: 'materialId',
-      match: Object.keys(materialFilter).length > 0 ? materialFilter : undefined,
-      select: 'courseTitle courseNo type fileUrl',
-    })
+  const materials = await Material.find(materialScope)
+    .select('courseTitle courseNo type fileUrl')
+    .lean();
+  const materialById = new Map(materials.map((m) => [m._id.toString(), m]));
+
+  const chunks = await MaterialChunk.find({ materialId: { $in: materials.map((m) => m._id) } })
     .select('materialId chunkText embedding')
     .lean();
 
-  return chunks.filter((c) => c.materialId);
+  return chunks.map((c) => ({ ...c, materialId: materialById.get(c.materialId.toString()) }));
 };
 
 // ── Low-Level Retriever ────────────────────────────────────────────────────────
 
 /**
  * Score all candidate chunks against one embeddings vector.
- * Applies optional material-level filters (courseNo, type).
  *
  * @param   {number[]} queryEmbedding
- * @param   {object}   filters         - optional {courseNo, type}
+ * @param   {Array}    candidates      - chunks with their material attached
  * @returns {Array}    scored chunk objects, unsorted
  */
 const scoreAllChunks = (queryEmbedding, candidates) => {
@@ -106,16 +105,16 @@ const mergeAndDeduplicate = (scoredArrays) => {
  *
  * @param   {string[]} queries    - Sub-queries from queryAnalyzer (len >= 1)
  * @param   {string}   complexity - 'simple' | 'moderate' | 'complex'
- * @param   {object}   filters    - optional {courseNo, type}
+ * @param   {object}   materialScope - Material query limiting what may be read
  * @returns {{
  *   topChunks : Array,    // final chunks passed to LLM
  *   bestScore : number,   // highest similarity score found (pre-threshold)
  *   config    : object    // the retrieval config that was used
  * }}
  */
-export const adaptiveRetrieve = async (queries, complexity, filters = {}) => {
+export const adaptiveRetrieve = async (queries, complexity, materialScope) => {
   const config = RETRIEVAL_CONFIG[complexity] ?? RETRIEVAL_CONFIG.moderate;
-  const candidates = await loadCandidateChunks(filters);
+  const candidates = await loadCandidateChunks(materialScope);
 
   if (candidates.length === 0) {
     return { topChunks: [], bestScore: 0, config };
