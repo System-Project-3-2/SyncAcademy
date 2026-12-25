@@ -10,15 +10,19 @@ import { DashboardLayout } from '../layouts';
 // Auth Pages
 import { Login, Register, ForgotPassword, ResetPassword } from '../pages/auth';
 
-//Shared Pages
-import Materials from '../pages/shared/Materials';
-import Profile from '../pages/shared/Profile';
-import AITutor from '../pages/shared/AITutor';
-import AdaptiveTutorRecommendations from '../pages/shared/AdaptiveTutorRecommendations';
-import CourseStream from '../pages/shared/CourseStream';
-import CourseAssignments from '../pages/shared/CourseAssignments';
-import QuizList from '../pages/shared/QuizList';
-import Notifications from '../pages/shared/Notifications';
+// Shared Pages
+import {
+  Materials,
+  Profile,
+  AITutor,
+  AdaptiveTutorRecommendations,
+  CourseStream,
+  CourseAssignments,
+  QuizList,
+  Notifications,
+} from '../pages/shared';
+
+// Student Pages
 import {
   StudentDashboard,
   SearchMaterials,
@@ -65,9 +69,6 @@ import LandingPage from '../pages/LandingPage';
 // Other Pages
 import NotFound from '../pages/NotFound';
 
-// Shared Search component that can be reused
-const SharedSearchMaterials = SearchMaterials;
-
 const AppRouter = () => {
   return (
     <Routes>
@@ -93,7 +94,7 @@ const AppRouter = () => {
         <Route path="dashboard" element={<StudentDashboard />} />
         <Route path="my-courses" element={<MyCourses />} />
         <Route path="materials" element={<Materials />} />
-        <Route path="search" element={<SharedSearchMaterials />} />
+        <Route path="search" element={<SearchMaterials />} />
         <Route path="profile" element={<Profile />} />
         <Route path="ai-tutor" element={<AITutor />} />
         <Route path="adaptive-recommendations" element={<AdaptiveTutorRecommendations />} />
@@ -132,7 +133,7 @@ const AppRouter = () => {
         <Route path="courses/:courseId/assignments" element={<CourseAssignments />} />
         <Route path="courses/:courseId/assignments/:assignmentId" element={<AssignmentDetail />} />
         <Route path="feedbacks" element={<TeacherFeedbacks />} />
-        <Route path="search" element={<SharedSearchMaterials />} />
+        <Route path="search" element={<SearchMaterials />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="invitations" element={<CourseInvitations />} />
         <Route path="events" element={<MyEvents />} />
@@ -167,7 +168,7 @@ const AppRouter = () => {
         <Route path="courses/:courseId/assignments" element={<CourseAssignments />} />
         <Route path="courses/:courseId/assignments/:assignmentId" element={<AssignmentDetail />} />
         <Route path="materials/upload" element={<UploadMaterial />} />
-        <Route path="search" element={<SharedSearchMaterials />} />
+        <Route path="search" element={<SearchMaterials />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="ai-tutor" element={<AITutor />} />
@@ -180,28 +181,10 @@ const AppRouter = () => {
         <Route path="quizzes/:quizId/edit" element={<QuizEdit />} />
       </Route>
 
-      {/* Root redirect - redirect to login or appropriate dashboard */}
-      <Route path="/" element={<RootRedirect />} />
-
       {/* 404 - Not Found */}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
-};
-
-/**
- * Root Redirect Component
- * Redirects to appropriate dashboard based on user role or login page
- */
-const RootRedirect = () => {
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
-  const token = localStorage.getItem('token');
-
-  if (user && token) {
-    return <Navigate to={`/${user.role}/dashboard`} replace />;
-  }
-
-  return <Navigate to="/login" replace />;
 };
 
 export default AppRouter;

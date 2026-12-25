@@ -65,16 +65,18 @@ const buildHtml = (name, message, link) => {
 export const sendEmail = async (to, subject, text, options = {}) => {
   const { name, link } = options;
 
-  // Always log content for development purposes
-  console.log(`\n========== EMAIL DEBUG ==========`);
-  console.log(`To: ${to}`);
-  console.log(`Subject: ${subject}`);
-  console.log(`Content: ${text}`);
-  if (link) console.log(`Link: ${link}`);
-  console.log(`=================================\n`);
+  // Log content in development only: it can contain OTPs
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`\n========== EMAIL DEBUG ==========`);
+    console.log(`To: ${to}`);
+    console.log(`Subject: ${subject}`);
+    console.log(`Content: ${text}`);
+    if (link) console.log(`Link: ${link}`);
+    console.log(`=================================\n`);
+  }
 
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.warn("Email credentials not configured. Email not sent, but content logged above.");
+    console.warn("Email credentials not configured. Email not sent.");
     return;
   }
 

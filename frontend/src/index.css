@@ -125,76 +125,6 @@ html.dark ::selection {
   color: #0f172a;
 }
 
-/* ===== Theme Utility Classes ===== */
-@layer utilities {
-  /* Background utilities */
-  .bg-theme {
-    @apply bg-slate-50 dark:bg-slate-900;
-  }
-  
-  .bg-theme-secondary {
-    @apply bg-white dark:bg-slate-800;
-  }
-  
-  .bg-theme-surface {
-    @apply bg-white dark:bg-slate-800;
-  }
-  
-  /* Text utilities */
-  .text-theme {
-    @apply text-slate-900 dark:text-slate-50;
-  }
-  
-  .text-theme-secondary {
-    @apply text-slate-600 dark:text-slate-400;
-  }
-  
-  .text-theme-muted {
-    @apply text-slate-500 dark:text-slate-500;
-  }
-  
-  /* Border utilities */
-  .border-theme {
-    @apply border-slate-200 dark:border-slate-700;
-  }
-  
-  /* Shadow utilities */
-  .shadow-theme {
-    @apply shadow-lg shadow-slate-200/50 dark:shadow-slate-900/50;
-  }
-  
-  /* Card utilities */
-  .card-theme {
-    @apply bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm;
-  }
-  
-  /* Input utilities */
-  .input-theme {
-    @apply bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 
-           text-slate-900 dark:text-slate-100 
-           placeholder:text-slate-400 dark:placeholder:text-slate-500
-           focus:border-blue-500 dark:focus:border-blue-400
-           focus:ring-blue-500/20 dark:focus:ring-blue-400/20;
-  }
-  
-  /* Button utilities */
-  .btn-theme-primary {
-    @apply bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 
-           text-white font-medium rounded-lg transition-colors;
-  }
-  
-  .btn-theme-secondary {
-    @apply bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 
-           text-slate-900 dark:text-slate-100 font-medium rounded-lg transition-colors;
-  }
-  
-  .btn-theme-outline {
-    @apply border border-slate-300 dark:border-slate-600 
-           hover:bg-slate-100 dark:hover:bg-slate-700 
-           text-slate-700 dark:text-slate-300 font-medium rounded-lg transition-colors;
-  }
-}
-
 /* ===== Material UI Dark Mode Overrides ===== */
 /* These ensure MUI components respect our dark mode */
 html.dark .MuiPaper-root {
@@ -262,22 +192,4 @@ html.dark .MuiChip-root {
 html.dark .MuiTooltip-tooltip {
   background-color: #0f172a !important;
   color: #f8fafc !important;
-}
-
-/* ===== Custom Component Styles ===== */
-/* These can be extended for specific components */
-.theme-card {
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-}
-
-.theme-card:hover {
-  transform: translateY(-2px);
-}
-
-html:not(.dark) .theme-card:hover {
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-}
-
-html.dark .theme-card:hover {
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }

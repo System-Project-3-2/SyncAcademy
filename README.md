@@ -334,7 +334,7 @@ gantt
 | **Backend** | Node.js 18.x, Express, Mongoose, JWT + bcryptjs |
 | **Database** | MongoDB |
 | **AI/ML** | Ollama (llama3.1), OpenAI SDK, Python KT/training scripts |
-| **File Processing** | Cloudinary, pdf-parse, mammoth, officeparser, pdfjs-dist |
+| **File Processing** | Cloudinary, mammoth, officeparser, pdfjs-dist |
 | **Tooling** | Nodemon, Node test runner, React scripts |
 | **Deployment** | Render (frontend + backend) |
 
@@ -470,7 +470,6 @@ ollama pull llama3.1
 | `FRONTEND_URL` | Recommended | `https://syncacademy.onrender.com` | Link generation in emails |
 | `EMBEDDING_PROVIDER` | Optional | `huggingface` | Embedding provider |
 | `HUGGINGFACE_API_KEY` | Optional | `value` | Embedding auth |
-| `REDIS_URL` | Optional | `redis://127.0.0.1:6379` | Cache/message infra |
 
 #### Frontend
 

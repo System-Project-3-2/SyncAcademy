@@ -30,7 +30,6 @@ import {
   School as CourseIconNav,
   SmartToy as AITutorIcon,
   ClassOutlined as MyCoursesIcon,
-  Assignment as AssignmentIcon,
   Grading as GradingIcon,
   Notifications as NotificationsIcon,
   PersonAdd as InviteIcon,

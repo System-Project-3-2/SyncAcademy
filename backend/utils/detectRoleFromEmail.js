@@ -1,4 +1,4 @@
-// Test emails for development - REMOVE IN PRODUCTION
+// Test emails for development - ignored when NODE_ENV=production
 const TEST_EMAILS = {
   // Add your test emails here
   "teacher@test.com": "teacher",
@@ -12,7 +12,7 @@ export const detectRoleFromEmail = (email) => {
   email = email.toLowerCase();
 
   // Check test emails first (for development only)
-  if (TEST_EMAILS[email]) {
+  if (process.env.NODE_ENV !== "production" && TEST_EMAILS[email]) {
     return TEST_EMAILS[email];
   }
 

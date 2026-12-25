@@ -6,7 +6,6 @@ import Quiz from "../models/quizModel.js";
 import QuizAttempt from "../models/quizAttemptModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import Course from "../models/courseModel.js";
-import Enrollment from "../models/enrollmentModel.js";
 import { generateQuiz as generateQuizFromMaterials } from "../services/quizGeneratorService.js";
 import { inferTopicTagsFromText } from "../services/topicTaggingService.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
@@ -14,48 +13,13 @@ import {
   normalizeTopicTags,
   validateQuizTopicTagsForPublish,
 } from "../utils/topicTagValidation.js";
+import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
 
 const ENFORCE_QUIZ_TOPIC_TAGS_ON_PUBLISH =
   String(process.env.ENFORCE_QUIZ_TOPIC_TAGS_ON_PUBLISH || "false").toLowerCase() === "true";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const canManageCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  return (
-    course.createdBy.toString() === userId.toString() ||
-    (course.coTeachers || []).some((id) => id.toString() === userId.toString())
-  );
-};
-
-const canAccessCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  if (course.createdBy.toString() === userId.toString()) return true;
-  if ((course.coTeachers || []).some((id) => id.toString() === userId.toString())) return true;
-  const enrollment = await Enrollment.findOne({
-    student: userId,
-    course: courseId,
-    status: "active",
-  }).lean();
-  return !!enrollment;
-};
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/** Fisher-Yates in-place shuffle — returns a NEW shuffled copy */
-const shuffleArray = (arr) => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 
 /**
  * djb2 hash — converts a string to a 32-bit unsigned integer seed.

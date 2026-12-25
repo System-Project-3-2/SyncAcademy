@@ -1,74 +1,13 @@
-﻿/**
+/**
  * Announcement Controller
  * Handles course-notice-style announcements with comments
  */
 import Announcement from "../models/announcementModel.js";
 import Course from "../models/courseModel.js";
 import Enrollment from "../models/enrollmentModel.js";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
+import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
+import uploadAttachments from "../utils/uploadAttachments.js";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
-import path from "path";
-
-// â”€â”€â”€ Upload helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
-const uploadFiles = async (files = []) => {
-  const results = [];
-  for (const file of files) {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const fileUrl = await uploadToCloudinary(file.path);
-    results.push({ fileName: file.originalname, fileUrl, fileType: IMAGE_EXTS.has(ext) ? "image" : "document" });
-  }
-  return results;
-};
-
-/**
- * Helper: check if user can access (read) a course's announcements
- * - Admin: always yes
- * - Teacher who owns the course: yes
- * - Student enrolled (active) in the course: yes
- */
-const canAccessCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return { access: true, course: null };
-
-  const course = await Course.findById(courseId).lean();
-  if (!course) return { access: false, course: null };
-
-  // Course teacher owns this course
-  if (course.createdBy.toString() === userId.toString()) {
-    return { access: true, course };
-  }
-
-  // Co-teachers get full access
-  if ((course.coTeachers || []).some((id) => id.toString() === userId.toString())) {
-    return { access: true, course };
-  }
-
-  // Check if student (or other teachers) are enrolled
-  const enrollment = await Enrollment.findOne({
-    student: userId,
-    course: courseId,
-    status: "active",
-  }).lean();
-
-  return { access: !!enrollment, course };
-};
-
-/**
- * Helper: check if user can MANAGE (write) announcements for a course
- * - Admin: yes
- * - Teacher who owns the course: yes
- */
-const canManageCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-
-  return (
-    course.createdBy.toString() === userId.toString() ||
-    (course.coTeachers || []).some((id) => id.toString() === userId.toString())
-  );
-};
 
 /**
  * Create an announcement
@@ -92,7 +31,7 @@ export const createAnnouncement = async (req, res) => {
       return res.status(403).json({ message: "You can only post announcements in your own courses" });
     }
 
-    const uploadedAttachments = await uploadFiles(req.files || []);
+    const uploadedAttachments = await uploadAttachments(req.files || []);
 
     const announcement = await Announcement.create({
       course: courseId,
@@ -135,7 +74,7 @@ export const getAnnouncementsByCourse = async (req, res) => {
     const { courseId } = req.params;
     const { page = 1, limit = 10 } = req.query;
 
-    const { access } = await canAccessCourse(req.user._id, courseId, req.user.role);
+    const access = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!access) {
       return res.status(403).json({ message: "Access denied. You must be enrolled in this course." });
     }
@@ -195,7 +134,7 @@ export const getAnnouncement = async (req, res) => {
       return res.status(404).json({ message: "Announcement not found" });
     }
 
-    const { access } = await canAccessCourse(
+    const access = await canAccessCourse(
       req.user._id,
       announcement.course._id,
       req.user.role
@@ -239,7 +178,7 @@ export const updateAnnouncement = async (req, res) => {
       const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
       announcement.attachments = announcement.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
-    const newAttachments = await uploadFiles(req.files || []);
+    const newAttachments = await uploadAttachments(req.files || []);
     announcement.attachments = [...announcement.attachments, ...newAttachments];
 
     const updated = await announcement.save();
@@ -328,7 +267,7 @@ export const addComment = async (req, res) => {
       return res.status(404).json({ message: "Announcement not found" });
     }
 
-    const { access } = await canAccessCourse(
+    const access = await canAccessCourse(
       req.user._id,
       announcement.course._id,
       req.user.role
@@ -444,7 +383,7 @@ export const deleteComment = async (req, res) => {
   }
 };
 
-// â”€â”€â”€ Comment Reply CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Comment Reply CRUD ────────────────────────────────────────────────────────
 
 /**
  * Add a reply to a comment
@@ -462,7 +401,7 @@ export const addCommentReply = async (req, res) => {
     const announcement = await Announcement.findById(id).populate("course", "_id");
     if (!announcement) return res.status(404).json({ message: "Announcement not found" });
 
-    const { access } = await canAccessCourse(req.user._id, announcement.course._id, req.user.role);
+    const access = await canAccessCourse(req.user._id, announcement.course._id, req.user.role);
     if (!access) return res.status(403).json({ message: "Access denied." });
 
     const comment = announcement.comments.id(commentId);

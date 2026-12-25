@@ -65,10 +65,10 @@ export const normalizeTopicTags = (topicTags = []) => {
   return [...map.values()];
 };
 
-export const getLowConfidenceTags = (tags = [], threshold = LOW_CONFIDENCE_THRESHOLD) =>
+const getLowConfidenceTags = (tags = [], threshold = LOW_CONFIDENCE_THRESHOLD) =>
   (tags || []).filter((tag) => Number(tag.confidence || 0) < threshold);
 
-export const collectQuizTopicTagIssues = (quizDoc) => {
+const collectQuizTopicTagIssues = (quizDoc) => {
   const missingQuestionIndexes = [];
   const lowConfidenceQuestions = [];
 
@@ -99,15 +99,6 @@ export const validateQuizTopicTagsForPublish = (quizDoc) => {
   return {
     ok: issues.missingQuestionIndexes.length === 0,
     ...issues,
-  };
-};
-
-export const validateMaterialTopicTags = (materialDoc) => {
-  const tags = normalizeTopicTags(materialDoc.topicTags || []);
-  return {
-    ok: tags.length > 0,
-    lowConfidenceTags: getLowConfidenceTags(tags),
-    totalTags: tags.length,
   };
 };
 

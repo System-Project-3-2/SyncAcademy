@@ -16,7 +16,6 @@ import {
   IconButton,
   Avatar,
   CircularProgress,
-  Chip,
 } from '@mui/material';
 import {
   Person as UserIcon,

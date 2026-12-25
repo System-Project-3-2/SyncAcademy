@@ -4,11 +4,12 @@ const EMBEDDING_PROVIDER = process.env.EMBEDDING_PROVIDER || "huggingface";
 // ============= OpenAI Embedding =============
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Created on first use: the constructor throws when OPENAI_API_KEY is missing,
+// which would stop the server from starting even when OpenAI isn't used.
+let openai;
 
 const embedWithOpenAI = async (text) => {
+  openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const response = await openai.embeddings.create({
     model: "text-embedding-3-large",
     input: text,
@@ -22,6 +23,9 @@ const HF_MODEL = "BAAI/bge-small-en-v1.5";
 
 const embedWithHuggingFace = async (text) => {
   const HF_API_KEY = process.env.HUGGINGFACE_API_KEY;
+  if (!HF_API_KEY) {
+    throw new Error("HUGGINGFACE_API_KEY is not set in backend/.env");
+  }
   
   // Use the Text Embeddings Inference (TEI) endpoint
   const response = await fetch(

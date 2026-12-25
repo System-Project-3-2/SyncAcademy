@@ -106,38 +106,6 @@ export const generateResponse = async (prompt, options = {}) => {
 };
 
 /**
- * Stream a chat completion from Ollama (returns a ReadableStream).
- * Use this for real-time token-by-token delivery to the frontend.
- * @param {string} prompt
- * @param {object} [options]
- * @returns {ReadableStream}
- */
-export const generateResponseStream = async (prompt, options = {}) => {
-  const { model } = await resolveModelName(options.model || OLLAMA_MODEL);
-  const response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      prompt,
-      stream: true,
-      options: {
-        temperature: options.temperature ?? 0.7,
-        top_p: options.top_p ?? 0.9,
-        num_predict: options.max_tokens ?? 1024,
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Ollama stream error (${response.status}): ${errText}`);
-  }
-
-  return response.body;
-};
-
-/**
  *
  * @param {string} systemPrompt  - The system instruction (role + task description)
  * @param {string} userPrompt    - The user message (the actual content to evaluate)

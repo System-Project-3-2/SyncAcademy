@@ -1,41 +1,15 @@
-﻿/**
+/**
  * Discussion Controller
- * Course Q&A â€“ any enrolled user can post a problem and anyone can reply.
+ * Course Q&A – any enrolled user can post a problem and anyone can reply.
  */
 import Discussion from "../models/discussionModel.js";
 import Course from "../models/courseModel.js";
-import Enrollment from "../models/enrollmentModel.js";
 import User from "../models/userModel.js";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
+import { canAccessCourse } from "../utils/courseAccess.js";
+import uploadAttachments from "../utils/uploadAttachments.js";
 import { createNotification } from "../utils/notificationHelper.js";
-import path from "path";
 
-// â”€â”€â”€ Upload helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
-const uploadFiles = async (files = []) => {
-  const results = [];
-  for (const file of files) {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const fileUrl = await uploadToCloudinary(file.path);
-    results.push({ fileName: file.originalname, fileUrl, fileType: IMAGE_EXTS.has(ext) ? "image" : "document" });
-  }
-  return results;
-};
-
-// â”€â”€â”€ Access Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-const canAccessCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  if (course.createdBy.toString() === userId.toString()) return true;
-  if ((course.coTeachers || []).some((id) => id.toString() === userId.toString())) return true;
-  const enrollment = await Enrollment.findOne({ student: userId, course: courseId, status: "active" }).lean();
-  return !!enrollment;
-};
-
-// â”€â”€â”€ Discussion CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Discussion CRUD ──────────────────────────────────────────────────────────
 
 /**
  * Get all discussions for a course
@@ -141,7 +115,7 @@ export const createDiscussion = async (req, res) => {
     const access = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!access) return res.status(403).json({ message: "You must be enrolled in this course to post." });
 
-    const uploadedAttachments = await uploadFiles(req.files || []);
+    const uploadedAttachments = await uploadAttachments(req.files || []);
 
     const discussion = await Discussion.create({
       course: courseId,
@@ -191,7 +165,7 @@ export const updateDiscussion = async (req, res) => {
       const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
       discussion.attachments = discussion.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
-    const newAttachments = await uploadFiles(req.files || []);
+    const newAttachments = await uploadAttachments(req.files || []);
     discussion.attachments = [...discussion.attachments, ...newAttachments];
 
     await discussion.save();
@@ -255,7 +229,7 @@ export const toggleDiscussionStatus = async (req, res) => {
   }
 };
 
-// â”€â”€â”€ Reply CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reply CRUD ───────────────────────────────────────────────────────────────
 
 /**
  * Add a reply
@@ -277,7 +251,7 @@ export const addReply = async (req, res) => {
     if (req.body.links) {
       links = Array.isArray(req.body.links) ? req.body.links : JSON.parse(req.body.links);
     }
-    const uploadedAttachments = await uploadFiles(req.files || []);
+    const uploadedAttachments = await uploadAttachments(req.files || []);
 
     discussion.replies.push({
       user: req.user._id,

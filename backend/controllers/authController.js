@@ -76,11 +76,21 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
+    if (!user.isVerified) {
+      return res.status(403).json({
+        message:
+          "Email not verified. Use the code we sent you, or reset your password to get a new one.",
+      });
+    }
+
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
     });
 
-    res.status(200).json({ token, user });
+    // Never send the password hash or a pending OTP to the client
+    const { password: _password, otp, otpExpiry, ...safeUser } = user.toObject();
+
+    res.status(200).json({ token, user: safeUser });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }
@@ -175,6 +185,7 @@ export const resetPassword = async (req, res) => {
 
     // Update password and clear OTP
     user.password = hashedPassword;
+    user.isVerified = true; // the emailed OTP proves they own the address
     user.otp = undefined;
     user.otpExpiry = undefined;
     await user.save();

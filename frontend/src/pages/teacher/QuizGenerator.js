@@ -76,7 +76,7 @@ const QuizGenerator = () => {
       // Backend returns { data: [...courses], pagination: {...} }
       const courseList = data.data || data.courses || data;
       setCourses(Array.isArray(courseList) ? courseList : []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load courses');
     } finally {
       setLoadingCourses(false);
@@ -140,7 +140,7 @@ const QuizGenerator = () => {
       setEditingQuestion(null);
       setEditForm(null);
       toast.success('Question updated');
-    } catch (err) {
+    } catch {
       toast.error('Failed to update question');
     } finally {
       setSaving(false);
@@ -155,7 +155,7 @@ const QuizGenerator = () => {
       const updated = await quizService.updateQuiz(quiz._id, { questions: updatedQuestions });
       setQuiz(updated);
       toast.success('Question removed');
-    } catch (err) {
+    } catch {
       toast.error('Failed to remove question');
     }
   };

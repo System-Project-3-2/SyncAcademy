@@ -37,15 +37,11 @@ const deletefromCloudinary = async (fileUrl) => {
       publicId = publicId.replace(/\.[^/.]+$/i, "");
     }
 
-    console.log("Deleting from Cloudinary:", { publicId, resource_type: resourceType });
-
     const result = await cloudinary.uploader.destroy(publicId, {
       resource_type: resourceType,
       type: deliveryType,
       invalidate: true,
     });
-
-    console.log("Cloudinary delete result:", result);
 
     if (result.result !== "ok" && result.result !== "not found") {
       throw new Error(`Cloudinary deletion failed: ${result.result}`);

@@ -47,17 +47,3 @@ export const notifyEnrolledStudents = async ({ courseId, type, title, message, l
     console.warn("[Notification] Bulk notify failed:", err.message);
   }
 };
-
-/**
- * Notify the teacher/creator of a course
- */
-export const notifyCourseTeacher = async ({ courseId, type, title, message, link, metadata }) => {
-  try {
-    const Course = (await import("../models/courseModel.js")).default;
-    const course = await Course.findById(courseId).lean();
-    if (!course) return;
-    await createNotification({ recipient: course.createdBy, type, title, message, link, metadata });
-  } catch (err) {
-    console.warn("[Notification] Teacher notify failed:", err.message);
-  }
-};
