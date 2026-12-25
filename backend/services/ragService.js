@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Answers a student's question.
  *
@@ -7,8 +8,8 @@
  *   4. Search the web, only for current or uncertain facts
  *   5. Stream the model's answer, then remove citations and links it made up
  */
-import { ROUTE_INSTRUCTIONS, STALE_NOTICE, SYSTEM_PROMPT } from "../config/tutorPrompt.js";
-import { listMaterials, retrieveChunks } from "./adaptiveRetriever.js";
+import { NOT_SEARCHED_NOTICE, ROUTE_INSTRUCTIONS, STALE_NOTICE, SYSTEM_PROMPT } from "../config/tutorPrompt.js";
+import { listMaterials, preloadChunks, retrieveChunks } from "./adaptiveRetriever.js";
 import { asksAboutMaterialList, chooseRoute, extractKeyTerms, nameRoute, soundsUnsure } from "./answerRouter.js";
 import { dependsOnHistory, rewriteFollowUp } from "./followUpRewriter.js";
 import { streamChat } from "./ollamaService.js";
@@ -27,17 +28,17 @@ const ENABLE_SELF_EVAL = String(process.env.RAG_ENABLE_SELF_EVAL).toLowerCase() 
 // ── Retrieval ─────────────────────────────────────────────────────────────────
 
 /** Never throws: when the materials can't be searched the tutor can still answer. */
-const searchMaterials = async (question, queries, filters) => {
+const searchMaterials = async (question, queries, materialScope) => {
   try {
     if (asksAboutMaterialList(question)) {
-      const materials = await listMaterials(filters);
+      const materials = await listMaterials(materialScope);
       if (materials.length > 0) {
         const lines = materials.map((m) => `${m.courseNo} ${m.courseTitle}${m.title ? `: ${m.title}` : ""}`);
         return { materialList: [...new Set(lines)].slice(0, MAX_LISTED_MATERIALS).join("\n") };
       }
     }
     if (extractKeyTerms(question).length === 0) return { chunks: [], bestScore: 0 }; // "Hello"
-    return await retrieveChunks(queries, filters);
+    return await retrieveChunks(queries, materialScope);
   } catch (error) {
     console.error("[Chat] Material search failed:", error.message);
     return { chunks: [], bestScore: 0, failed: true };
@@ -126,7 +127,7 @@ export const warmUp = async () => {
   if (Date.now() - lastWarmUp < WARM_UP_INTERVAL_MS) return;
   lastWarmUp = Date.now();
   await Promise.allSettled([
-    listMaterials(),
+    preloadChunks(),
     streamChat([{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: "Hi" }], { maxTokens: 1 }),
   ]);
 };
@@ -135,12 +136,15 @@ export const warmUp = async () => {
  * @param {object} params
  * @param {string} params.question
  * @param {Array<{role: string, content: string}>} [params.history] - earlier messages, oldest first
- * @param {{courseNo?: string, type?: string}} [params.filters]
+ * @param {object} params.materialScope - Material query limiting what this user may read
  * @param {(event: object) => void} [params.onEvent] - receives route, token and reset events
  * @param {AbortSignal} [params.signal]
  * @returns {Promise<{answer: string, sources: Array, metadata: object}>}
  */
-export const answerQuestion = async ({ question, history = [], filters, onEvent = () => {}, signal }) => {
+export const answerQuestion = async ({ question, history = [], materialScope, onEvent = () => {}, signal }) => {
+  // Checked here, because a failed search is otherwise tolerated
+  if (!materialScope) throw new Error("materialScope is required");
+
   const startedAt = Date.now();
   const latency = {};
   const timed = async (name, work) => {
@@ -160,7 +164,7 @@ export const answerQuestion = async ({ question, history = [], filters, onEvent 
 
   // 2. Materials
   const { queryType, complexity, expandedQueries } = analyzeQuery(standaloneQuestion);
-  const found = await timed("retrieval", () => searchMaterials(standaloneQuestion, expandedQueries, filters));
+  const found = await timed("retrieval", () => searchMaterials(standaloneQuestion, expandedQueries, materialScope));
   const { materialList, bestScore = 0 } = found;
 
   // 3. Route
@@ -184,7 +188,10 @@ export const answerQuestion = async ({ question, history = [], filters, onEvent 
     const hasWeb = webPassages.length > 0;
     route = nameRoute(match, hasWeb);
     references = numberSources(hasWeb ? chunks.slice(0, MAX_CHUNKS_WITH_WEB) : chunks, webPassages);
-    const notice = webAttempted && !hasWeb ? `${STALE_NOTICE}\n\n` : "";
+    const notice = [found.failed && NOT_SEARCHED_NOTICE, webAttempted && !hasWeb && STALE_NOTICE]
+      .filter(Boolean)
+      .map((text) => `${text}\n\n`)
+      .join("");
     onEvent({ type: "route", route });
     if (notice) onEvent({ type: "token", text: notice });
 

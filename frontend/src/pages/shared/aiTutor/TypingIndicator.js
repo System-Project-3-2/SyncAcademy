@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Box, Typography, Paper, Avatar, alpha } from '@mui/material';
 import { SmartToy as BotIcon } from '@mui/icons-material';

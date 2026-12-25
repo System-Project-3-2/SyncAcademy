@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React, { useState } from 'react';
 import { Box, Typography, IconButton, Paper, Avatar, Chip, Tooltip, alpha } from '@mui/material';
 import {

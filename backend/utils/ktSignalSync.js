@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import TopicMastery from "../models/topicMasteryModel.js";
 import { predictTopicMastery } from "../services/ktModelService.js";
 import {

@@ -1,9 +1,12 @@
+// SPDX-License-Identifier: MIT
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
-import Enrollment from "../models/enrollmentModel.js";
 import SearchHistory from "../models/searchHistoryModel.js";
 import { embedText } from "../services/embeddingServices.js";
 import { cosineSimilarity } from "../utils/cosineSimilarity.js";
+import { sendError } from "../utils/aiErrors.js";
+import { buildMaterialScope } from "../utils/courseAccess.js";
+import { escapeRegex, parsePagination } from "../utils/validation.js";
 
 // ==================== Search Configuration ====================
 const SEARCH_CONFIG = {
@@ -94,7 +97,7 @@ export const semanticSearch = async (req, res) => {
   try {
     const { query, courseNo, type } = req.body;
 
-    if (!query) {
+    if (typeof query !== "string" || !query) {
       return res.status(400).json({ message: "Query is required" });
     }
 
@@ -108,24 +111,7 @@ export const semanticSearch = async (req, res) => {
     const queryEmbedding = await embedText(normalizedQuery);
     const queryTokens = tokenize(normalizedQuery);
 
-    // Build material filter
-    const materialFilter = {};
-    if (courseNo) materialFilter.courseNo = courseNo;
-    if (type) materialFilter.type = type;
-
-    // Students only search through enrolled courses
-    if (req.user.role === "student") {
-      const enrollments = await Enrollment.find({
-        student: req.user._id,
-        status: "active",
-      }).populate("course", "courseNo");
-      const enrolledCourseNos = enrollments
-        .filter((e) => e.course)
-        .map((e) => e.course.courseNo);
-      materialFilter.courseNo = courseNo
-        ? (enrolledCourseNos.includes(courseNo) ? courseNo : "__none__")
-        : { $in: enrolledCourseNos };
-    }
+    const materialFilter = await buildMaterialScope(req.user, { courseNo, type });
 
     // Fetch chunks with filtered materials
     const chunks = await MaterialChunk.find().populate({
@@ -245,7 +231,7 @@ export const semanticSearch = async (req, res) => {
 
     res.json(results);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -255,11 +241,11 @@ export const semanticSearch = async (req, res) => {
  */
 export const getSearchHistory = async (req, res) => {
   try {
-    const { limit = 10 } = req.query;
+    const { limit } = parsePagination(req.query, { limit: 10, maxLimit: 100 });
 
     const history = await SearchHistory.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .limit(parseInt(limit))
+      .limit(limit)
       .select("query filters resultsCount createdAt");
 
     res.json(history);
@@ -288,23 +274,25 @@ export const clearSearchHistory = async (req, res) => {
 export const getSearchSuggestions = async (req, res) => {
   try {
     const { q } = req.query;
-    if (!q || q.length < 2) {
+    if (typeof q !== "string" || q.length < 2) {
       return res.json([]);
     }
 
-    const regex = new RegExp(q, "i");
+    const regex = new RegExp(escapeRegex(q), "i");
+    const scope = await buildMaterialScope(req.user);
+    const inScope = (condition) => Material.find({ $and: [scope, condition] });
 
     // Search in material titles, course titles, and course numbers
     const [titleMatches, courseMatches, materialTitleMatches, recentSearches] = await Promise.all([
-      Material.find({ courseTitle: regex })
+      inScope({ courseTitle: regex })
         .select("title courseTitle courseNo")
         .limit(5)
         .lean(),
-      Material.find({ courseNo: regex })
+      inScope({ courseNo: regex })
         .select("title courseTitle courseNo")
         .limit(5)
         .lean(),
-      Material.find({ title: regex })
+      inScope({ title: regex })
         .select("title courseTitle courseNo")
         .limit(5)
         .lean(),

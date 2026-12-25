@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React, { useState, useEffect, useCallback } from 'react';
 import { Box, Typography, Button, Chip, Paper, CircularProgress } from '@mui/material';
 import { Add as AddIcon, Forum as DiscussionIcon } from '@mui/icons-material';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * AI Tutor Chat Page
  * Answers from uploaded materials first, then general knowledge or web search

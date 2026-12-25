@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import fs from "fs/promises";
 
 let pdfjsGetDocument = null;

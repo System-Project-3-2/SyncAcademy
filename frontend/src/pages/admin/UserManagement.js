@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Management Page (Admin Only)
  * Full CRUD operations for managing students and teachers

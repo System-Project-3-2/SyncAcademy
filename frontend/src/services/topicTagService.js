@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Topic Tag Service
  * Frontend API for topic taxonomy and tagging workflows

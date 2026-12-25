@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CourseAssignments Page (Shared)
  * Teacher: list assignments + create new

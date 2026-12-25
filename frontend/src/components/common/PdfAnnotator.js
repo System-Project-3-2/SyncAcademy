@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * PdfAnnotator Component
  * Renders PDF pages on canvases and allows freehand drawing annotations.

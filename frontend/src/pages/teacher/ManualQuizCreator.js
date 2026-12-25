@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * ManualQuizCreator Page (Teacher)
  * Create quizzes by manually entering questions, options, and correct answers.

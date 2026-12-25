@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React, { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Container, Typography, Button, Grid, Paper, useTheme, alpha } from '@mui/material';

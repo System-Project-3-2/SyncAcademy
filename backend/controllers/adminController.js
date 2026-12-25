@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Controller
  * Handles all admin-related operations for user management
  */
 import User from "../models/userModel.js";
+import { escapeRegex, parsePagination } from "../utils/validation.js";
 import bcrypt from "bcryptjs";
 
 /**
@@ -29,9 +31,10 @@ export const getAllUsers = async (req, res) => {
 
     // Search by name or email if provided
     if (search) {
+      const pattern = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name: { $regex: pattern, $options: "i" } },
+        { email: { $regex: pattern, $options: "i" } },
       ];
     }
 
@@ -40,18 +43,16 @@ export const getAllUsers = async (req, res) => {
     // If no pagination params, return all (backward compatible)
     if (!page && !limit) {
       const users = await User.find(filter)
-        .select("-password -otp -otpExpiry")
+        .select("-password")
         .sort(sortParam);
       return res.status(200).json(users);
     }
 
-    const pageNum = parseInt(page) || 1;
-    const limitNum = parseInt(limit) || 20;
-    const skip = (pageNum - 1) * limitNum;
+    const { page: pageNum, limit: limitNum, skip } = parsePagination(req.query);
     const total = await User.countDocuments(filter);
 
     const users = await User.find(filter)
-      .select("-password -otp -otpExpiry")
+      .select("-password")
       .sort(sortParam)
       .skip(skip)
       .limit(limitNum);
@@ -74,7 +75,7 @@ export const getUserById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const user = await User.findById(id).select("-password -otp -otpExpiry");
+    const user = await User.findById(id).select("-password");
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });

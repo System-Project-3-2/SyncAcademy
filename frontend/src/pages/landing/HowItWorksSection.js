@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Box, Container, Typography, Grid, Paper, alpha } from '@mui/material';
 import { School, Work, AdminPanelSettings } from '@mui/icons-material';

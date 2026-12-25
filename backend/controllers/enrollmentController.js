@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Enrollment Controller
  * Handles student course enrollment operations
@@ -5,6 +6,7 @@
 import Enrollment from "../models/enrollmentModel.js";
 import Course from "../models/courseModel.js";
 import Material from "../models/materialModel.js";
+import { escapeRegex } from "../utils/validation.js";
 
 /**
  * Enroll in a course using secret course code
@@ -13,21 +15,15 @@ import Material from "../models/materialModel.js";
  */
 export const enrollInCourse = async (req, res) => {
   try {
-    const { courseCode } = req.body;
     const studentId = req.user._id;
-
-    // Support both courseCode (new) and courseNo (legacy) field names
-    const code = courseCode || req.body.courseNo;
+    const code = typeof req.body.courseCode === "string" ? req.body.courseCode.trim() : "";
 
     if (!code) {
       return res.status(400).json({ message: "Course code is required" });
     }
 
-    // Try finding by courseCode first, then fall back to courseNo for backward compatibility
-    let course = await Course.findOne({ courseCode: code.trim() });
-    if (!course) {
-      course = await Course.findOne({ courseNo: code.trim() });
-    }
+    // Only the secret code works. The course number is visible to everyone.
+    const course = await Course.findOne({ courseCode: code.toUpperCase() });
     if (!course) {
       return res
         .status(404)
@@ -52,7 +48,7 @@ export const enrollInCourse = async (req, res) => {
       await existing.save();
 
       const populated = await Enrollment.findById(existing._id)
-        .populate("course")
+        .populate("course", "-courseCode")
         .populate("student", "name email");
 
       return res
@@ -67,7 +63,7 @@ export const enrollInCourse = async (req, res) => {
     });
 
     const populated = await Enrollment.findById(enrollment._id)
-      .populate("course")
+      .populate("course", "-courseCode")
       .populate("student", "name email");
 
     res
@@ -130,6 +126,7 @@ export const getMyEnrolledCourses = async (req, res) => {
       status: "active",
     }).populate({
       path: "course",
+      select: "-courseCode",
       populate: { path: "createdBy", select: "name email" },
     });
 
@@ -143,7 +140,7 @@ export const getMyEnrolledCourses = async (req, res) => {
 
     // Optional search filter
     if (search) {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(escapeRegex(search), "i");
       courses = courses.filter(
         (c) => regex.test(c.courseNo) || regex.test(c.courseTitle)
       );
@@ -213,7 +210,7 @@ export const getCourseStudents = async (req, res) => {
 
     // Optional search filter
     if (search) {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(escapeRegex(search), "i");
       students = students.filter(
         (s) => regex.test(s.name) || regex.test(s.email)
       );

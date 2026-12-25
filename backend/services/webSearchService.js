@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Web search for current or uncertain facts.
  *

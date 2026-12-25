@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Hooks Index
  * Export all custom hooks from a single point

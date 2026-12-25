@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Students Page
  * Shows enrolled students for a specific course (Teacher/Admin)
@@ -335,13 +336,13 @@ const CourseStudents = () => {
             <Typography variant="body2" color="text.secondary">
               Share this secret code with students so they can enroll:{' '}
               <Chip
-                label={courseInfo.courseCode || courseInfo.courseNo}
+                label={courseInfo.courseCode}
                 size="small"
                 color="warning"
                 variant={isDark ? 'filled' : 'outlined'}
                 sx={{ fontFamily: 'monospace', fontWeight: 700, letterSpacing: 1, ml: 0.5 }}
                 onDelete={() => {
-                  navigator.clipboard.writeText(courseInfo.courseCode || courseInfo.courseNo);
+                  navigator.clipboard.writeText(courseInfo.courseCode);
                   toast.success('Enrollment code copied!');
                 }}
                 deleteIcon={<CopyIcon sx={{ fontSize: 14 }} />}

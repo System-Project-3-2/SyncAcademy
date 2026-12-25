@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Profile Page
  * Allows users to view and update their profile, change password, and upload avatar
@@ -32,6 +33,7 @@ import { userService } from '../../services';
 import { useAuth } from '../../hooks';
 import toast from 'react-hot-toast';
 import { LoadingSpinner, PageHeader } from '../../components';
+import ResendCodeButton from '../../components/common/ResendCodeButton';
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
@@ -56,6 +58,8 @@ const Profile = () => {
     new: false,
     confirm: false,
   });
+
+  const [emailCode, setEmailCode] = useState('');
 
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = useRef(null);
@@ -125,6 +129,22 @@ const Profile = () => {
       toast.success(response.message || 'Profile updated successfully');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyEmail = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const response = await userService.verifyEmailChange({ otp: emailCode });
+      updateUser(response.user);
+      setEmailCode('');
+      toast.success(response.message);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to confirm email');
     } finally {
       setLoading(false);
     }
@@ -297,7 +317,7 @@ const Profile = () => {
                   onChange={handleProfileChange}
                   disabled={loading}
                   margin="normal"
-                  helperText="Changing your email will require reverification"
+                  helperText="We'll send a code to the new address. Your current email keeps working until you enter it."
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
@@ -318,6 +338,29 @@ const Profile = () => {
                   {loading ? 'Saving...' : 'Save Changes'}
                 </Button>
               </Box>
+
+              {user.pendingEmail && (
+                <Paper component="form" variant="outlined" onSubmit={handleVerifyEmail} sx={{ p: 3, mt: 3 }}>
+                  <Typography variant="subtitle1" fontWeight={600}>Confirm your new email</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Enter the 6-digit code sent to <strong>{user.pendingEmail}</strong>
+                  </Typography>
+                  <TextField
+                    label="Code"
+                    value={emailCode}
+                    onChange={(e) => setEmailCode(e.target.value.trim())}
+                    disabled={loading}
+                    margin="normal"
+                    inputProps={{ maxLength: 6, inputMode: 'numeric' }}
+                  />
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <Button type="submit" variant="contained" disabled={loading || emailCode.length !== 6}>
+                      Confirm Email
+                    </Button>
+                    <ResendCodeButton onResend={() => userService.updateProfile({ email: user.pendingEmail })} />
+                  </Box>
+                </Paper>
+              )}
             </Box>
           )}
 

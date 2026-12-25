@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * useAuth Hook
  * Provides easy access to authentication context

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Dashboard Layout Component
  * Main layout wrapper for authenticated pages with navbar and sidebar

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * QuizResults Page (Teacher)
  * Shows all student attempts and statistics for a quiz

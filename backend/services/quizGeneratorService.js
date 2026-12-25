@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: MIT
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
-import Course from "../models/courseModel.js";
 import { generateChatJSON } from "./ollamaService.js";
+import { isAiOffline, UserFacingError } from "../utils/aiErrors.js";
+import { escapeRegex } from "../utils/validation.js";
 
 /**
  * Generate quiz questions from course material chunks using Ollama.
@@ -12,34 +14,21 @@ import { generateChatJSON } from "./ollamaService.js";
  * @param {string|null} materialId - Optional: restrict to a specific material
  * @returns {Array} Array of question objects
  */
-export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "medium", materialId = null, courseId = null) => {
-  // 1. Fetch materials for the course — try courseNo first, fall back to courseId lookup
-  const materialFilter = {};
-  if (materialId) {
-    materialFilter._id = materialId;
-  } else if (courseNo) {
-    materialFilter.courseNo = courseNo;
-  }
-
-  let materials = await Material.find(materialFilter).select("_id title courseNo").lean();
-
-  // Fallback: if courseNo lookup returned nothing, try resolving via courseId
-  if (!materials.length && courseId) {
-    const course = await Course.findById(courseId).select("courseNo").lean();
-    if (course?.courseNo) {
-      materials = await Material.find({ courseNo: course.courseNo }).select("_id title courseNo").lean();
-    }
-  }
-
-  // Fallback: case-insensitive courseNo match
-  if (!materials.length && courseNo) {
-    materials = await Material.find({ courseNo: { $regex: `^${courseNo.trim()}$`, $options: "i" } })
-      .select("_id title courseNo")
-      .lean();
-  }
+export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "medium", materialId = null) => {
+  // 1. Fetch the course's materials, or the chosen one if it belongs to the course
+  const materials = await Material.find({
+    courseNo: { $regex: `^${escapeRegex(courseNo.trim())}$`, $options: "i" },
+    ...(materialId && { _id: String(materialId) }),
+  })
+    .select("_id title courseNo")
+    .lean();
 
   if (!materials.length) {
-    throw new Error("No materials found for this course. Upload materials first.");
+    throw new UserFacingError(
+      materialId
+        ? "That material wasn't found in this course."
+        : "No materials found for this course. Upload materials first."
+    );
   }
 
   const materialIds = materials.map((m) => m._id);
@@ -50,7 +39,9 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
     .lean();
 
   if (!chunks.length) {
-    throw new Error("No processed text chunks found. Material content may not have been extracted.");
+    throw new UserFacingError(
+      "These materials have no text that AI can use. If they were added while AI was unavailable, add them again."
+    );
   }
 
   // 3. Select a diverse subset of chunks — prefer longer, more informative ones.
@@ -78,15 +69,20 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
         });
       }
     } catch (err) {
+      if (isAiOffline(err)) {
+        throw new UserFacingError("The AI model is offline. Please try again later.", 503);
+      }
+      if (err instanceof UserFacingError) throw err; // would fail for every chunk
       console.warn(`[QuizGen] Failed to generate from chunk: ${err.message}`);
       // Continue with other chunks
     }
   }
 
   if (!questions.length) {
-    throw new Error(
+    throw new UserFacingError(
       "Could not generate grounded questions from the available material chunks. " +
-      "Try uploading more detailed course materials or retry."
+      "Try uploading more detailed course materials or retry.",
+      502
     );
   }
 

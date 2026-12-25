@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * All prompt text for the AI Tutor lives here.
  *
@@ -34,3 +35,6 @@ export const REWRITE_PROMPT =
 
 export const STALE_NOTICE =
   "Note: live web search was not available, so this answer may not be current.";
+
+export const NOT_SEARCHED_NOTICE =
+  "Note: your course materials could not be searched, so this answer does not use them.";

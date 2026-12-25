@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Submit Feedback Page
  * Allows students to submit new feedback or queries

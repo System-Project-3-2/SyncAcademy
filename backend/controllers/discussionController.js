@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Discussion Controller
  * Course Q&A – any enrolled user can post a problem and anyone can reply.
@@ -6,7 +7,9 @@ import Discussion from "../models/discussionModel.js";
 import Course from "../models/courseModel.js";
 import User from "../models/userModel.js";
 import { canAccessCourse } from "../utils/courseAccess.js";
+import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
+import { parseRemovedFiles } from "../utils/fileStorage.js";
 import { createNotification } from "../utils/notificationHelper.js";
 
 // ─── Discussion CRUD ──────────────────────────────────────────────────────────
@@ -19,7 +22,8 @@ import { createNotification } from "../utils/notificationHelper.js";
 export const getDiscussionsByCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const { page = 1, limit = 10, status } = req.query;
+    const { status } = req.query;
+    const { page, limit, skip } = parsePagination(req.query, { limit: 10 });
 
     const access = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!access) return res.status(403).json({ message: "Access denied." });
@@ -27,7 +31,6 @@ export const getDiscussionsByCourse = async (req, res) => {
     const filter = { course: courseId };
     if (status && ["open", "solved"].includes(status)) filter.status = status;
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
     const total = await Discussion.countDocuments(filter);
 
     const discussions = await Discussion.find(filter)
@@ -35,7 +38,7 @@ export const getDiscussionsByCourse = async (req, res) => {
       .select("-replies")
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(limit);
 
     // Add reply count
     const withCount = discussions.map((d) => {
@@ -57,10 +60,10 @@ export const getDiscussionsByCourse = async (req, res) => {
     res.status(200).json({
       discussions: final,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -162,7 +165,7 @@ export const updateDiscussion = async (req, res) => {
     discussion.links = links.filter(Boolean);
 
     if (removeAttachments) {
-      const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
+      const toRemove = parseRemovedFiles(removeAttachments);
       discussion.attachments = discussion.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
     const newAttachments = await uploadAttachments(req.files || []);

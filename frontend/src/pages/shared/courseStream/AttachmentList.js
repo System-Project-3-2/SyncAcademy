@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Box, Chip } from '@mui/material';
 import { InsertDriveFile as DocIcon, Link as LinkIcon } from '@mui/icons-material';

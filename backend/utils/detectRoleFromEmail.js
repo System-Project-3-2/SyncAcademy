@@ -1,4 +1,6 @@
-// Test emails for development - ignored when NODE_ENV=production
+// SPDX-License-Identifier: MIT
+// Test emails for development. They need ALLOW_TEST_EMAILS=true and are always
+// ignored when NODE_ENV=production.
 const TEST_EMAILS = {
   // Add your test emails here
   "teacher@test.com": "teacher",
@@ -12,7 +14,9 @@ export const detectRoleFromEmail = (email) => {
   email = email.toLowerCase();
 
   // Check test emails first (for development only)
-  if (process.env.NODE_ENV !== "production" && TEST_EMAILS[email]) {
+  const testEmailsAllowed =
+    process.env.ALLOW_TEST_EMAILS === "true" && process.env.NODE_ENV !== "production";
+  if (testEmailsAllowed && Object.hasOwn(TEST_EMAILS, email)) {
     return TEST_EMAILS[email];
   }
 

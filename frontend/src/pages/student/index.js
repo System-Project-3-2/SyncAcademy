@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Student Pages Index
  * Export all student pages from a single point

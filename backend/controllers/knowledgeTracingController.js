@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import LearningEvent from "../models/learningEventModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
 import Material from "../models/materialModel.js";
@@ -23,182 +24,93 @@ import {
   getTopicBasedRecommendations,
   canRequesterAccessRecommendations,
 } from "../services/recommendationService.js";
+import { canAccessCourse } from "../utils/courseAccess.js";
 
 
-const ALLOWED_SOURCE_TYPES = ["quiz", "assignment", "material", "hint"];
-const ALLOWED_EVENT_TYPES = [
-  "question_attempt",
-  "assignment_attempt",
-  "material_view",
-  "material_download",
-  "hint_used",
-];
-const ALLOWED_DIFFICULTIES = ["easy", "medium", "hard", "unknown"];
-const ATTEMPT_EVENT_TYPES = new Set(["question_attempt", "assignment_attempt"]);
-
-const hasValue = (value) => value !== undefined && value !== null && value !== "";
-
-const parseNumberOrNull = (value) => {
-  if (!hasValue(value)) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+// What a student's browser may report. Quiz and assignment results are
+// recorded by the server alone, so a student can't invent their own scores.
+const CLIENT_EVENT_SOURCES = {
+  material_view: "material",
+  material_download: "material",
+  hint_used: "hint",
 };
+const MAX_EVENTS_PER_REQUEST = 100;
+const MAX_TIME_SPENT_SEC = 24 * 60 * 60;
 
-const parseBooleanOrNull = (value) => {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") {
-    if (value === 1) return true;
-    if (value === 0) return false;
-    return null;
+const shortText = (value, max = 120) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+const validateClientEvent = (body) => {
+  if (!body || typeof body !== "object") return "Each event must be an object";
+  if (!mongoose.isValidObjectId(body.courseId)) return "A valid courseId is required";
+  if (!shortText(body.topicId)) return "Missing required field: topicId";
+  if (!Object.hasOwn(CLIENT_EVENT_SOURCES, String(body.eventType))) {
+    return `eventType must be one of ${Object.keys(CLIENT_EVENT_SOURCES).join(", ")}`;
   }
-  if (typeof value !== "string") return null;
-
-  const normalized = value.trim().toLowerCase();
-  if (["true", "1", "yes"].includes(normalized)) return true;
-  if (["false", "0", "no"].includes(normalized)) return false;
+  if (body.materialId && !mongoose.isValidObjectId(body.materialId)) {
+    return "materialId must be a valid ID";
+  }
+  const timeSpent = Number(body.timeSpentSec ?? 0);
+  if (!(timeSpent >= 0 && timeSpent <= MAX_TIME_SPENT_SEC)) return "timeSpentSec is out of range";
   return null;
 };
 
-const parseDateOrNull = (value) => {
-  if (!hasValue(value)) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
+const toClientEventDoc = (body, studentId) => ({
+  student: studentId,
+  course: body.courseId,
+  topicId: shortText(body.topicId),
+  subtopicId: shortText(body.subtopicId),
+  sourceType: CLIENT_EVENT_SOURCES[body.eventType],
+  eventType: body.eventType,
+  timeSpentSec: Number(body.timeSpentSec ?? 0),
+  hintUsed: body.eventType === "hint_used",
+  materialId: body.materialId || null,
+  materialType: shortText(body.materialType),
+  materialTopicMatchScore: clamp01(Number(body.materialTopicMatchScore) || 0),
+  metadata: {
+    recommendationAction: shortText(body.metadata?.recommendationAction),
+    reasonCodes: (Array.isArray(body.metadata?.reasonCodes) ? body.metadata.reasonCodes : [])
+      .slice(0, 10)
+      .map((code) => shortText(code)),
+  },
+});
 
-const normalizeDifficulty = (value) => {
-  if (!hasValue(value)) return "unknown";
-  const normalized = String(value).trim().toLowerCase();
-  return ALLOWED_DIFFICULTIES.includes(normalized) ? normalized : null;
-};
+/** Split events into documents to save and reasons for the ones refused. */
+const checkClientEvents = async (events, user) => {
+  const accepted = [];
+  const rejected = [];
+  const accessByCourse = new Map();
 
-const normalizeEventPayload = (payload = {}) => {
-  const eventType = String(payload.eventType || "").trim();
-  const isAttempt = ATTEMPT_EVENT_TYPES.has(eventType);
-  const normalizedScore = parseNumberOrNull(payload.normalizedScore);
-  const parsedIsCorrect = parseBooleanOrNull(payload.isCorrect);
-
-  const derivedIsCorrect =
-    parsedIsCorrect != null
-      ? parsedIsCorrect
-      : isAttempt && normalizedScore != null
-        ? normalizedScore >= 0.5
-        : null;
-
-  const eventTimestampRaw = payload.eventTimestamp ?? payload.timestamp;
-
-  return {
-    ...payload,
-    topicId: String(payload.topicId || "").trim(),
-    sourceType: String(payload.sourceType || "").trim(),
-    eventType,
-    isCorrect: derivedIsCorrect,
-    normalizedScore,
-    difficulty: normalizeDifficulty(payload.difficulty),
-    timeSpentSec: parseNumberOrNull(payload.timeSpentSec ?? payload.timeTaken),
-    responseLatencySec: parseNumberOrNull(payload.responseLatencySec),
-    attemptNo: parseNumberOrNull(payload.attemptNo ?? payload.attemptIndex),
-    hintUsed: parseBooleanOrNull(payload.hintUsed),
-    explanationViewed: parseBooleanOrNull(payload.explanationViewed),
-    materialTopicMatchScore: parseNumberOrNull(payload.materialTopicMatchScore),
-    eventTimestampRaw,
-    parsedEventTimestamp: parseDateOrNull(eventTimestampRaw),
-  };
-};
-
-
-const validateEventPayload = (body) => {
-  const normalized = normalizeEventPayload(body);
-
-  const required = ["courseId", "topicId", "sourceType", "eventType"];
-  for (const key of required) {
-    if (!hasValue(normalized[key])) return `Missing required field: ${key}`;
-  }
-
-  if (!ALLOWED_SOURCE_TYPES.includes(normalized.sourceType)) {
-    return "sourceType must be one of quiz, assignment, material, hint";
-  }
-
-  if (!ALLOWED_EVENT_TYPES.includes(normalized.eventType)) {
-    return "eventType must be one of question_attempt, assignment_attempt, material_view, material_download, hint_used";
-  }
-
-  if (hasValue(body.isCorrect) && normalized.isCorrect == null) {
-    return "isCorrect must be a boolean";
-  }
-
-  if (hasValue(body.hintUsed) && normalized.hintUsed == null) {
-    return "hintUsed must be a boolean";
-  }
-
-  if (hasValue(body.difficulty) && normalized.difficulty == null) {
-    return "difficulty must be one of easy, medium, hard, unknown";
-  }
-
-  if (hasValue(body.eventTimestamp) || hasValue(body.timestamp)) {
-    if (!normalized.parsedEventTimestamp) {
-      return "eventTimestamp/timestamp must be a valid date";
+  for (const [index, event] of events.entries()) {
+    const message = validateClientEvent(event);
+    if (message) {
+      rejected.push({ index, status: 400, message });
+      continue;
     }
+
+    const courseId = String(event.courseId);
+    if (!accessByCourse.has(courseId)) {
+      accessByCourse.set(courseId, await canAccessCourse(user._id, courseId, user.role));
+    }
+    if (!accessByCourse.get(courseId)) {
+      rejected.push({ index, status: 403, message: "You do not have access to this course" });
+      continue;
+    }
+
+    if (event.materialId) {
+      const course = await Course.findById(courseId).select("courseNo").lean();
+      const isInCourse = await Material.exists({
+        _id: String(event.materialId),
+        courseNo: course?.courseNo,
+      });
+      if (!isInCourse) {
+        rejected.push({ index, status: 400, message: "That material is not part of this course" });
+        continue;
+      }
+    }
+    accepted.push(toClientEventDoc(event, user._id));
   }
 
-  if (hasValue(body.timeSpentSec) || hasValue(body.timeTaken)) {
-    if (normalized.timeSpentSec == null) {
-      return "timeSpentSec must be a valid number";
-    }
-  }
-
-  if (normalized.normalizedScore != null && (normalized.normalizedScore < 0 || normalized.normalizedScore > 1)) {
-    return "normalizedScore must be between 0 and 1";
-  }
-
-  if (normalized.timeSpentSec != null && normalized.timeSpentSec < 0) {
-    return "timeSpentSec must be >= 0";
-  }
-
-  if (ATTEMPT_EVENT_TYPES.has(normalized.eventType)) {
-    if (!hasValue(body.difficulty)) {
-      return "question_attempt/assignment_attempt requires difficulty";
-    }
-    if (!hasValue(body.timeSpentSec) && !hasValue(body.timeTaken)) {
-      return "question_attempt/assignment_attempt requires timeSpentSec";
-    }
-    if (!hasValue(body.hintUsed)) {
-      return "question_attempt/assignment_attempt requires hintUsed";
-    }
-    if (normalized.isCorrect == null && normalized.normalizedScore == null) {
-      return "question_attempt/assignment_attempt requires isCorrect or normalizedScore";
-    }
-  }
-
-  return null;
-};
-
-const toEventDoc = (payload, studentId) => {
-  const normalized = normalizeEventPayload(payload);
-
-  return {
-    student: studentId,
-    course: payload.courseId,
-    topicId: normalized.topicId,
-    subtopicId: payload.subtopicId || "",
-    sourceType: normalized.sourceType,
-    sourceId: payload.sourceId || null,
-    questionId: payload.questionId || null,
-    eventType: normalized.eventType,
-    isCorrect: normalized.isCorrect,
-    rawScore: payload.rawScore ?? null,
-    normalizedScore: normalized.normalizedScore,
-    difficulty: normalized.difficulty || "unknown",
-    timeSpentSec: normalized.timeSpentSec ?? 0,
-    responseLatencySec: normalized.responseLatencySec ?? 0,
-    attemptNo: Math.max(1, Math.round(normalized.attemptNo ?? 1)),
-    hintUsed: normalized.hintUsed ?? false,
-    explanationViewed: normalized.explanationViewed ?? false,
-    materialId: payload.materialId || null,
-    materialType: payload.materialType || "",
-    materialTopicMatchScore: clamp01(normalized.materialTopicMatchScore ?? 0),
-    eventTimestamp: normalized.parsedEventTimestamp || new Date(),
-    metadata: payload.metadata || {},
-  };
+  return { accepted, rejected };
 };
 
 const paginateItems = (items, page = 1, limit = 10) => {
@@ -349,12 +261,12 @@ const ensureMasteryFromObservedEvents = async ({ studentId, courseId }) => {
 
 export const logLearningEvent = async (req, res) => {
   try {
-    const error = validateEventPayload(req.body);
-    if (error) return res.status(400).json({ message: error });
+    const { accepted, rejected } = await checkClientEvents([req.body], req.user);
+    if (rejected.length) {
+      return res.status(rejected[0].status).json({ message: rejected[0].message });
+    }
 
-    const event = await LearningEvent.create(toEventDoc(req.body, req.user._id));
-
-    res.status(201).json(event);
+    res.status(201).json(await LearningEvent.create(accepted[0]));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -366,28 +278,17 @@ export const logLearningEventsBulk = async (req, res) => {
     if (!events.length) {
       return res.status(400).json({ message: "events array is required" });
     }
-
-    const normalized = [];
-    const rejected = [];
-
-    events.forEach((event, index) => {
-      const error = validateEventPayload(event || {});
-      if (error) {
-        rejected.push({ index, message: error });
-      } else {
-        normalized.push(toEventDoc(event, req.user._id));
-      }
-    });
-
-    let inserted = [];
-    if (normalized.length) {
-      inserted = await LearningEvent.insertMany(normalized, { ordered: false });
+    if (events.length > MAX_EVENTS_PER_REQUEST) {
+      return res.status(400).json({ message: `Send at most ${MAX_EVENTS_PER_REQUEST} events at a time` });
     }
+
+    const { accepted, rejected } = await checkClientEvents(events, req.user);
+    const inserted = accepted.length ? await LearningEvent.insertMany(accepted) : [];
 
     res.status(201).json({
       insertedCount: inserted.length,
       rejectedCount: rejected.length,
-      rejected,
+      rejected: rejected.map(({ index, message }) => ({ index, message })),
       insertedIds: inserted.map((e) => e._id),
     });
   } catch (error) {
@@ -627,6 +528,9 @@ export const getRecommendationsByUserAndCourse = async (req, res) => {
 
     if (!canRequesterAccessRecommendations({ requester: req.user, targetUserId: userId })) {
       return res.status(403).json({ message: "Access denied" });
+    }
+    if (!(await canAccessCourse(req.user._id, courseId, req.user.role))) {
+      return res.status(403).json({ message: "You do not have access to this course" });
     }
 
     const payload = await getTopicBasedRecommendations({

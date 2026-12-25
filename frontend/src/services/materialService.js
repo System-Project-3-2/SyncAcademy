@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Material Service
  * Handles all material-related API calls
@@ -67,6 +68,9 @@ const getCloudinaryDownloadUrl = (url) => {
   }
   return url;
 };
+
+/** Files kept on the server itself, which outside websites such as Google can't read. */
+const isLocalFile = (url) => /\/api\/files\//.test(url || '');
 
 const materialService = {
   /**
@@ -157,6 +161,8 @@ const materialService = {
    * @returns {string} URL that triggers browser download
    */
   getDownloadUrl: getCloudinaryDownloadUrl,
+
+  isLocalFile,
 
   /**
    * Validate a URL

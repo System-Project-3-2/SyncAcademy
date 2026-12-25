@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Assignment Service
  * API calls for assignment, submission, and grading features

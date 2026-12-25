@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Upload Material Page
  * Allows teachers to upload educational materials

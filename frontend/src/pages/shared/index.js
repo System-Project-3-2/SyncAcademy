@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Shared Pages Index
  * Export all shared pages from a single point

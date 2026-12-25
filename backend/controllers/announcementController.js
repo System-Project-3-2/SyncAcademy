@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Announcement Controller
  * Handles course-notice-style announcements with comments
@@ -6,7 +7,9 @@ import Announcement from "../models/announcementModel.js";
 import Course from "../models/courseModel.js";
 import Enrollment from "../models/enrollmentModel.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
+import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
+import { parseRemovedFiles } from "../utils/fileStorage.js";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
 
 /**
@@ -72,14 +75,13 @@ export const createAnnouncement = async (req, res) => {
 export const getAnnouncementsByCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const { page = 1, limit = 10 } = req.query;
+    const { page, limit, skip } = parsePagination(req.query, { limit: 10 });
 
     const access = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!access) {
       return res.status(403).json({ message: "Access denied. You must be enrolled in this course." });
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
     const total = await Announcement.countDocuments({ course: courseId });
 
     // Pinned first, then by newest
@@ -89,10 +91,11 @@ export const getAnnouncementsByCourse = async (req, res) => {
       .populate("comments.replies.user", "name email avatar role contribution")
       .sort({ isPinned: -1, createdAt: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(limit);
 
     // Get course info
     const course = await Course.findById(courseId)
+      .select(req.user.role === "student" ? "-courseCode" : "")
       .populate("createdBy", "name email")
       .lean();
 
@@ -106,10 +109,10 @@ export const getAnnouncementsByCourse = async (req, res) => {
       course: course ? { ...course, enrollmentCount } : null,
       announcements,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -175,7 +178,7 @@ export const updateAnnouncement = async (req, res) => {
     if (content) announcement.content = content.trim();
     announcement.links = links.filter(Boolean);
     if (removeAttachments) {
-      const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
+      const toRemove = parseRemovedFiles(removeAttachments);
       announcement.attachments = announcement.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
     const newAttachments = await uploadAttachments(req.files || []);

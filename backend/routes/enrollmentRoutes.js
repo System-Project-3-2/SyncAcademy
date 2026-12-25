@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Enrollment Routes
  * Routes for course enrollment management
@@ -13,6 +14,8 @@ import {
 } from "../controllers/enrollmentController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
+import { requireCourseManager } from "../middleware/courseAccessMiddleware.js";
+import { accountLimiter } from "../middleware/securityMiddleware.js";
 
 const router = express.Router();
 
@@ -20,7 +23,7 @@ const router = express.Router();
 router.use(protect);
 
 // Student routes
-router.post("/enroll", authorize("student"), enrollInCourse);
+router.post("/enroll", authorize("student"), accountLimiter, enrollInCourse);
 router.post("/unenroll/:courseId", authorize("student"), unenrollFromCourse);
 router.get("/my-courses", authorize("student"), getMyEnrolledCourses);
 
@@ -33,6 +36,7 @@ router.get(
 router.get(
   "/course/:courseId/count",
   authorize("teacher", "admin"),
+  requireCourseManager,
   getCourseEnrollmentCount
 );
 router.delete(

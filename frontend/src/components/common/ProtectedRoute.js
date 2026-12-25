@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * ProtectedRoute Component
  * Handles route protection based on authentication and role

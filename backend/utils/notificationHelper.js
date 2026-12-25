@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import Notification from "../models/notificationModel.js";
 import Enrollment from "../models/enrollmentModel.js";
 import User from "../models/userModel.js";

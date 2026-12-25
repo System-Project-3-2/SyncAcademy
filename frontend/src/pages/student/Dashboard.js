@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Student Dashboard
  * Overview of student's activities and quick actions

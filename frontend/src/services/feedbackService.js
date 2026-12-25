@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Feedback Service
  * Handles all feedback-related API calls

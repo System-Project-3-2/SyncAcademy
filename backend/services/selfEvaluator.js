@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Self-Evaluation Module  (LLM-as-a-Judge)
  *

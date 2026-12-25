@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * MyEventRegistrations
  * Student page: register for an event using a code, and view registered events.

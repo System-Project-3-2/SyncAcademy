@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * My Feedbacks Page
  * View all submitted feedbacks and their status

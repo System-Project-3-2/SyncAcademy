@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import http from "node:http";
 import test, { after, before } from "node:test";
@@ -40,6 +41,11 @@ test("failures become messages the user can act on", async () => {
   await assert.rejects(ask(), { status: 503, message: /busy/ });
   reply = (res) => res.destroy();
   await assert.rejects(ask(), { status: 503, message: /offline/ });
+});
+
+test("a model that hangs is given up on", async () => {
+  reply = (res) => res.write(line("Hello"));
+  await assert.rejects(ask({ timeoutMs: 100 }), { status: 504, message: /too long/ });
 });
 
 test("generation stops when the user leaves", async () => {

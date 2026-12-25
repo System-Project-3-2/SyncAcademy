@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * EventDetail
  * Teacher views an event, marks students for their assigned course(s),

@@ -1,0 +1,562 @@
+# SyncAcademy: SoftwareX Submission Plan
+
+**Goal:** make SyncAcademy ready for submission to SoftwareX as an Original Software Publication, with the best realistic chance of acceptance.
+
+**Owners:** Jony, Niloy. **Implementer:** Claude, one phase at a time, on request.
+
+**Baseline:** `origin/main` at `07b06d7` (2026-12-25). Facts below were checked against that commit unless marked otherwise.
+
+No plan can guarantee acceptance, and a request for revisions is a normal outcome. This plan removes the reasons for rejection that we can control.
+
+---
+
+## 1. How to use this plan
+
+Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
+
+### Rules for Claude in every phase
+
+1. Read this whole file first. Check that the phase's dependencies are `Done` in the status table. If not, say so before starting.
+2. Run `git fetch` and compare with `origin/main`. If the local copy is behind, tell the owner and ask before pulling. Re-check this plan's facts against the current code, because the teammate may already have fixed something.
+3. Work on the branch named in the phase, created from the latest `main`.
+4. Do every task in the phase. If a task turns out to be wrong or impossible, explain why and record it under "Decision log". Never skip one silently.
+5. Never connect tests or scripts to the real database, Cloudinary, or email. Use a throwaway database and mocks.
+6. **Never invent data, labels, scores or citations.** If a result needs a person or a model that is not available, stop and ask.
+7. Run every acceptance check and report real output, including failures.
+8. Update the status table and decision log in this file.
+9. Commit, push, pull, or open a pull request **only when the owner asks**. Never force-push. Never commit `.env`.
+10. Ask before any large download (models, Docker images, PyTorch, MongoDB binaries).
+
+### Git workflow
+
+- One branch and one pull request per phase. The other teammate reviews it before merging.
+- Pull the latest `main` before starting a phase and again before opening the pull request.
+- When two phases run in parallel, stay inside the "Main files" listed for your phase. Tell the other person before touching theirs.
+
+---
+
+## 2. Status
+
+| Phase | Title | Owner | Depends on | Status |
+|---|---|---|---|---|
+| 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
+| 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
+| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
+| 3 | Automated tests and CI | **Jony** | 1, 2 | Not started |
+| 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
+| 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
+| 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Not started |
+| 7 | Recommendation evaluation | **Jony** | 5 | Not started |
+| 8 | Knowledge-tracing research pipeline | **Niloy** | 5 | Not started |
+| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
+| 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
+| 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
+| 12 | Paper | Both | 6, 7, 8, 11 | Not started |
+| 13 | Submission and revision | Both | 12 | Not started |
+
+### Ollama work belongs to Niloy
+
+Ollama is installed on Niloy's PC, so **every task that needs a running Ollama model is Niloy's**, whichever phase it appears in. Jony's phases must be completable without Ollama, using the fakes from 3.1 or the Hugging Face embedding provider.
+
+| Task needing Ollama | Phase |
+|---|---|
+| Ollama embedding provider and the Compose profile | 2.3, 2.6 |
+| Manual check of the real tutor and quiz generator after Phase 1 and Phase 3 changes | Review of 1 and 3 |
+| Conversation memory, prompts, self-evaluation | 4.6, 4.8, 4.10 |
+| Embedding similarity for tagging, if tested with Ollama embeddings | 5.4 (run only; Jony writes the code) |
+| Tutor and quiz evaluation runs, speed measurements | 6.4, 6.5, 6.6 |
+| Screenshots and video of the tutor and quiz generator | 9.3, 9.10 |
+| Hosting the model during the pilot | 10.3 |
+| Clean install test with AI features on | 11.1 |
+
+If Claude is implementing one of Jony's phases and a step needs Ollama, it must not install it. Finish the rest, and list that step for Niloy in the decision log.
+
+### What can run in parallel
+
+| Step | Jony | Niloy |
+|---|---|---|
+| A | Phase 0 | Phase 0 |
+| B | Phase 1 | Phase 2 |
+| C | Phase 3 | Phase 4 |
+| D | Phase 5 | Phase 6 |
+| E | Phase 7 | Phase 8 |
+| F | Phase 9 | Review of 9, then Phase 11 |
+| G | Phases 12 and 13 together | Phases 12 and 13 together |
+
+Phase 10 can start any time after step D and run alongside the rest.
+
+The split follows the project's RACI table where practical. Jony led the Synthetic Data Lab. Niloy led material processing, the tutor, the quiz generator and the recommendation engine. Recommendation evaluation goes to Jony because it depends on the generator, and it gives that engine a second pair of eyes.
+
+---
+
+## 3. What the journal checks
+
+Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis_misc/softwarex-reviewer-form.pdf) (2024 copy) and the [SoftwareX template dated March 2026](https://legacyfileshare.elsevier.com/promis_misc/softwarex-software-update-template.docx). That template is for software *updates*. The original-publication template must be checked in Phase 0.
+
+| Requirement | Covered by |
+|---|---|
+| Public GitHub repository (no other host accepted) | Already public |
+| Well-documented `README.md` and a `Licence.txt`; the paper is returned without them | 2, 9 |
+| Approved open-source licence, also stated in source files | 2 |
+| Reviewer can install and run it from the documentation | 2, 11 |
+| Reviewer can reproduce the described experiments | 6, 7, 8 |
+| Automated tests that exercise all main features | 3 |
+| Readable, maintainable code | 3, 4, 5 |
+| API documentation, user manual, dependency description | 9 |
+| Evidence of research impact and of possible reuse | 5, 6, 7, 10, 12 |
+| Convincing evaluation and comparison with past work | 6, 7, 12 |
+| Complete metadata table | 12 |
+
+---
+
+## 4. Current state
+
+### Already fixed in `07b06d7`
+
+- Login rejects unverified accounts, and no longer returns the password hash or OTP.
+- Development-only email addresses are ignored when `NODE_ENV=production`.
+- `npm ci` resolves in the backend and frontend.
+- The server starts without an OpenAI key.
+- A failed upload no longer leaves an unsearchable material.
+- The frontend test passes, and so do all 22 backend tests.
+
+### Still open
+
+| # | Gap | Evidence | Phase |
+|---|---|---|---|
+| G1 | **Fixed in Phase 1.** Tutor retrieval is not limited to a student's enrolled courses | `chatController.js`, `adaptiveRetriever.js` | 1 |
+| G2 | **Fixed in Phase 1.** Fetching a material or its signed URL by ID does not check enrolment | `materialController.js` | 1 |
+| G3 | **Fixed in Phase 1.** Students can post learning events without validation of enrolment or outcome | `knowledgeTracingController.js` | 1 |
+| G4 | **Fixed in Phase 1.** No rate limits, security headers or CORS allow-list | `server.js` | 1 |
+| G5 | **Fixed in Phase 1.** User text goes into regular expressions unescaped | search, course, material, admin, enrolment controllers | 1 |
+| G6 | **Fixed in Phase 2.** `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
+| G7 | **Fixed in Phase 2.** No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
+| G8 | **Fixed in Phase 2.** No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
+| G9 | Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
+| G10 | Tutor receives chat history but never uses it | `ragService.js` | 4 |
+| G11 | Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
+| G12 | Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
+| G13 | Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
+| G14 | The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
+| G15 | Reported results have no script or data in the repository | `report.tex` | 6, 7 |
+| G16 | Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
+| G17 | ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
+| G18 | The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
+| G19 | The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
+| G20 | AI-generated quiz questions without a teacher's tag become `unknown_topic`, so their results cannot lead to topic-based recommendations | `quizController.js` | 5 |
+
+---
+
+## 5. Claims that must match the code
+
+A paper that describes something the code does not do can be rejected for that alone. For each row, either build the feature or drop the claim.
+
+| Report says | Code does | Decision |
+|---|---|---|
+| Embedding model is `all-MiniLM-L6-v2` | Uses `bge-small-en-v1.5` | Correct the text (9) |
+| Auto-tagging combines alias overlap and embedding similarity | Alias matching only | Build it and measure it, or drop it (5) |
+| Materials are auto-tagged on upload | Teacher tags or calls a separate endpoint | Build it (5) |
+| Topic scores use exponential recency weights | No such weighting | Build it (5) |
+| Recommendation rank is the mean of (1 - score) over a material's tags | Service sums over matching weak topics; the KT endpoint uses a different weighted formula | Use one formula everywhere (5) |
+| Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | 4 at 0.46, 6 at 0.39, 8 at 0.35 | Generate the table from code (4, 9) |
+| Simple queries produce 2 sub-queries | Simple queries produce 1 | Correct the text (9) |
+| Quiz questions inherit topic tags from the source material | Not inherited. An untagged question is saved as `unknown_topic` unless its text contains an explicit topic label (`inferTopicIdFromQuestion` in `quizController.js`) | Build it (5) |
+| "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | Define precisely, and compare variants (4, 6) |
+| Precision@5 0.74, grounded 87%, quiz 83%, MRR 0.68 | Not reproducible from the repository | **Do not reuse. Replace with new results** (6, 7) |
+
+---
+
+## 6. Positioning
+
+Avoid: "We built an LMS with AI." Similar systems exist.
+
+Aim for: **an open, reproducible platform for experimenting with retrieval, grounded tutoring and recommendation inside a working LMS.** It lets a researcher:
+
+1. Swap retrieval strategies and compare them with one command.
+2. Generate seeded synthetic learners whose weaknesses are known, so a recommender can be tested against ground truth.
+3. Export learning events for knowledge-tracing research.
+4. Run the same components with real students.
+
+This is only true once Phases 4 to 8 are done.
+
+Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.sciencedirect.com/science/article/pii/S2352711025000391), [Bio-Eng-LLM AI Assist](https://www.sciencedirect.com/science/article/pii/S2352711025002274), [Knotis](https://www.sciencedirect.com/science/article/pii/S235271102600751X). Also cover Moodle and Google Classroom, including their current AI features.
+
+---
+
+# Phases
+
+## Phase 0: Decisions and prerequisites
+
+**Owner:** Both. These need people. Claude can prepare drafts.
+
+- [x] **0.1 Sync.** Both pull the latest `main`. Jony's local copy was one commit behind on 2026-12-25.
+- [x] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
+- [ ] **0.3 Supervisor.** Agree on the venue, authorship, author order and corresponding author.
+- [ ] **0.4 Read the current [Guide for Authors](https://www.sciencedirect.com/journal/softwarex/publish/guide-for-authors) in a browser**, since it blocks automated access. Record here: word limit (sources disagree between 3,000 and 4,000), figure limit, approved licences, AI-use declaration, publishing charge. Download the original-publication template.
+- [ ] **0.5 Fee.** Confirm the waiver. Bangladesh was listed in [Research4Life Group A](https://research4life.org/access/eligibility/), for which [Elsevier](https://www.elsevier.com/openaccesspricing) waives fees in fully open access journals. Mixed-country author teams may be treated differently.
+- [ ] **0.6 Overlap.** Confirm that no other paper based on this work is published or under review.
+- [ ] **0.7 Database.** The Atlas host in Jony's `.env` did not resolve at first on 2026-12-25, but did later that day. Confirm that it works. Development should use a separate database from the live site.
+- [ ] **0.8 Deployed site.** Redeploy with the login fix and `NODE_ENV=production`. Review the admin accounts and remove any that nobody recognises. Rotate `JWT_SECRET`, which signs everyone out.
+- [ ] **0.9 Evaluation corpus.** Choose lecture material we may redistribute, such as openly licensed textbooks or our own slides. Teachers' slides need written permission.
+- [ ] **0.10 Pilot.** Decide whether to run Phase 10, and ask early what approval KUET requires.
+
+**Done when:** each decision is recorded in the decision log.
+
+---
+
+## Phase 1: Security and access control
+
+**Owner:** Jony. **Branch:** `phase-1-security`
+**Main files:** `server.js`, new `app.js`, `middleware/`, auth, OTP, user, chat, material and knowledge-tracing controllers, `services/adaptiveRetriever.js` (scoping only), `utils/courseAccess.js`
+
+- [x] **1.1 Split `app.js` from `server.js`** so tests can load the API without opening a port, connecting to a database or starting cron jobs.
+- [x] **1.2 Minimal API test setup** with a throwaway MongoDB. Support an existing database through `MONGO_TEST_URI`, so nobody is forced to download a binary. Refuse to run if the URI equals `MONGO_URI`.
+- [x] **1.3 Tutor scoping.** Students retrieve only from actively enrolled courses, teachers from courses they manage, admins from all. Client filters can narrow this scope but never widen it.
+- [x] **1.4 Material access.** Apply the same rule to material-by-ID, signed URLs and search suggestions. Co-teachers should have access to their course's materials.
+- [x] **1.5 Learning events.** Check enrolment. Clients may report only views, downloads and hints. The server alone records correctness and scores.
+- [x] **1.6 Course checks** on taxonomy listing, enrolment counts and per-course mastery endpoints.
+- [x] **1.7 Development accounts.** Require an explicit opt-in such as `ALLOW_TEST_EMAILS=true`, instead of relying on `NODE_ENV` being set.
+- [x] **1.8 OTP hardening.** Store OTPs hashed, limit attempts, add a resend endpoint, and keep signup and reset OTPs separate. Add "resend code" to the frontend.
+- [x] **1.9 Email change** must be verified before it takes effect, and must not lock the user out or change the implied role.
+- [x] **1.10 Rate limits** on auth, OTP, chat, search and quiz generation. Add `helmet`, a configurable CORS allow-list and request size limits.
+- [x] **1.11 Input safety.** Escape text used in regular expressions, enforce string types on auth input, and cap pagination limits.
+- [x] **1.12 Tokens.** One configurable lifetime (login uses 1 hour, OTP verification 7 days). Stop accepting login tokens in query strings, or restrict that to short-lived download tokens.
+- [x] **1.13 Errors.** Return generic messages for server errors, and log the details.
+- [x] **1.14 Assignment signals.** Do not let recommendations reveal a grade before its result is published.
+- [x] **1.15 Dependencies.** Fix `npm audit` findings that do not need breaking upgrades. List the rest with a reason.
+
+**Acceptance**
+
+- API tests prove, for each rule above, that access is refused to: anonymous users, unenrolled students, the wrong teacher, and students from another course. They also prove that legitimate access works.
+- All existing tests pass, and the frontend builds.
+- No critical `npm audit` finding remains in backend runtime dependencies, or each exception is documented.
+
+---
+
+## Phase 2: Installation and portability
+
+**Owner:** Niloy. **Branch:** `phase-2-install`
+**Main files:** repository root, `package.json` files, `.env.example`, `config/`, `services/embeddingServices.js`, `utils/cloudinary*.js`
+
+The target is a reviewer with Docker and no accounts who has the system running from the README.
+
+- [x] **2.1 Node version.** Set `engines` to a supported range that satisfies all dependencies, add `.nvmrc`, and correct the README.
+- [x] **2.2 Licence.** Add `Licence.txt` with the text chosen in 0.2, and add a `.gitignore` exception for it and for `requirements*.txt`. Add the `license` field to each `package.json` and an SPDX header to each source file. Confirm with `git check-ignore`.
+- [x] **2.3 Embedding providers.** Add a local option through Ollama beside Hugging Face and OpenAI. Make the model configurable. Show a clear error if a provider is not configured.
+- [x] **2.4 Local file storage** as an alternative to Cloudinary, with the same access checks as signed URLs.
+- [x] **2.5 Email optional.** The system must be usable without email credentials, through pre-verified demo accounts.
+- [x] **2.6 Docker Compose** for MongoDB, backend, frontend and an optional Ollama profile. Use pinned image versions, health checks and named volumes.
+- [x] **2.7 Startup validation.** Check environment variables at startup, and name any that are missing or invalid.
+- [x] **2.8 Demo seed.** `npm run seed:demo` creates one account per role, a small course from the redistributable corpus, chunks, quizzes and events. It must be repeatable, and must refuse to run against a database that holds other data.
+- [x] **2.9 Clean up.** Remove hard-coded deployment URLs from the frontend, and list every variable the code reads in `.env.example`.
+
+**Acceptance**
+
+- From a fresh clone, the documented commands lead to a working login for each role, with no external accounts.
+- Search returns results on the demo course using local embeddings.
+- Steps are verified on Windows and on Linux (Linux may be through CI or a container).
+- Without Ollama, the rest of the application still works and AI features show a clear message.
+
+---
+
+## Phase 3: Automated tests and CI
+
+**Owner:** Jony. **Branch:** `phase-3-tests`
+**Main files:** `backend/tests/`, `frontend/src/**/*.test.js`, `.github/workflows/`
+
+- [ ] **3.1 Fakes** for the LLM, embeddings, storage and email, so tests are fast, offline and repeatable.
+- [ ] **3.2 API tests for every main feature:** authentication, courses, enrolment, invitations, materials, search, tutor, quizzes (generate, publish, schedule, attempt, results), assignments and grading, announcements, discussions, events and marks, notifications, feedback, recommendations, admin, synthetic data.
+- [ ] **3.3 Unit tests:** chunking, cosine similarity, query analysis, relevance gate, self-evaluation parsing, quiz JSON repair, grounding check, PDF, DOCX and PPTX extraction with small fixtures.
+- [ ] **3.4 Frontend tests:** login, protected routes, search, taking a quiz, tutor chat.
+- [ ] **3.5 One end-to-end path:** teacher uploads material and publishes a quiz; student enrols, searches, takes the quiz and receives a recommendation.
+- [ ] **3.6 Lint and formatting** for the backend, and removal of existing frontend lint warnings.
+- [ ] **3.7 GitHub Actions** on every pull request: install, lint, test, build, Docker build, coverage.
+- [ ] **3.8 Split large controllers** (over about 800 lines) where tests now make that safe.
+
+**Acceptance**
+
+- One command runs all tests offline, and CI is green on `main`.
+- Every main feature has at least one success test and one failure test.
+- Coverage is reported. Target at least 70% of backend lines, without padding.
+
+---
+
+## Phase 4: Search and AI tutor core
+
+**Owner:** Niloy. **Branch:** `phase-4-retrieval`
+**Main files:** `services/ragService.js`, `services/adaptiveRetriever.js`, `services/queryAnalyzer.js`, `controllers/searchController.js`, `controllers/chatController.js`, `models/materialChunkModel.js`
+
+- [ ] **4.1 One retrieval module** used by search, the tutor and the evaluation scripts, so the paper evaluates the code that users run.
+- [ ] **4.2 Selectable strategies:** BM25, dense, dense with lexical gate (current behaviour), and rank fusion. Choose the default from Phase 6 results.
+- [ ] **4.3 Filter before loading.** Find permitted materials first, then load only their chunks. Add an index on `materialId`.
+- [ ] **4.4 Chunk metadata.** Store the embedding model, dimension, position and page or slide number when available. Provide a re-embedding script. Refuse to compare vectors from different models.
+- [ ] **4.5 Vector backend interface** with the in-process search as default, so a vector database can be added later.
+- [ ] **4.6 Conversation memory.** Use recent messages to rewrite a follow-up into a standalone question before retrieval. Keep the context-only rule for the answer.
+- [ ] **4.7 Citations** that identify the material and location.
+- [ ] **4.8 Prompt injection.** Treat uploaded text as data, and add tests with hostile documents.
+- [ ] **4.9 Central configuration.** Keep thresholds, prompts and models in one versioned file. Save the settings used with each answer.
+- [ ] **4.10 Self-evaluation.** Retries never happen by default, because `RAG_MAX_RETRIES` is 1. Fix the default, and decide from Phase 6 results whether to enable it.
+- [ ] **4.11 Accuracy of messages:** the timeout text says 2 minutes but the limit is 3.
+
+**Acceptance**
+
+- A follow-up question such as "give an example of it" retrieves the right topic in a test.
+- Phase 1 access tests still pass.
+- Each strategy can be selected by configuration, and search and the tutor give the same ranking for the same settings.
+- Query time is measured at 1,000, 10,000 and 50,000 chunks, before and after.
+
+---
+
+## Phase 5: Learning analytics and data generator
+
+**Owner:** Jony. **Branch:** `phase-5-analytics`
+**Main files:** `utils/ktMasteryEngine.js`, `services/ktModelService.js`, `services/recommendationService.js`, `services/topicTaggingService.js`, `controllers/syntheticDataController.js`, `controllers/knowledgeTracingController.js`
+
+- [ ] **5.1 New mastery score.** Use a recency-weighted average of quiz and assignment results with a neutral prior, so few attempts stay near 0.5 and many attempts approach real performance. Document the formula and its parameters. Remove the double smoothing.
+- [ ] **5.2 Use assignment grades as fractions** rather than reducing them to pass or fail at 0.5.
+- [ ] **5.3 One recommendation formula** for all endpoints, with a tag-level explanation that shows the numbers actually used.
+- [ ] **5.4 Tagging.** Auto-tag on upload, with teacher review. Quiz questions inherit tags from their source material, and nothing is saved as `unknown_topic` (flag it for the teacher instead). Repair existing questions with a script. Add embedding similarity as an option, and keep it only if a labelled sample shows that it helps.
+- [ ] **5.5 Move the generator into a module** used by the admin page, a command-line script and the evaluation.
+- [ ] **5.6 Seeded and realistic learners.** Give each student a general ability plus separate topic strengths, with learning over time, difficulty, guessing and slips. Store the true topic strengths as ground truth. The same seed must give identical data.
+- [ ] **5.7 Usable synthetic materials.** Create topic-specific text and chunks, so search and the tutor work on them.
+- [ ] **5.8 Same code path.** Compute mastery with the production function, not a separate formula in the generator.
+- [ ] **5.9 Recalculation script** for existing mastery records.
+
+**Acceptance**
+
+- After 10 quizzes, all-correct and all-wrong students are clearly separated (target above 0.85 and below 0.15), and one attempt does not produce an extreme score.
+- A student's weakest topic is recovered far above chance across independent samples, and recovery improves with more events.
+- Two runs with the same seed produce the same checksum.
+- In a test, a wrong answer on a generated quiz question leads to a recommendation of material on that topic.
+- Labels say "synthetic" everywhere such data is shown or exported.
+
+---
+
+## Phase 6: Search, tutor and quiz evaluation
+
+**Owner:** Niloy. **Branch:** `phase-6-evaluation`
+**Main files:** new `evaluation/` folder
+
+**Needs people:** two annotators. **Needs Ollama:** 6.4 and 6.5 only.
+
+- [ ] **6.1 Corpus** from 0.9, with sources, licences and checksums.
+- [ ] **6.2 Question set.** At least 60 answerable questions and at least 30 off-topic ones. Claude can draft questions, but **people must judge relevance**. Both annotators label independently. Report agreement (Cohen's kappa) and resolve differences by discussion.
+- [ ] **6.3 Search evaluation.** Compare all strategies from 4.2. Report Precision@5, Recall@10, nDCG@10 and MRR, with bootstrap confidence intervals and paired tests. Tune thresholds on a development split, and report only on the held-out test split.
+- [ ] **6.4 Tutor evaluation.** Two people rate groundedness, correctness and refusal of off-topic questions. Compare with the relevance gate off, self-evaluation on, and no retrieval. Report wrongly refused answerable questions as well.
+- [ ] **6.5 Quiz evaluation.** Two people rate a sample for a correct answer key, a single correct option, clarity and support in the source. Report the 20% overlap filter only as a filter, never as quality.
+- [ ] **6.6 Speed.** Record latency, hardware, model name, quantisation and software versions.
+- [ ] **6.7 One command** regenerates every table from stored labels and outputs, and writes CSV and LaTeX.
+- [ ] **6.8 Re-embedding check.** Repeat search evaluation with a second embedding model.
+
+**Acceptance**
+
+- A person who did not write the scripts reproduces the search tables from a fresh clone.
+- Every number carries its sample size.
+- Results are reported as they are, even when lower than the old report.
+
+---
+
+## Phase 7: Recommendation evaluation
+
+**Owner:** Jony. **Branch:** `phase-7-recsys-eval`
+**Main files:** `evaluation/recommendation/`
+
+- [ ] **7.1 Ground truth** is the generator's true topic strengths, which the recommender never sees.
+- [ ] **7.2 Baselines:** random, most recent, most popular, tag-only, raw accuracy without recency, and our method.
+- [ ] **7.3 Metrics:** MRR, Precision@3, nDCG@5 and weakest-topic recovery, over at least 20 seeds with confidence intervals.
+- [ ] **7.4 Sensitivity** to number of events, missing or wrong tags, number of topics, and recency setting.
+- [ ] **7.5 Cold start:** behaviour with 0 to 5 events.
+- [ ] **7.6 State the limit plainly.** Simulated learners show that the method recovers known weaknesses. They do not show that real students learn more.
+
+**Acceptance**
+
+- One command reproduces all tables and figures from fixed seeds.
+- Conditions where our method does not win are reported.
+
+---
+
+## Phase 8: Knowledge-tracing research pipeline
+
+**Owner:** Niloy. **Branch:** `phase-8-kt`
+**Main files:** `backend/ml/`, `backend/scripts/`
+
+**Default position:** the Python models are an offline research example. The application uses the Phase 5 mastery score. Do not say that LSTM or Transformer models run in the application unless a service is built and tested.
+
+- [ ] **8.1 Pinned `requirements.txt`**, with PyTorch in a separate optional file.
+- [ ] **8.2 Fix compatibility.** Text columns are detected with `dtype == "object"`, which fails on pandas 3. `CalibratedClassifierCV(cv="prefit")` no longer exists in current scikit-learn.
+- [ ] **8.3 Fix validity.** `studentId` is currently used as a model feature. Remove it, and also test on students not seen in training. Confirm that no feature uses future information.
+- [ ] **8.4 Dataset.** Replace the undocumented CSV files with data from the seeded generator, or document their origin. Do not commit large generated files if a script can recreate them.
+- [ ] **8.5 Baselines** including majority class, topic average and the Phase 5 score.
+- [ ] **8.6 Public dataset (optional).** Run on an open benchmark such as ASSISTments, after checking its terms. This would strengthen the research claim.
+- [ ] **8.7 Anonymised export** of learning events, with a documented schema and no names, emails or ID numbers.
+- [ ] **8.8 Smoke test in CI** for the non-PyTorch part.
+
+**Acceptance**
+
+- A clean environment installs and trains the baselines with documented commands.
+- Export, training and evaluation run in sequence on generated data.
+
+---
+
+## Phase 9: Documentation
+
+**Owner:** Jony. **Branch:** `phase-9-docs`
+**Main files:** `README.md`, `docs/`
+
+- [ ] **9.1 README:** purpose, screenshot, quick start, features, evaluation commands, licence, citation. Remove "To Be Confirmed" entries and planning content. Move long sections into `docs/`.
+- [ ] **9.2 Installation guide** with and without Docker, plus troubleshooting.
+- [ ] **9.3 User manual** for each role, with current screenshots.
+- [ ] **9.4 API reference** as OpenAPI, checked in CI against the real routes.
+- [ ] **9.5 Developer guide:** architecture diagram, data model, and how to add a retrieval strategy, embedding provider or recommender.
+- [ ] **9.6 Research guide:** generate data, run evaluations, export events, run a study.
+- [ ] **9.7 `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`**, and a code of conduct.
+- [ ] **9.8 Privacy note:** what is stored, what is sent to outside services (Hugging Face, OpenAI, Cloudinary), and how to delete it.
+- [ ] **9.9 Resolve every row of section 5**, and update or archive `PROJECT_SUMMARY.md`. Keep the submitted course report as a historical document, clearly marked.
+- [ ] **9.10 Short demo video** (recorded by a person).
+
+**Acceptance**
+
+- Someone outside the team installs the system using only the documentation. Record where they got stuck, and fix it.
+- No documented command fails, and no link is broken.
+
+---
+
+## Phase 10: Classroom pilot (recommended)
+
+**Owner:** Both. **Not confirmed as mandatory.** Bio-Eng-LLM was published while its classroom evaluation was still pending. A pilot is still the strongest available evidence of impact.
+
+- [ ] **10.1 Approval** from the supervisor, the course teacher and whichever body KUET requires, **before** collecting data.
+- [ ] **10.2 Consent form and information sheet** (Claude can draft). Participation must be voluntary and must not affect grades.
+- [ ] **10.3 One course, two to four weeks**, ideally 20 or more students.
+- [ ] **10.4 Measures:** System Usability Scale, usage counts, rated tutor answers and recommendation usefulness. Do not claim learning gains without a suitable study design.
+- [ ] **10.5 Anonymise** data before analysis. Publish only what the consent allows.
+
+**If skipped:** state it as a limitation, and rely on Phases 6 to 8.
+
+---
+
+## Phase 11: Release v1.0.0
+
+**Owner:** Niloy. **Branch:** `phase-11-release`
+
+- [ ] **11.1 Clean install test** on a machine that has never run the project. Fix every problem found.
+- [ ] **11.2 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
+- [ ] **11.3 Tidy the repository:** remove the report template PDF and other unrelated files, and stale branches after both owners confirm.
+- [ ] **11.4 Rename the repository (optional).** `Student-Aid-Semantic-Search` does not match SyncAcademy. If renaming, do it now and update all links.
+- [ ] **11.5 Tag `v1.0.0`** and publish a GitHub release with notes.
+- [ ] **11.6 Archive on Zenodo** for a DOI, and add it to `CITATION.cff`.
+- [ ] **11.7 Regenerate all evaluation tables** from the tagged version.
+
+**Acceptance:** the tag installs from scratch, CI is green, and the paper's results come from exactly this version.
+
+---
+
+## Phase 12: Paper
+
+**Owner:** Both. **Location:** `paper/`, using the official template from 0.4.
+
+| Section | Lead | Content |
+|---|---|---|
+| Title, abstract (about 100 words), up to 6 keywords | Both | Include the software name and its research purpose |
+| Metadata table | Niloy | Version, repository link, licence, versioning, languages, requirements, documentation, support email |
+| Motivation and significance | Jony | Research problem, who needs this, comparison with related software |
+| Software description | Niloy | Architecture figure, main functions, extension points |
+| Illustrative examples | Jony | One researcher workflow and one classroom workflow |
+| Evaluation | Niloy: 6, 8. Jony: 7, 10 | Tables generated by scripts, with sample sizes |
+| Impact | Jony | New questions it enables, reuse, honest evidence of use |
+| Limitations and conclusions | Both | Simulated learners, small corpus, model size, single institution |
+
+- [ ] **12.1 Confirm section names and limits** against the template before writing.
+- [ ] **12.2 Claims table.** Link every factual claim to a file, script or citation. Remove any claim without one.
+- [ ] **12.3 References.** Open and check every reference. Never accept one from an AI tool unchecked.
+- [ ] **12.4 Feature comparison** using each product's official documentation, with the access date.
+- [ ] **12.5 Declarations:** AI use, competing interests, funding, author contributions, data availability, ethics if Phase 10 ran.
+- [ ] **12.6 Internal review.** Fill in the official review form as a strict reviewer, then fix every weak answer.
+- [ ] **12.7 Supervisor review**, a language check and a similarity check.
+
+**Do not:** reuse numbers from the course report, copy its text unedited, claim "first" or "novel" without evidence, or say "hallucination-free".
+
+---
+
+## Phase 13: Submission and revision
+
+**Owner:** Both. A person must submit.
+
+- [ ] **13.1 Final check:** repository public, `Licence.txt` visible on GitHub, README complete, metadata complete, links working, tag matching the paper.
+- [ ] **13.2 Cover letter** explaining the fit with SoftwareX (Claude can draft).
+- [ ] **13.3 Submit** through Editorial Manager. Keep the demo running and `main` stable during review.
+- [ ] **13.4 Revision.** Answer every comment, point to the exact change, and stay polite when disagreeing. Release `v1.0.1` for code changes.
+- [ ] **13.5 If rejected,** use the reviews to improve, then consider Software Impacts or the Journal of Open Source Software. Check their current scope and rules first. Submit to one journal at a time.
+
+---
+
+## 7. If time is short
+
+| Priority | Phases |
+|---|---|
+| Must do | 0, 1, 2, 3, 5, 6, 7, 9, 11, 12, 13 |
+| Must do, can be reduced | 4 (at least 4.1 to 4.4 and 4.6), 8 (at least 8.1 to 8.4, or remove the ML folder and its claims) |
+| Strongly recommended | 10 |
+| Optional | 4.5, 6.8, 8.6, 11.4 |
+
+## 8. Main risks
+
+| Risk | Response |
+|---|---|
+| Reviewer cannot install it | Phases 2 and 11.1, tested by an outsider |
+| "Just another LMS" | Section 6 positioning, backed by Phases 5 to 8 |
+| Weak evaluation | Held-out test set, two annotators, confidence intervals, strong baselines |
+| New results are lower than the old report | Report them honestly; reproducible results matter more |
+| Copyrighted slides in the repository | Openly licensed corpus only |
+| Impact is unproven | Pilot, open data tools, clear reuse guide |
+| Parallel work conflicts | Phase file ownership and small pull requests |
+
+## 9. Decision log
+
+| Date | Decision | By |
+|---|---|---|
+| 2026-12-25 | Plan created from an audit of `07b06d7` | Claude |
+| 2026-12-25 | All work needing a running Ollama model goes to Niloy | Jony |
+| 2026-12-25 | Phase 1 done. 38 new API tests in `backend/tests/api` run against a throwaway MongoDB with email, embeddings, Ollama and Cloudinary faked | Claude |
+| 2026-12-25 | Joining a course needs its secret code. The course number also worked before, but every student can see it, so any student could reach any course's materials | Claude |
+| 2026-12-25 | A teacher can add materials only to an existing course they teach. Co-teachers can read all of that course's materials, but edit only their own | Claude |
+| 2026-12-25 | Assignment grades reach mastery and recommendations only while the result is published. Unpublishing removes them again | Claude |
+| 2026-12-25 | Quiz submissions with repeated questions or an invalid order are refused, because they could inflate a score. The quiz page no longer sends its own copy of each result, which counted every answer twice | Claude |
+| 2026-12-25 | `helmet` stays on version 8, because version 9 needs Node 22 | Claude |
+| 2026-12-25 | 0.2: the licence is MIT. Niloy confirmed that Jony agrees. Keep that agreement in writing, and check the university's rules on student work | Niloy |
+| 2026-12-25 | Supported Node versions are 20.19+, 22.13+ and 24, the range that Mongoose 9 and pdfjs 5 both accept. `.nvmrc` and Docker use 24 | Claude |
+| 2026-12-25 | Embeddings default to Hugging Face when `EMBEDDING_PROVIDER` is empty, so existing servers don't change. `.env.example` and Docker choose Ollama | Claude |
+| 2026-12-25 | Local files are stored under random names. The API replaces the stored address with a signed link, valid for about an hour, only in records the user may read | Claude |
+| 2026-12-25 | The demo uses short notes written for this project (`backend/demo/corpus`), because 0.9 is still open. They are too small for the Phase 6 evaluation. Demo learning events carry `metadata.demo` so they can be left out of research exports | Claude |
+| 2026-12-25 | Uploading a material still needs embeddings. Without them it is refused with a clear message, so a material can't be saved that search never finds | Claude |
+| 2026-12-25 | The marks sheet of an assignment is no longer sent to students. It lists every student's marks | Claude |
+
+### Follow-up from Phase 1
+
+**Niloy, with Ollama running:**
+
+- [ ] Ask the tutor questions as a student, a teacher and an admin. Sources must come only from courses that account can open.
+- [ ] Generate a quiz for a whole course, and one from a single chosen material.
+- [ ] Stop Ollama and repeat. Both should say that the AI model is offline.
+
+**Before or right after the next deployment:**
+
+- [ ] Set `NODE_ENV=production`, and make sure `FRONTEND_URL` or `CORS_ORIGINS` names the live site. Browsers on any other address are now blocked.
+- [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
+- [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
+- [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+
+### Follow-up from Phase 2
+
+- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker.
+- [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
+
+**Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
+
+| Package | Severity | Why it stays for now |
+|---|---|---|
+| `nodemailer` 6 (backend) | High | Fixed only in version 11. Most findings need unusual addresses or options we don't use, and sign-up now accepts plain addresses only. Upgrade once sending real email can be tested |
+| `pptxgenjs` → `image-size` (backend) | High | The offered fix is an older version. It affects parsing of image files, and we only create slides with it |
+| `officeparser` → `file-type` (backend) | Moderate | Fixed only in version 8, which changes the API. Only teachers and admins can upload files. Upgrade with Phase 4's file handling |
+| `react-scripts` and its tools (frontend, 1 critical) | Critical | Used to build and to run the development server, not shipped to users. No fix without replacing Create React App |
+| `react-router-dom` 6 (frontend) | Moderate | Fixed only in version 7, a breaking upgrade |

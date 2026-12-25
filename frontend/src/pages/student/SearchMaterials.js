@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Search Materials Page
  * Semantic search for educational materials with history and autocomplete

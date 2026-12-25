@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Authentication Context
  * Provides authentication state and methods throughout the app

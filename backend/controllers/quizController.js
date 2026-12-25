@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Quiz Controller
  * Handles AI quiz generation, CRUD, student attempts, and results
@@ -7,6 +8,7 @@ import QuizAttempt from "../models/quizAttemptModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import Course from "../models/courseModel.js";
 import { generateQuiz as generateQuizFromMaterials } from "../services/quizGeneratorService.js";
+import { sendError } from "../utils/aiErrors.js";
 import { inferTopicTagsFromText } from "../services/topicTaggingService.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
 import {
@@ -133,7 +135,7 @@ export const generateQuiz = async (req, res) => {
     const diff = ["easy", "medium", "hard"].includes(difficulty) ? difficulty : "medium";
 
     // Generate questions using AI
-    const questions = await generateQuizFromMaterials(course.courseNo, count, diff, materialId || null, courseId);
+    const questions = await generateQuizFromMaterials(course.courseNo, count, diff, materialId || null);
 
     const sanitizedQuestions = (questions || []).map((q, index) => {
       const safeOptions = Array.isArray(q.options) && q.options.length === 4
@@ -181,8 +183,7 @@ export const generateQuiz = async (req, res) => {
 
     res.status(201).json(populated);
   } catch (error) {
-    console.error("[QuizController] generateQuiz error:", error.message);
-    res.status(500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -670,6 +671,12 @@ export const deleteQuiz = async (req, res) => {
 
 // ─── Submit Attempt (Student) ────────────────────────────────────────────────
 
+const isPermutation = (order, length) =>
+  Array.isArray(order) &&
+  order.length === length &&
+  new Set(order).size === length &&
+  order.every((n) => Number.isInteger(n) && n >= 0 && n < length);
+
 /**
  * Submit quiz attempt — auto-graded
  * @route POST /api/quizzes/:id/attempt
@@ -717,9 +724,24 @@ export const submitAttempt = async (req, res) => {
     // Auto-grade (supports randomized quizzes)
     let score = 0;
     const totalMarks = quiz.questions.length;
-    const hasRandomization =
-      Array.isArray(questionOrder) && questionOrder.length === totalMarks &&
-      Array.isArray(optionOrders) && optionOrders.length === totalMarks;
+    const hasRandomization = !!questionOrder?.length || !!optionOrders?.length;
+
+    // The order comes from the client, so make sure it only reorders the real quiz
+    const isValidOrder =
+      isPermutation(questionOrder, totalMarks) &&
+      Array.isArray(optionOrders) &&
+      optionOrders.length === totalMarks &&
+      questionOrder.every((q, i) => isPermutation(optionOrders[i], quiz.questions[q].options.length));
+    if (hasRandomization && !isValidOrder) {
+      return res.status(400).json({ message: "Invalid question order" });
+    }
+
+    // One answer per question; repeats would otherwise be scored again
+    const positions = answers.map((a) => Number(a?.questionIndex));
+    const areValidPositions = positions.every((p) => Number.isInteger(p) && p >= 0 && p < totalMarks);
+    if (!areValidPositions || new Set(positions).size !== positions.length) {
+      return res.status(400).json({ message: "Each question can be answered once" });
+    }
 
     let gradedAnswers;
     if (hasRandomization) {

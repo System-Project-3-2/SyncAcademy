@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Chat Service
  * API calls for the AI Tutor

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * MyEvents
  * Teacher page: list all events where the teacher is creator or assigned examiner.

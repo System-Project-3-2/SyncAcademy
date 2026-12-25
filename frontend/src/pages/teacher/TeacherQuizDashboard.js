@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * TeacherQuizDashboard Page
  * Shows all quizzes created by the teacher across all courses.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // ─── Utility helpers ─────────────────────────────────────────────────────────
 
 export const getInitials = (name = '') =>

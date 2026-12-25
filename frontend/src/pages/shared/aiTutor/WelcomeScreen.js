@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { Box, Typography, Avatar, Chip, alpha } from '@mui/material';
 import { School as TutorIcon } from '@mui/icons-material';

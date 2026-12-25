@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Statistics Routes
  * Routes for dashboard statistics

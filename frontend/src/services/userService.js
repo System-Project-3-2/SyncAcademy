@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Service
  * Handles user profile operations
@@ -25,6 +26,16 @@ const userService = {
     if (response.data.user) {
       localStorage.setItem('user', JSON.stringify(response.data.user));
     }
+    return response.data;
+  },
+
+  /**
+   * Confirm a changed email with the code sent to it
+   * @param {Object} data - { otp }
+   * @returns {Promise} API response with updated user
+   */
+  verifyEmailChange: async (data) => {
+    const response = await api.post('/users/profile/verify-email', data);
     return response.data;
   },
 

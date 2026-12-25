@@ -1,10 +1,17 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Profile Controller
  * Handles user profile operations (get, update, change password, avatar)
  */
 import User from "../models/userModel.js";
 import bcrypt from "bcryptjs";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
+import { saveFile } from "../utils/fileStorage.js";
+import { codeSentMessage, sendEmail } from "../utils/sendEmail.js";
+import { detectRoleFromEmail } from "../utils/detectRoleFromEmail.js";
+import { findUserByEmail } from "../utils/findUserByEmail.js";
+import { consumeOtp, issueOtp, OTP_PURPOSE, OTP_TTL_MINUTES } from "../utils/otp.js";
+import { toPublicUser } from "../utils/publicUser.js";
+import { isNonEmptyString, isValidEmail, normalizeEmail } from "../utils/validation.js";
 
 /**
  * Get current user profile
@@ -13,73 +20,108 @@ import uploadToCloudinary from "../utils/cloudinaryUpload.js";
  */
 export const getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id)
-      .select("-password -otp -otpExpiry");
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-/**
- * Update user profile
- * @route PUT /api/users/profile
- * @access Private
- */
-export const updateProfile = async (req, res) => {
-  try {
-    const { name, email } = req.body;
-
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Check if email is being changed and if new email already exists
-    if (email && email !== user.email) {
-      const existingUser = await User.findOne({ email });
-      if (existingUser) {
+    res.status(200).json(toPublicUser(user));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Update user profile. A new email only takes effect once its code is entered.
+ * @route PUT /api/users/profile
+ * @access Private
+ */
+export const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const { name } = req.body;
+    const newEmail = normalizeEmail(req.body.email);
+    const isEmailChange = !!newEmail && newEmail !== user.email.toLowerCase();
+
+    if (isEmailChange) {
+      if (!isValidEmail(newEmail)) {
+        return res.status(400).json({ message: "Please enter a valid email address" });
+      }
+      // The email domain decides the role at sign-up, so it can't switch type later
+      if (detectRoleFromEmail(newEmail) !== user.role) {
         return res.status(400).json({
-          message: "Email already in use by another user",
+          message: `Please use an institutional email that belongs to a ${user.role}`,
         });
       }
-      user.email = email;
-      // If email changes, mark as unverified
-      user.isVerified = false;
+      if (await findUserByEmail(newEmail)) {
+        return res.status(400).json({ message: "Email already in use by another user" });
+      }
     }
 
-    // Update name if provided
-    if (name) {
-      user.name = name;
+    if (isNonEmptyString(name)) user.name = name.trim();
+    await user.save();
+
+    if (isEmailChange) {
+      // Issue first: within the waiting time an earlier code stays tied to its own address
+      const code = await issueOtp(user._id, OTP_PURPOSE.CHANGE_EMAIL);
+      if (!code) {
+        return res.status(429).json({ message: "Please wait a minute before asking for another code" });
+      }
+      user.pendingEmail = newEmail;
+      await user.save();
+      await sendEmail(
+        newEmail,
+        "Confirm your new email",
+        `Your OTP to confirm this email address is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`
+      );
     }
-
-    const updatedUser = await user.save();
-
-    // Return user without sensitive fields
-    const userResponse = {
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      role: updatedUser.role,
-      idNumber: updatedUser.idNumber || "",
-      avatar: updatedUser.avatar,
-      contribution: updatedUser.contribution || 0,
-      isVerified: updatedUser.isVerified,
-      createdAt: updatedUser.createdAt,
-      updatedAt: updatedUser.updatedAt,
-    };
 
     res.status(200).json({
-      message: "Profile updated successfully",
-      user: userResponse,
+      message: isEmailChange
+        ? codeSentMessage(`We sent a code to ${newEmail}. Enter it to finish changing your email.`)
+        : "Profile updated successfully",
+      emailVerificationRequired: isEmailChange,
+      user: toPublicUser(user),
     });
   } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Confirm a new email with the code sent to it
+ * @route POST /api/users/profile/verify-email
+ * @access Private
+ */
+export const verifyEmailChange = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (
+      !user?.pendingEmail ||
+      !(await consumeOtp(user._id, OTP_PURPOSE.CHANGE_EMAIL, req.body.otp))
+    ) {
+      return res.status(400).json({ message: "Invalid or expired code. Please request a new one." });
+    }
+
+    // Someone else may have registered it in the meantime
+    if (await findUserByEmail(user.pendingEmail)) {
+      return res.status(400).json({ message: "Email already in use by another user" });
+    }
+
+    user.email = user.pendingEmail;
+    user.pendingEmail = "";
+    await user.save();
+
+    res.json({ message: "Email changed successfully", user: toPublicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "Email already in use by another user" });
+    }
     res.status(500).json({ message: error.message });
   }
 };
@@ -94,7 +136,7 @@ export const changePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
     // Validate input
-    if (!currentPassword || !newPassword) {
+    if (!isNonEmptyString(currentPassword) || !isNonEmptyString(newPassword)) {
       return res.status(400).json({
         message: "Current password and new password are required",
       });
@@ -155,7 +197,7 @@ export const uploadAvatar = async (req, res) => {
       return res.status(400).json({ message: "No image file provided" });
     }
 
-    const avatarUrl = await uploadToCloudinary(req.file.path);
+    const avatarUrl = await saveFile(req.file.path);
 
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -168,17 +210,7 @@ export const uploadAvatar = async (req, res) => {
     res.status(200).json({
       message: "Avatar updated successfully",
       avatar: avatarUrl,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar,
-        contribution: user.contribution || 0,
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
+      user: toPublicUser(user),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

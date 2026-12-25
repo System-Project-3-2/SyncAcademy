@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Service
  * Handles all course-related API calls

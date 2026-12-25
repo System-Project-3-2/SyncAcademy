@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Layouts Index
  * Export all layouts from a single point

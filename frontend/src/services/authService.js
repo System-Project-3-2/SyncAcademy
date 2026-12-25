@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Authentication Service
  * Handles all authentication-related API calls
@@ -36,6 +37,16 @@ const authService = {
    */
   verifyOtp: async (otpData) => {
     const response = await api.post('/auth/verify-otp', otpData);
+    return response.data;
+  },
+
+  /**
+   * Send a new account verification code
+   * @param {Object} data - { email }
+   * @returns {Promise} API response
+   */
+  resendOtp: async (data) => {
+    const response = await api.post('/auth/resend-otp', data);
     return response.data;
   },
 

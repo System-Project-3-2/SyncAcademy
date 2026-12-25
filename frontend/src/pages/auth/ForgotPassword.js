@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Forgot Password Page
  * Allows users to request a password reset OTP
@@ -19,6 +20,7 @@ import {
   CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import { authService } from '../../services';
+import ResendCodeButton from '../../components/common/ResendCodeButton';
 import toast from 'react-hot-toast';
 
 const ForgotPassword = () => {
@@ -56,11 +58,11 @@ const ForgotPassword = () => {
               <CheckCircleIcon sx={{ fontSize: 32, color: 'success.dark' }} />
             </Box>
             <Typography variant="h5" fontWeight={700} gutterBottom>
-              OTP Sent Successfully!
+              Check Your Email
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-              We've sent a 6-digit OTP to <strong>{email}</strong>.
-              Please check your inbox and use it to reset your password.
+              If an account exists for <strong>{email}</strong>, we've sent it a 6-digit OTP.
+              Use it to reset your password.
             </Typography>
             <Button
               component={Link}
@@ -73,6 +75,7 @@ const ForgotPassword = () => {
             >
               Continue to Reset Password
             </Button>
+            <ResendCodeButton waitFirst onResend={() => authService.forgotPassword({ email })} />
             <Button component={Link} to="/login" size="small">
               Back to Login
             </Button>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Discussion Model
  * Course Q&A / problem-solving threads. Students post questions (with attachments),

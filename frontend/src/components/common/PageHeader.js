@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * PageHeader Component
  * Professional page header with title, breadcrumbs, and optional actions

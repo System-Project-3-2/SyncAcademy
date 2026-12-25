@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import express from "express";
 import {
   sendMessage,
@@ -10,6 +11,7 @@ import {
   healthCheck,
 } from "../controllers/chatController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { chatLimiter } from "../middleware/securityMiddleware.js";
 
 const router = express.Router();
 
@@ -20,8 +22,8 @@ router.use(protect);
 router.get("/health", healthCheck);
 
 // Send a message (creates session if needed)
-router.post("/", sendMessage);
-router.post("/stream", streamMessage);
+router.post("/", chatLimiter, sendMessage);
+router.post("/stream", chatLimiter, streamMessage);
 router.post("/warm-up", warmUpModel);
 
 // Chat session CRUD

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * App Router Configuration
  * Defines all application routes with role-based protection

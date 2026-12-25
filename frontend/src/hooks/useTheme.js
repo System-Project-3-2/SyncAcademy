@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * useTheme Hook
  * Custom hook for accessing the theme context

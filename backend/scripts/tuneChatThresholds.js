@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Checks the chatbot's routing against sample questions and the real materials.
  * Read-only, and never calls the chat model, so it finishes in seconds.
@@ -74,7 +75,7 @@ let total = 0;
 for (const [expected, questions] of Object.entries(SAMPLES)) {
   console.log(`\nExpected: ${expected}`);
   for (const question of questions) {
-    const { chunks, bestScore } = await retrieveChunks(analyzeQuery(question).expandedQueries);
+    const { chunks, bestScore } = await retrieveChunks(analyzeQuery(question).expandedQueries, {});
     const { match, coverage } = chooseRoute({ question, chunks, bestScore });
     total += 1;
     if (match === expected) correct += 1;

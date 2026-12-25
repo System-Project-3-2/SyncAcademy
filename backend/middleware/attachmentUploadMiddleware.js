@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Attachment Upload Middleware
  * Accepts images + documents for announcements and discussions.

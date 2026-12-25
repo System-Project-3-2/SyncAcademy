@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Discussion Service
  * API calls for course Q&A / discussion features

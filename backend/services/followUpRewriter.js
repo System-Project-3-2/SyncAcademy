@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Turns "What are its advantages?" into a question that can be searched on its own.
  * The model is only called when the message really depends on earlier ones.

@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: MIT
 /**
  * Register Page
  * Handles new user registration with OTP verification
  * Includes dark mode support
  */
 import React, { useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
 import {
   Container,
   Box,
@@ -34,18 +35,23 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks';
 import { useTheme } from '../../hooks/useTheme';
 import { ThemeToggleButton } from '../../components/common/ThemeToggle';
+import ResendCodeButton from '../../components/common/ResendCodeButton';
+import { authService } from '../../services';
 
 const steps = ['Account Details', 'Verify Email'];
 
 const Register = () => {
   const navigate = useNavigate();
+  // Login sends unverified users here to enter their code
+  const { state: routeState } = useLocation();
+  const emailToVerify = routeState?.verifyEmail || '';
   const { register, verifyOtp } = useAuth();
   const { isDark } = useTheme();
   
-  const [activeStep, setActiveStep] = useState(0);
+  const [activeStep, setActiveStep] = useState(emailToVerify ? 1 : 0);
   const [formData, setFormData] = useState({
     name: '',
-    email: '',
+    email: emailToVerify,
     idNumber: '',
     password: '',
     confirmPassword: '',
@@ -86,13 +92,13 @@ const Register = () => {
     setError('');
 
     try {
-      await register({
+      const response = await register({
         name: formData.name,
         email: formData.email,
         idNumber: formData.idNumber,
         password: formData.password,
       });
-      toast.success('OTP sent to your email!');
+      toast.success(response?.message || 'OTP sent to your email!');
       setActiveStep(1);
     } catch (err) {
       const message = err.response?.data?.message || 'Registration failed. Please try again.';
@@ -346,7 +352,11 @@ const Register = () => {
                 Verify Your Email
               </Typography>
               <Typography variant="body2" textAlign="center" color="text.secondary" sx={{ mb: 3 }}>
-                We've sent a 6-digit OTP to <strong>{formData.email}</strong>
+                {emailToVerify ? (
+                  <>Enter the 6-digit OTP for <strong>{formData.email}</strong>, or request a new one</>
+                ) : (
+                  <>We've sent a 6-digit OTP to <strong>{formData.email}</strong></>
+                )}
               </Typography>
 
               <TextField
@@ -383,14 +393,10 @@ const Register = () => {
               <Box sx={{ textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   Didn't receive the code?{' '}
-                  <Link
-                    component="button"
-                    type="button"
-                    onClick={() => setActiveStep(0)}
-                    fontWeight={600}
-                  >
-                    Go back
-                  </Link>
+                  <ResendCodeButton
+                    waitFirst={!emailToVerify}
+                    onResend={() => authService.resendOtp({ email: formData.email })}
+                  />
                 </Typography>
               </Box>
             </Box>

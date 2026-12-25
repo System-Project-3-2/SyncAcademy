@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * My Courses Page
  * Shows enrolled courses for students with join/unenroll functionality

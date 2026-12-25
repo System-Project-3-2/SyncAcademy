@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Decides where an answer should come from. Plain rules only: no model call.
  *

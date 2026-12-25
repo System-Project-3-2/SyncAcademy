@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Adaptive Tutor Recommendations Page
  * Dedicated page for weak-topic insights and personalized material suggestions.

@@ -1,11 +1,16 @@
+// SPDX-License-Identifier: MIT
 /**
  * Chat Controller
  * Handles the AI Tutor endpoints
  */
 import mongoose from "mongoose";
 import ChatSession from "../models/chatSessionModel.js";
+import Material from "../models/materialModel.js";
 import { answerQuestion, warmUp } from "../services/ragService.js";
-import { checkOllamaHealth, ModelError } from "../services/ollamaService.js";
+import { checkOllamaHealth } from "../services/ollamaService.js";
+import { UserFacingError } from "../utils/aiErrors.js";
+import { buildMaterialScope } from "../utils/courseAccess.js";
+import { signFileFields } from "../utils/fileStorage.js";
 
 const MAX_MESSAGE_CHARS = 2000;
 const HISTORY_MESSAGES = 4; // two exchanges: enough for follow-ups, short enough to stay fast
@@ -32,16 +37,18 @@ const readChatRequest = async (req, res) => {
     res.status(404).json({ message: "Chat session not found" });
     return null;
   }
-  return { question, session, filters };
+  // The tutor may only read materials this user can open; filters narrow that further
+  const materialScope = await buildMaterialScope(req.user, filters || {});
+  return { question, session, materialScope };
 };
 
 /** Answer the question, save both messages and return the reply for the client. */
-const answerAndSave = async ({ question, session, filters }, options = {}) => {
+const answerAndSave = async ({ question, session, materialScope }, options = {}) => {
   const history = session.messages
     .slice(-HISTORY_MESSAGES)
     .map(({ role, content }) => ({ role, content }));
 
-  const { answer, sources, metadata } = await answerQuestion({ question, history, filters, ...options });
+  const { answer, sources, metadata } = await answerQuestion({ question, history, materialScope, ...options });
 
   // The session title is set from the first message by the model's save hook.
   session.messages.push({ role: "user", content: question });
@@ -63,7 +70,7 @@ const answerAndSave = async ({ question, session, filters }, options = {}) => {
 
 const describeError = (error) => {
   console.error("Chat error:", error.message, error.cause?.message || "");
-  return error instanceof ModelError
+  return error instanceof UserFacingError
     ? { status: error.status, message: error.message }
     : { status: 500, message: "Something went wrong while answering. Please try again." };
 };
@@ -105,7 +112,8 @@ export const streamMessage = async (req, res) => {
       "X-Accel-Buffering": "no",
     });
     res.flushHeaders();
-    const send = (event) => res.write(`${JSON.stringify(event)}\n`);
+    // res.json() signs file links by itself, but a stream is written by hand
+    const send = (event) => res.write(`${JSON.stringify(event, signFileFields)}\n`);
 
     const reply = await answerAndSave(request, { onEvent: send, signal: disconnected.signal });
     send({ type: "done", ...reply });
@@ -157,6 +165,21 @@ export const getSessions = async (req, res) => {
   }
 };
 
+/** Old answers may cite materials that this user can no longer open. */
+const hideUnreadableSources = async (session, user) => {
+  const sources = session.messages
+    .flatMap((message) => message.sources || [])
+    .filter((source) => source.fileUrl); // web pages have a url instead
+  if (!sources.length) return;
+
+  const readable = await Material.distinct("fileUrl", {
+    $and: [await buildMaterialScope(user), { fileUrl: { $in: sources.map((s) => s.fileUrl) } }],
+  });
+  for (const source of sources) {
+    if (!readable.includes(source.fileUrl)) source.fileUrl = "";
+  }
+};
+
 /**
  * GET /api/chat/sessions/:id
  * Get a specific chat session with all messages
@@ -166,12 +189,13 @@ export const getSession = async (req, res) => {
     const session = await ChatSession.findOne({
       _id: req.params.id,
       user: req.user._id,
-    });
+    }).lean();
 
     if (!session) {
       return res.status(404).json({ message: "Chat session not found" });
     }
 
+    await hideUnreadableSources(session, req.user);
     res.json(session);
   } catch (error) {
     res.status(500).json({ message: error.message });

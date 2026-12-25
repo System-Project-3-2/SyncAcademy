@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import cloudinary from "../config/cloudinary.js";
 
 /**

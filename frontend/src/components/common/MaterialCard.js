@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * MaterialCard Component
  * Displays a search result material with matched content

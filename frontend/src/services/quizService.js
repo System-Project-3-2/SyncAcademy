@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Quiz Service
  * API calls for AI quiz generation, attempts, and results
