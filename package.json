@@ -1,0 +1,12 @@
+{
+  "name": "syncacademy",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "setup": "npm --prefix backend ci && npm --prefix frontend ci",
+    "lint": "npm --prefix backend run lint && npm --prefix backend run format:check && npm --prefix frontend run lint",
+    "test": "npm --prefix backend run test:coverage && npm --prefix frontend test -- --watchAll=false",
+    "build": "npm --prefix frontend run build"
+  }
+}

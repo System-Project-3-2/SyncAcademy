@@ -425,8 +425,8 @@ There are two ways to run SyncAcademy. Neither needs an external account.
 ### Quick start with Docker
 
 ```bash
-git clone https://github.com/System-Project-3-2/Student-Aid-Semantic-Search.git
-cd Student-Aid-Semantic-Search
+git clone https://github.com/System-Project-3-2/SyncAcademy.git
+cd SyncAcademy
 docker compose --profile ollama up -d --build
 docker compose logs -f ollama-models
 ```
@@ -558,7 +558,10 @@ cd backend
 npm start
 npm run seed:demo # demo accounts and course
 npm test          # everything; the API tests need a MongoDB server (below)
-npm run test:kt   # calculation tests only, no database needed
+npm run test:kt   # tests without a database
+npm run test:coverage
+npm run lint
+npm run format    # Prettier
 ```
 
 The API tests use a temporary database and never use the settings in `backend/.env`. Tell them where to find MongoDB with **one** of these:
@@ -574,6 +577,7 @@ The API tests use a temporary database and never use the settings in `backend/.e
 cd frontend
 npm start
 npm run build
+npm run lint
 npm test
 ```
 
@@ -604,23 +608,29 @@ npm run kt:sequence:train
 | Frontend | https://syncacademy.onrender.com |
 | Backend | https://student-aid-1mvg.onrender.com |
 
-> CI/CD pipeline specifics: **To Be Confirmed**.
+> Every change is tested by GitHub Actions. See [Testing and Quality Assurance](#testing-and-quality-assurance).
 
 ---
 
 ## Testing and Quality Assurance
 
-- Frontend tests via React testing libraries and `react-scripts test` command.
-- Backend includes Node test runner scripts for KT-related modules.
-- Build-time lint warnings currently surface during frontend production build.
+From the main folder, after [telling the API tests where to find MongoDB](#run-build-test-commands):
 
-**Recommended QA gates:**
-- Passing backend tests
-- Frontend build success
-- Smoke test of role-based routes
-- API health checks: `/api/health` (server and database, no login needed) and `/api/chat/health` (AI model)
+```bash
+npm run setup   # installs the backend and frontend
+npm run lint    # ESLint, and the backend's formatting
+npm test        # every test, with backend coverage
+```
 
-> Coverage thresholds and required quality gates: **To Be Confirmed**.
+The tests need no internet connection or accounts. The AI model, embeddings, Cloudinary and email are replaced with fakes, so the tests check how SyncAcademy uses them, not the quality of AI answers.
+
+| Tests | What they cover |
+|---|---|
+| `backend/tests/api` | The real API on a temporary database: each main feature, who may use it, and one path from an uploaded lecture to a recommendation |
+| `backend/tests` | Calculations, text extraction, search helpers and settings |
+| `frontend/src/*.test.js` | Signing in, protected pages, search, taking a quiz, the AI Tutor and course lists, with a fake API |
+
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of this for every pull request and every change to `main`, on Node 20, 22 and 24. It also builds the Docker setup and signs in with each demo account. Backend line coverage must stay at 70% or more. It counts the code of the running application, not the scripts in `backend/scripts` and `backend/ml`.
 
 ---
 
@@ -689,8 +699,6 @@ Update README in the same PR whenever:
 
 **Short-term:**
 - Formalize API documentation (OpenAPI)
-- Improve frontend lint compliance and warning reduction
-- Add end-to-end smoke tests per role
 
 **Long-term:**
 - Advanced personalization and recommendation tuning
@@ -706,7 +714,7 @@ Update README in the same PR whenever:
 1. Fork and create a feature branch.
 2. Keep PR scope focused and testable.
 3. Add or update tests where applicable.
-4. Ensure frontend build and backend tests pass locally.
+4. Run `npm run lint` and `npm test` in the main folder. CI must be green before merging.
 5. Update docs for behavior/config changes.
 6. Submit PR with clear problem statement, design summary, and validation evidence.
 

@@ -42,7 +42,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
 | 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
 | 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
-| 3 | Automated tests and CI | **Jony** | 1, 2 | Not started |
+| 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Not started |
@@ -132,7 +132,7 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G6 | **Fixed in Phase 2.** `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
 | G7 | **Fixed in Phase 2.** No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
 | G8 | **Fixed in Phase 2.** No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
-| G9 | Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
+| G9 | **Fixed in Phase 3.** Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
 | G10 | Tutor receives chat history but never uses it | `ragService.js` | 4 |
 | G11 | Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
 | G12 | Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
@@ -264,14 +264,14 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Owner:** Jony. **Branch:** `phase-3-tests`
 **Main files:** `backend/tests/`, `frontend/src/**/*.test.js`, `.github/workflows/`
 
-- [ ] **3.1 Fakes** for the LLM, embeddings, storage and email, so tests are fast, offline and repeatable.
-- [ ] **3.2 API tests for every main feature:** authentication, courses, enrolment, invitations, materials, search, tutor, quizzes (generate, publish, schedule, attempt, results), assignments and grading, announcements, discussions, events and marks, notifications, feedback, recommendations, admin, synthetic data.
-- [ ] **3.3 Unit tests:** chunking, cosine similarity, query analysis, relevance gate, self-evaluation parsing, quiz JSON repair, grounding check, PDF, DOCX and PPTX extraction with small fixtures.
-- [ ] **3.4 Frontend tests:** login, protected routes, search, taking a quiz, tutor chat.
-- [ ] **3.5 One end-to-end path:** teacher uploads material and publishes a quiz; student enrols, searches, takes the quiz and receives a recommendation.
-- [ ] **3.6 Lint and formatting** for the backend, and removal of existing frontend lint warnings.
-- [ ] **3.7 GitHub Actions** on every pull request: install, lint, test, build, Docker build, coverage.
-- [ ] **3.8 Split large controllers** (over about 800 lines) where tests now make that safe.
+- [x] **3.1 Fakes** for the LLM, embeddings, storage and email, so tests are fast, offline and repeatable.
+- [x] **3.2 API tests for every main feature:** authentication, courses, enrolment, invitations, materials, search, tutor, quizzes (generate, publish, schedule, attempt, results), assignments and grading, announcements, discussions, events and marks, notifications, feedback, recommendations, admin, synthetic data.
+- [x] **3.3 Unit tests:** chunking, cosine similarity, query analysis, relevance gate, self-evaluation parsing, quiz JSON repair, grounding check, PDF, DOCX and PPTX extraction with small fixtures.
+- [x] **3.4 Frontend tests:** login, protected routes, search, taking a quiz, tutor chat.
+- [x] **3.5 One end-to-end path:** teacher uploads material and publishes a quiz; student enrols, searches, takes the quiz and receives a recommendation.
+- [x] **3.6 Lint and formatting** for the backend, and removal of existing frontend lint warnings.
+- [x] **3.7 GitHub Actions** on every pull request: install, lint, test, build, Docker build, coverage.
+- [x] **3.8 Split large controllers** (over about 800 lines) where tests now make that safe.
 
 **Acceptance**
 
@@ -442,7 +442,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] **11.1 Clean install test** on a machine that has never run the project. Fix every problem found.
 - [ ] **11.2 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
 - [ ] **11.3 Tidy the repository:** remove the report template PDF and other unrelated files, and stale branches after both owners confirm.
-- [ ] **11.4 Rename the repository (optional).** `Student-Aid-Semantic-Search` does not match SyncAcademy. If renaming, do it now and update all links.
+- [ ] **11.4 Repository name.** Already renamed to `SyncAcademy`. Check that all links use it.
 - [ ] **11.5 Tag `v1.0.0`** and publish a GitHub release with notes.
 - [ ] **11.6 Archive on Zenodo** for a DOI, and add it to `CITATION.cff`.
 - [ ] **11.7 Regenerate all evaluation tables** from the tagged version.
@@ -530,6 +530,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-25 | The demo uses short notes written for this project (`backend/demo/corpus`), because 0.9 is still open. They are too small for the Phase 6 evaluation. Demo learning events carry `metadata.demo` so they can be left out of research exports | Claude |
 | 2026-12-25 | Uploading a material still needs embeddings. Without them it is refused with a clear message, so a material can't be saved that search never finds | Claude |
 | 2026-12-25 | The marks sheet of an assignment is no longer sent to students. It lists every student's marks | Claude |
+| 2026-12-26 | Phase 3 done. The tests found and now guard fixes for: private feedback that any teacher could open by answering it; a student dashboard that counted grades before they were published; a refused late submission that deleted the earlier file; submissions to unpublished assignments; event marks that were empty or for unregistered students; search history that was never saved when a filter was used; a synthetic data generator that could run only once per name; and invalid form input reported as a server error | Claude |
+| 2026-12-26 | Fixed on the pages: a quiz that runs out of time now sends the latest answers, once; "Clear All" on course management clears the filters; typing `(` in the course or student filter no longer breaks the page | Claude |
+| 2026-12-26 | 3.5: the end-to-end path runs through the API, not a browser. The frontend tests use a fake API. This keeps CI fast and needs no browser download | Claude |
+| 2026-12-26 | Coverage counts application code (`app.js`, `config`, `controllers`, `demo`, `middleware`, `models`, `routes`, `services`, `utils`). `scripts/`, `ml/` and `server.js` are not counted; the ML code belongs to Phase 8. CI fails below 70% of lines | Claude |
+| 2026-12-26 | 3.8: submissions, quiz attempts and learning events have their own controllers. Three copies of the mastery update now use `utils/ktSignalSync.js`, so Phase 5 changes the formula's use in one place | Claude |
+| 2026-12-26 | Prettier formats the backend except the search and tutor files that Phase 4 rewrites (listed in `backend/.prettierignore`), to avoid merge conflicts. The frontend is linted but not reformatted | Claude |
+| 2026-12-26 | The repository is now called `SyncAcademy` on GitHub. The old address still redirects | Claude |
 
 ### Follow-up from Phase 1
 
@@ -545,6 +552,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
 - [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
 - [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+
+### Follow-up from Phase 3
+
+- [ ] **Niloy, when Phase 4 is merged:** remove the Phase 4 files from `backend/.prettierignore` and run `npm run format`.
+- [ ] **On GitHub (repository admin):** require the CI checks before merging into `main`.
 
 ### Follow-up from Phase 2
 
