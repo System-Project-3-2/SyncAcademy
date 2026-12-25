@@ -3,6 +3,7 @@ import Material from "../models/materialModel.js";
 import Quiz from "../models/quizModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import TopicAlias from "../models/topicAliasModel.js";
+import { canManageCourse } from "../utils/courseAccess.js";
 import {
   normalizeTopicTags,
   buildTopicCoverageReport,
@@ -12,16 +13,6 @@ import {
   inferTopicTagsFromText,
   mergeTopicTags,
 } from "../services/topicTaggingService.js";
-
-const canManageCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  return (
-    course.createdBy.toString() === userId.toString() ||
-    (course.coTeachers || []).some((id) => id.toString() === userId.toString())
-  );
-};
 
 const sanitizeIncomingTopicTags = (topicTags, userId, source = "manual") =>
   normalizeTopicTags(

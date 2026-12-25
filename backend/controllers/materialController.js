@@ -16,6 +16,7 @@ import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
 import { normalizeTopicTags, toTopicSlug } from "../utils/topicTagValidation.js";
 
+import fs from "fs";
 import path from "path";
 
 const parseTopicTagsInput = (raw, userId) => {
@@ -165,6 +166,12 @@ export const uploadMaterial = async (req, res) => {
       return res.status(400).json({ message: "Unsupported file type" });
     }
 
+    // Embed before saving anything, so a failure can't leave an unsearchable material
+    const embeddedChunks = [];
+    for (const chunk of chunkText(textContent, 600)) {
+      embeddedChunks.push({ chunkText: chunk, embedding: await embedText(chunk) });
+    }
+
     const fileUrl = await uploadToCloudinary(file.path, {
       originalName: file.originalname,
       mimeType: file.mimetype,
@@ -190,15 +197,9 @@ export const uploadMaterial = async (req, res) => {
     };
 
     const newMaterial = await Material.create(material);
-    const chunks = chunkText(textContent, 600); // chunkify the text
-    for (const chunk of chunks) {
-      const embedding = await embedText(chunk);
-      await MaterialChunk.create({
-        materialId: newMaterial._id,
-        chunkText: chunk,
-        embedding,
-      });
-    }
+    await MaterialChunk.insertMany(
+      embeddedChunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk }))
+    );
 
     res.status(201).json(newMaterial);
 
@@ -217,6 +218,7 @@ export const uploadMaterial = async (req, res) => {
       }
     } catch (_) { /* best effort */ }
   } catch (error) {
+    if (req.file) fs.rmSync(req.file.path, { force: true }); // remove the temp upload
     res.status(500).json({ message: error.message });
   }
 };

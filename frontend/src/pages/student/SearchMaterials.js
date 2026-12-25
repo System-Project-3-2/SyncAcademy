@@ -23,9 +23,7 @@ import {
   ListItemText,
   Divider,
   IconButton,
-  Popper,
   ClickAwayListener,
-  alpha,
   Pagination,
 } from '@mui/material';
 import {
@@ -36,7 +34,6 @@ import {
   School as CourseIcon,
   Description as MaterialIcon,
   DeleteSweep as ClearAllIcon,
-  TrendingUp as SuggestionIcon,
 } from '@mui/icons-material';
 import toast from 'react-hot-toast';
 import { PageHeader, LoadingSpinner, EmptyState, MaterialCard, FilePreviewDialog } from '../../components';
@@ -141,7 +138,7 @@ const SearchMaterials = () => {
       await courseService.clearSearchHistory();
       setSearchHistory([]);
       toast.success('Search history cleared');
-    } catch (error) {
+    } catch {
       toast.error('Failed to clear history');
     }
   };

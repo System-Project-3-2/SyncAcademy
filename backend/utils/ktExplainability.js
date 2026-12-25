@@ -182,7 +182,7 @@ export const buildSequenceContributionTrace = ({ events = [], topicId, limit = 1
   };
 };
 
-export const buildRecommendationExplanation = ({ recommendation, weakTopicLookup = new Map() }) => {
+const buildRecommendationExplanation = ({ recommendation, weakTopicLookup = new Map() }) => {
   const topicInfo = weakTopicLookup.get(String(recommendation.topicId)) || null;
   const weakness = clamp01(topicInfo?.weaknessScore || recommendation.weaknessScore || 0);
   const confidence = clamp01(topicInfo?.confidence || recommendation.confidence || 0);

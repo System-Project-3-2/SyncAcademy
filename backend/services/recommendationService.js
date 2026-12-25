@@ -8,7 +8,7 @@ import { rankTopRecommendations } from "../utils/ktMasteryEngine.js";
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 10;
 
-export const normalizeTopicName = (value = "") =>
+const normalizeTopicName = (value = "") =>
   String(value || "")
     .toLowerCase()
     .replace(/[_-]+/g, " ")

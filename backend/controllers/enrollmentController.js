@@ -5,7 +5,6 @@
 import Enrollment from "../models/enrollmentModel.js";
 import Course from "../models/courseModel.js";
 import Material from "../models/materialModel.js";
-import User from "../models/userModel.js";
 
 /**
  * Enroll in a course using secret course code

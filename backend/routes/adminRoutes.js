@@ -10,9 +10,11 @@ import {
   updateUser,
   deleteUser,
   getUserStats,
+} from "../controllers/adminController.js";
+import {
   generateSyntheticData,
   cleanupSyntheticData,
-} from "../controllers/adminController.js";
+} from "../controllers/syntheticDataController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 

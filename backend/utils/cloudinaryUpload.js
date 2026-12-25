@@ -10,16 +10,9 @@ const uploadToCloudinary = async (filePath) => {
   try {
     const result = await cloudinary.uploader.upload(filePath, {
       folder: "student-aid/materials",
-      resource_type: "auto",   
+      resource_type: "auto",
       type: "upload",
       access_mode: "public",
-    });
-
-    console.log("Cloudinary upload success:", {
-      public_id: result.public_id,
-      secure_url: result.secure_url,
-      resource_type: result.resource_type,
-      format: result.format,
     });
 
     return result.secure_url;

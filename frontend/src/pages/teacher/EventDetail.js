@@ -10,7 +10,7 @@ import {
   TextField, Button, Card, CardContent, Tabs, Tab, Grid, TableContainer,
 } from '@mui/material';
 import { Download as DownloadIcon, Save as SaveIcon, PictureAsPdf as PdfIcon } from '@mui/icons-material';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import eventService from '../../services/eventService';
 import { useAuth } from '../../hooks';
@@ -27,12 +27,10 @@ const STATUS_COLOR = { upcoming: 'info', ongoing: 'warning', completed: 'success
 export default function EventDetail() {
   const { eventId } = useParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [event, setEvent] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [marks, setMarks] = useState({});          // { "studentId:courseId": mark value }
-  const [savedMarks, setSavedMarks] = useState([]); // from server
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -48,7 +46,6 @@ export default function EventDetail() {
       ]);
       setEvent(detail.event);
       setRegistrations(detail.registrations);
-      setSavedMarks(markData);
 
       // Pre-fill mark inputs from saved marks
       const markInit = {};

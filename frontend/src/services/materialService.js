@@ -46,7 +46,7 @@ const downloadFile = async (url, filename) => {
     // Clean up blob URL
     window.URL.revokeObjectURL(blobUrl);
     return true;
-  } catch (error) {
+  } catch {
     // Fallback: open in new tab
     window.open(url, '_blank');
     return false;

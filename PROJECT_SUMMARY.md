@@ -256,7 +256,7 @@ ML/Analytics:
 Developer workflow uses:
 - npm scripts for backend runtime and KT pipelines.
 - Node built-in test runner for backend tests.
-- CRA-based frontend runtime (with Vite config present, indicating migration/experiment artifact).
+- CRA-based frontend runtime.
 
 Cloud and local tooling:
 - Cloudinary as persistent file host.

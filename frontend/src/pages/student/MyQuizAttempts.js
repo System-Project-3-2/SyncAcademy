@@ -33,7 +33,7 @@ const MyQuizAttempts = () => {
     try {
       const data = await quizService.getMyAttempts();
       setAttempts(data);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load quiz attempts');
     } finally {
       setLoading(false);

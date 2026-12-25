@@ -50,13 +50,12 @@ topicAliasSchema.index(
   { unique: true }
 );
 
-topicAliasSchema.pre("validate", function preValidate(next) {
+topicAliasSchema.pre("validate", function () {
   this.normalizedAlias = String(this.alias || "")
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  next();
 });
 
 const TopicAlias = mongoose.model("TopicAlias", topicAliasSchema);

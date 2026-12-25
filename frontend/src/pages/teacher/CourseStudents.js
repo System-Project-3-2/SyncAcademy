@@ -34,7 +34,6 @@ import {
   ArrowBack as BackIcon,
   PersonRemove as RemoveIcon,
   People as PeopleIcon,
-  School as CourseIcon,
   ContentCopy as CopyIcon,
   Key as KeyIcon,
   Person as PersonIcon,

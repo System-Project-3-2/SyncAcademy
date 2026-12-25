@@ -74,7 +74,7 @@ const QuizEdit = () => {
       setTimeLimit(data.timeLimit || '');
       setSchedStart(data.scheduledAt ? new Date(data.scheduledAt).toISOString().slice(0, 16) : '');
       setSchedEnd(data.availableUntil ? new Date(data.availableUntil).toISOString().slice(0, 16) : '');
-    } catch (err) {
+    } catch {
       toast.error('Failed to load quiz');
     } finally {
       setLoading(false);
@@ -148,7 +148,7 @@ const QuizEdit = () => {
       });
       setQuiz(updated);
       toast.success('Quiz details updated');
-    } catch (err) {
+    } catch {
       toast.error('Failed to save');
     } finally {
       setSaving(false);
@@ -194,7 +194,7 @@ const QuizEdit = () => {
       setEditingQuestion(null);
       setEditForm(null);
       toast.success('Question updated');
-    } catch (err) {
+    } catch {
       toast.error('Failed to update question');
     } finally {
       setSaving(false);
@@ -208,7 +208,7 @@ const QuizEdit = () => {
       const updated = await quizService.updateQuiz(quizId, { questions: updatedQuestions });
       setQuiz(updated);
       toast.success('Question removed');
-    } catch (err) {
+    } catch {
       toast.error('Failed to remove question');
     }
   };

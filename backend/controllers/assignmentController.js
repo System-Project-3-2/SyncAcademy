@@ -8,6 +8,8 @@ import Course from "../models/courseModel.js";
 import Enrollment from "../models/enrollmentModel.js";
 import User from "../models/userModel.js";
 import uploadToCloudinary from "../utils/cloudinaryUpload.js";
+import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
+import uploadAttachments from "../utils/uploadAttachments.js";
 import deletefromCloudinary from "../utils/cloudinaryDelete.js";
 import path from "path";
 import PDFDocument from "pdfkit";
@@ -21,50 +23,7 @@ import os from "os";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
-
-const uploadFiles = async (files = []) => {
-  const results = [];
-  for (const file of files) {
-    const fileUrl = await uploadToCloudinary(file.path);
-    results.push({ fileName: file.originalname, fileUrl });
-  }
-  return results;
-};
-
 const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
-
-/**
- * Check if user can manage (create/edit/delete) assignments for a course
- * Admin: always. Teacher: only own course.
- */
-const canManageCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  return (
-    course.createdBy.toString() === userId.toString() ||
-    (course.coTeachers || []).some((id) => id.toString() === userId.toString())
-  );
-};
-
-/**
- * Check if user can access a course (read)
- * Admin: always. Teacher owner: yes. Enrolled student: yes.
- */
-const canAccessCourse = async (userId, courseId, userRole) => {
-  if (userRole === "admin") return true;
-  const course = await Course.findById(courseId).lean();
-  if (!course) return false;
-  if (course.createdBy.toString() === userId.toString()) return true;
-  if ((course.coTeachers || []).some((id) => id.toString() === userId.toString())) return true;
-  const enrollment = await Enrollment.findOne({
-    student: userId,
-    course: courseId,
-    status: "active",
-  }).lean();
-  return !!enrollment;
-};
 
 // ─── Assignment CRUD ──────────────────────────────────────────────────────────
 
@@ -86,7 +45,7 @@ export const createAssignment = async (req, res) => {
       return res.status(403).json({ message: "You can only create assignments in your own courses" });
     }
 
-    const uploadedAttachments = await uploadFiles(req.files || []);
+    const uploadedAttachments = await uploadAttachments(req.files || []);
 
     const assignment = await Assignment.create({
       course: courseId,
@@ -258,7 +217,7 @@ export const updateAssignment = async (req, res) => {
     }
 
     // Upload new attachments
-    const newFiles = await uploadFiles(req.files || []);
+    const newFiles = await uploadAttachments(req.files || []);
     assignment.attachments.push(...newFiles);
 
     await assignment.save();

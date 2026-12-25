@@ -3,7 +3,7 @@ const config = {
   // Enable dark mode with class strategy for manual toggle
   darkMode: 'class',
   content: [
-    "./index.html",
+    "./public/index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {

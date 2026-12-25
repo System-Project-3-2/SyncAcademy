@@ -281,8 +281,3 @@ export const runSelfEvaluation = async ({
 
   return result;
 };
-
-// ── Backward-compatible alias ─────────────────────────────────────────────────
-// Kept for any code still calling the old 3-arg positional signature.
-export const evaluateAnswer = (question, contextChunks, answer) =>
-  runSelfEvaluation({ question, answer, retrievedDocs: contextChunks });

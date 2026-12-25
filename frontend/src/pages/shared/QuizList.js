@@ -115,7 +115,7 @@ const QuizList = () => {
       toast.success('Quiz deleted');
       setDeleteOpen(false);
       fetchQuizzes();
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete quiz');
     } finally {
       setDeleting(false);

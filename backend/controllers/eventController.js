@@ -12,7 +12,6 @@ import Event from "../models/eventModel.js";
 import EventRegistration from "../models/eventRegistrationModel.js";
 import EventMark from "../models/eventMarkModel.js";
 import User from "../models/userModel.js";
-import Course from "../models/courseModel.js";
 import { createNotification } from "../utils/notificationHelper.js";
 import { sendEmail } from "../utils/sendEmail.js";
 

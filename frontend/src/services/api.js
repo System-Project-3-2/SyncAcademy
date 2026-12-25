@@ -13,14 +13,11 @@ const isLocalHostname = (hostname) => {
 const resolveApiBaseUrl = () => {
   const localApiBaseUrl =
     process.env.REACT_APP_LOCAL_API_BASE_URL ||
-    process.env.VITE_LOCAL_API_BASE_URL ||
     'http://localhost:5000/api';
 
   const remoteApiBaseUrl =
     process.env.REACT_APP_REMOTE_API_BASE_URL ||
-    process.env.VITE_REMOTE_API_BASE_URL ||
     process.env.REACT_APP_API_BASE_URL ||
-    process.env.VITE_API_BASE_URL ||
     'https://student-aid-1mvg.onrender.com/api';
 
   if (typeof window !== 'undefined') {
