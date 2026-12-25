@@ -2,6 +2,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { embedText } from "../services/embeddingServices.js";
+import { generateChatJSON, generateResponse } from "../services/ollamaService.js";
 
 const VARIABLES = [
   "EMBEDDING_PROVIDER", "OLLAMA_BASE_URL", "OLLAMA_EMBEDDING_MODEL",
@@ -60,4 +61,22 @@ test("a missing OpenAI key or an unknown provider is reported by name", async ()
   await assert.rejects(embedText("hello"), isUnavailable(/OPENAI_API_KEY/));
   process.env.EMBEDDING_PROVIDER = "other";
   await assert.rejects(embedText("hello"), isUnavailable(/EMBEDDING_PROVIDER.*ollama/));
+});
+
+test("the tutor's model errors give advice, and the embedding model never answers", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const generated = [];
+  let failure = { status: 404, error: "model not found" };
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith("/api/tags")) {
+      return Response.json({ models: [{ name: "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16" }] });
+    }
+    generated.push(JSON.parse(options.body).model);
+    return Response.json({ error: failure.error }, { status: failure.status });
+  };
+  await assert.rejects(generateResponse("hi"), isUnavailable(/ollama pull llama3\.1/));
+  assert.deepEqual(generated, ["llama3.1"]);
+  await assert.rejects(generateChatJSON("system", "user"), isUnavailable(/ollama pull/));
+  failure = { status: 500, error: "failed to allocate buffer of size 1362493440" };
+  await assert.rejects(generateResponse("hi"), isUnavailable(/enough free memory/));
 });

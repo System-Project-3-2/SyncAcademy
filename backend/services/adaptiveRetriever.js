@@ -115,14 +115,15 @@ const mergeAndDeduplicate = (scoredArrays) => {
  */
 export const adaptiveRetrieve = async (queries, complexity, materialScope) => {
   const config = RETRIEVAL_CONFIG[complexity] ?? RETRIEVAL_CONFIG.moderate;
-  const candidates = await loadCandidateChunks(materialScope);
 
+  // Step 1 — embed all sub-queries concurrently. This comes first, so a user hears
+  //          that AI is unavailable rather than that nothing was found.
+  const embeddings = await Promise.all(queries.map((q) => embedText(q)));
+
+  const candidates = await loadCandidateChunks(materialScope);
   if (candidates.length === 0) {
     return { topChunks: [], bestScore: 0, config };
   }
-
-  // Step 1 — embed all sub-queries concurrently
-  const embeddings = await Promise.all(queries.map((q) => embedText(q)));
 
   // Step 2 — score chunks against each embedding concurrently
   //           Note: candidates are already loaded once from DB.

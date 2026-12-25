@@ -419,7 +419,7 @@ There are two ways to run SyncAcademy. Neither needs an external account.
 
 | | Needs | Best for |
 |---|---|---|
-| [Docker](#quick-start-with-docker) | Docker with Compose 2.24 or later | Trying it out |
+| [Docker](#quick-start-with-docker) | Docker with Compose v2 | Trying it out |
 | [Without Docker](#setup-without-docker) | Node.js, MongoDB, and Ollama for AI features | Development |
 
 ### Quick start with Docker
@@ -431,7 +431,7 @@ docker compose --profile ollama up -d --build
 docker compose logs -f ollama-models
 ```
 
-The last command shows the AI models being downloaded (about 2 GB, first time only). When it ends, add the demo course:
+The first start downloads about 6 GB, most of it for Ollama and its models. The tutor needs about 4 GB of memory available to Docker. The last command shows the models being downloaded. When it ends, add the demo course:
 
 ```bash
 docker compose exec backend npm run seed:demo

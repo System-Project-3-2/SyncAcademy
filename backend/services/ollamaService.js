@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+import { UserFacingError } from "../utils/aiErrors.js";
+import { ollamaEmbeddingModel } from "./embeddingServices.js";
+
 
 
 const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
@@ -39,6 +42,24 @@ const resolveModelName = async (requestedModel) => {
   };
 };
 
+/** Turn a failed reply from Ollama into an error, with advice when the cause is known. */
+const toModelError = async (response, model) => {
+  const detail = await response.text();
+  if (response.status === 404) {
+    return new UserFacingError(
+      `The AI model "${model}" is not installed on the server. Run 'ollama pull ${model}' and try again.`,
+      503
+    );
+  }
+  if (/out.of.memory|failed to allocate|more system memory/i.test(detail)) {
+    return new UserFacingError(
+      `The server doesn't have enough free memory for the AI model "${model}". Close other programs, or set OLLAMA_MODEL to a smaller model.`,
+      503
+    );
+  }
+  return new Error(`Ollama error (${response.status}): ${detail}`);
+};
+
 export const generateResponse = async (prompt, options = {}) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), OLLAMA_TIMEOUT_MS);
@@ -66,13 +87,15 @@ export const generateResponse = async (prompt, options = {}) => {
 
     if (response.status === 404 || response.status === 400) {
       const { available } = await resolveModelName(options.model || OLLAMA_MODEL);
-      if (available.length > 0) {
+      // The embedding model can't write answers
+      const fallback = available.find((name) => !modelMatches(name, ollamaEmbeddingModel()));
+      if (fallback) {
         response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            model: available[0],
+            model: fallback,
             prompt,
             stream: false,
             options: {
@@ -89,8 +112,7 @@ export const generateResponse = async (prompt, options = {}) => {
     }
 
     if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Ollama error (${response.status}): ${errText}`);
+      throw await toModelError(response, model);
     }
 
     const data = await response.json();
@@ -143,8 +165,7 @@ export const generateChatJSON = async (systemPrompt, userPrompt, options = {}) =
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Ollama chat error (${response.status}): ${errText}`);
+      throw await toModelError(response, model);
     }
 
     const data = await response.json();

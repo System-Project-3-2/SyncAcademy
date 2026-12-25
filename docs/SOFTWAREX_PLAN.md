@@ -39,9 +39,9 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 
 | Phase | Title | Owner | Depends on | Status |
 |---|---|---|---|---|
-| 0 | Decisions and prerequisites | Both | none | In progress (0.1 done; the rest needs people) |
+| 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
 | 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
-| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Not started |
+| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Not started |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
@@ -190,7 +190,7 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 **Owner:** Both. These need people. Claude can prepare drafts.
 
 - [x] **0.1 Sync.** Both pull the latest `main`. Jony's local copy was one commit behind on 2026-12-25.
-- [ ] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
+- [x] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
 - [ ] **0.3 Supervisor.** Agree on the venue, authorship, author order and corresponding author.
 - [ ] **0.4 Read the current [Guide for Authors](https://www.sciencedirect.com/journal/softwarex/publish/guide-for-authors) in a browser**, since it blocks automated access. Record here: word limit (sources disagree between 3,000 and 4,000), figure limit, approved licences, AI-use declaration, publishing charge. Download the original-publication template.
 - [ ] **0.5 Fee.** Confirm the waiver. Bangladesh was listed in [Research4Life Group A](https://research4life.org/access/eligibility/), for which [Elsevier](https://www.elsevier.com/openaccesspricing) waives fees in fully open access journals. Mixed-country author teams may be treated differently.
@@ -545,6 +545,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
 - [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
 - [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+
+### Follow-up from Phase 2
+
+- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker.
+- [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
 
 **Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
 

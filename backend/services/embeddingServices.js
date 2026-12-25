@@ -112,6 +112,9 @@ export const embeddingConfig = () => {
   };
 };
 
+export const ollamaEmbeddingModel = () =>
+  process.env[PROVIDERS.ollama.modelVariable] || PROVIDERS.ollama.defaultModel;
+
 export const embedText = async (text) => {
   const { embed, model } = embeddingConfig();
   return embed(text, model);
