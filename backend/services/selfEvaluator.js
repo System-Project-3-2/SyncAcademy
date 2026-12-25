@@ -150,6 +150,7 @@ const parseEvaluation = (raw) => {
   try {
     const cleaned = raw
       .replace(/```(?:json)?/gi, '')    // remove code fences
+      // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u001f]/g, ' ') // strip control characters
       .trim();
     // Match outermost {...} including simple nested braces

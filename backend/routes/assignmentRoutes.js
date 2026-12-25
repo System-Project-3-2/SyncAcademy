@@ -6,16 +6,18 @@ import {
   getAssignment,
   updateAssignment,
   deleteAssignment,
+  publishResult,
+  generateResultSheet,
+} from "../controllers/assignmentController.js";
+import {
   submitAssignment,
   getMySubmission,
   getSubmissions,
   gradeSubmission,
   getMyGrades,
-  publishResult,
-  generateResultSheet,
   saveEvaluatedFile,
   toggleEvaluatedVisibility,
-} from "../controllers/assignmentController.js";
+} from "../controllers/submissionController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import attachmentUpload from "../middleware/attachmentUploadMiddleware.js";

@@ -458,7 +458,7 @@ export const getMaterialSignedUrl = async (req, res) => {
           resolvedType = t;
           resolvedPublicId = publicId;
           break;
-        } catch (e) {
+        } catch {
           // keep trying
         }
       }

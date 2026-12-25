@@ -450,8 +450,6 @@ export const downloadDetailedResult = async (req, res) => {
       return res.status(400).json({ message: "No registered students found" });
     }
 
-    const studentIds = registrations.map((r) => r.student._id.toString());
-
     // Get all marks for this event
     const allMarks = await EventMark.find({ event: event._id }).populate("course", "courseNo").lean();
 
@@ -465,7 +463,6 @@ export const downloadDetailedResult = async (req, res) => {
     }
 
     const courseEntries = event.courses;
-    const numCourses = courseEntries.length;
 
     // Build CSV
     const courseHeaders = courseEntries.map((c) => `"${c.course.courseNo}"`).join(",");

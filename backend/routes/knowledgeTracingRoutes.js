@@ -4,8 +4,6 @@ import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import { requireCourseAccess } from "../middleware/courseAccessMiddleware.js";
 import {
-  logLearningEvent,
-  logLearningEventsBulk,
   getFeatureSnapshot,
   predictMyTopicMastery,
   getMyMasteryByCourse,
@@ -16,6 +14,10 @@ import {
   getMyExplainabilityByCourse,
   runBackfillMasteryForCourse,
 } from "../controllers/knowledgeTracingController.js";
+import {
+  logLearningEvent,
+  logLearningEventsBulk,
+} from "../controllers/learningEventController.js";
 
 const router = express.Router();
 

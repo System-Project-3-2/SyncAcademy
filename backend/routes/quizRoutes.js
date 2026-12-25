@@ -10,10 +10,12 @@ import {
   publishQuiz,
   scheduleQuiz,
   deleteQuiz,
+} from "../controllers/quizController.js";
+import {
   submitAttempt,
   getMyAttempts,
   getQuizResults,
-} from "../controllers/quizController.js";
+} from "../controllers/quizAttemptController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import { quizGenerationLimiter } from "../middleware/securityMiddleware.js";
