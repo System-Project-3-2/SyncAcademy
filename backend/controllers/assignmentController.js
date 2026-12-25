@@ -304,6 +304,17 @@ export const submitAssignment = async (req, res) => {
       return res.status(403).json({ message: "You are not enrolled in this course" });
     }
 
+    if (!assignment.isPublished) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    // Checked before touching any file, so a refused submission can't remove the earlier one
+    const now = new Date();
+    const isLate = assignment.dueDate ? now > new Date(assignment.dueDate) : false;
+    if (isLate && !assignment.allowLateSubmission) {
+      return res.status(403).json({ message: "Late submission is not allowed for this assignment" });
+    }
+
     // Check if already submitted
     const existing = await Submission.findOne({
       assignment: assignment._id,
@@ -313,24 +324,16 @@ export const submitAssignment = async (req, res) => {
     let fileUrl = existing?.fileUrl || "";
     let fileName = existing?.fileName || "";
 
-    // Upload new file if provided
     if (req.file) {
-      // Delete old file if re-submitting
+      fileUrl = await saveFile(req.file.path);
+      fileName = req.file.originalname;
+      // Remove the replaced file only once the new one is safely stored
       if (existing?.fileUrl) {
         try { await deleteFile(existing.fileUrl); } catch { /* best effort */ }
       }
-      fileUrl = await saveFile(req.file.path);
-      fileName = req.file.originalname;
     }
 
     const { textContent } = req.body;
-    const now = new Date();
-    const isLate = assignment.dueDate ? now > new Date(assignment.dueDate) : false;
-
-    // Block late submission if not allowed
-    if (isLate && !assignment.allowLateSubmission) {
-      return res.status(403).json({ message: "Late submission is not allowed for this assignment" });
-    }
 
     if (existing) {
       // Update existing submission

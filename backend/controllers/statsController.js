@@ -526,6 +526,7 @@ export const getStudentStats = async (req, res) => {
         {
           $match: {
             "assignmentDoc.course": { $in: enrolledCourseIds },
+            "assignmentDoc.isResultPublished": true, // an average would give an unpublished grade away
             "assignmentDoc.totalMarks": { $gt: 0 },
           },
         },

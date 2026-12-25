@@ -357,9 +357,15 @@ export const saveMarks = async (req, res) => {
       if (!assignedCourseIds.includes(m.courseId.toString())) {
         return res.status(403).json({ message: `You are not assigned to course ${m.courseId}` });
       }
-      if (m.mark < 0 || m.mark > 100) {
+      if (typeof m.mark !== "number" || m.mark < 0 || m.mark > 100) {
         return res.status(400).json({ message: "Mark must be between 0 and 100" });
       }
+    }
+
+    const registered = await EventRegistration.distinct("student", { event: event._id });
+    const registeredIds = new Set(registered.map(String));
+    if (!marks.every((m) => registeredIds.has(String(m.studentId)))) {
+      return res.status(400).json({ message: "Marks can only be saved for registered students" });
     }
 
     // Upsert marks

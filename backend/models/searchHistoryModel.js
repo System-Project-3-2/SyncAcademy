@@ -14,8 +14,8 @@ const searchHistorySchema = new mongoose.Schema(
       trim: true,
     },
     filters: {
-      courseNo: String,
-      type: String,
+      courseNo: { type: String },
+      type: { type: String }, // a bare "type" would describe filters itself
     },
     resultsCount: {
       type: Number,

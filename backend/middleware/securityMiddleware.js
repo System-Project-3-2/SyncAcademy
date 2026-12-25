@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import fs from "node:fs";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { normalizeEmail } from "../utils/validation.js";
 
@@ -40,6 +41,16 @@ export const rejectQueryOperators = (req, res, next) => {
   next();
 };
 
+/** Uploads land in a temporary folder. Remove those a refused or failed request never used. */
+export const removeUnusedUploads = (req, res, next) => {
+  res.on("close", () => {
+    for (const { path } of [req.file, ...(req.files || [])].filter(Boolean)) {
+      fs.rm(path, { force: true }, () => {});
+    }
+  });
+  next();
+};
+
 const GENERIC_ERROR = "Something went wrong on the server. Please try again.";
 
 /** Log the details of a server error, but don't send them to the client. */
@@ -52,6 +63,10 @@ export const hideServerErrors = (req, res, next) => {
     if (/^Cast to .+ failed/.test(detail)) {
       res.status(400);
       return sendJson({ message: "Invalid ID or value in the request" });
+    }
+    if (/^\w+ validation failed: /.test(detail)) {
+      res.status(400);
+      return sendJson({ message: "Some of the values sent are missing or not allowed" });
     }
     console.error(`[500] ${req.method} ${req.baseUrl}${req.path}: ${detail}`);
     return sendJson({ message: GENERIC_ERROR });

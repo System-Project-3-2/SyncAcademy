@@ -8,6 +8,7 @@ import {
   corsOptions,
   hideServerErrors,
   rejectQueryOperators,
+  removeUnusedUploads,
 } from "./middleware/securityMiddleware.js";
 import { signFileFields } from "./utils/fileStorage.js";
 
@@ -52,6 +53,7 @@ const bodyLimit = process.env.JSON_BODY_LIMIT || "1mb";
 app.use(express.json({ limit: bodyLimit }));
 app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 app.use(rejectQueryOperators);
+app.use(removeUnusedUploads);
 
 app.get("/", (req, res) => {
   res.send("Welcome to the Educational Materials API");

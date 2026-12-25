@@ -143,6 +143,9 @@ export const respondToFeedback = async (req, res) => {
     if (!feedback) {
       return res.status(404).json({ message: "Feedback not found" });
     }
+    if (feedback.isPrivate && String(feedback.targetTeacher) !== String(req.user._id)) {
+      return res.status(403).json({ message: "This feedback was sent to another teacher" });
+    }
 
     feedback.response = response;
     feedback.status = "resolved";

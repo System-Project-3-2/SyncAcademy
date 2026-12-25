@@ -248,7 +248,7 @@ export const generateSyntheticData = async (req, res) => {
     let cSeq = 1;
     for (const teacher of teachersCreated) {
       for (let i = 0; i < safe.coursesPerTeacher; i++) {
-        const courseNo = `${ns.toUpperCase().slice(0, 6)}-${String(cSeq).padStart(3, "0")}`;
+        const courseNo = `${ns.toUpperCase()}-${String(cSeq).padStart(3, "0")}`;
         courseDocs.push({
           courseNo,
           courseTitle: `Synthetic Course ${cSeq}`,
