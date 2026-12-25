@@ -8,7 +8,7 @@ const WelcomeScreen = ({ theme, onSuggestion }) => {
   const suggestions = [
     "What topics are covered in the uploaded materials?",
     "How does the SyncAcademy platform work?",
-    "Explain the key concepts from the latest notes",
+    "Explain the difference between TCP and UDP",
     "Help me understand semantic search",
   ];
 
@@ -39,8 +39,8 @@ const WelcomeScreen = ({ theme, onSuggestion }) => {
         SyncAcademy Tutor
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: 500 }}>
-        I'm your AI-powered learning assistant. Ask me anything about your course
-        materials, or let me help you understand how this platform works!
+        I'm your AI-powered learning assistant. I check your course
+        materials first, then use general knowledge or web search when they don't cover it.
       </Typography>
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center', maxWidth: 600 }}>

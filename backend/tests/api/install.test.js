@@ -111,8 +111,9 @@ test("without embeddings the seed still works, and explains what is missing", as
     assert.equal(search.status, 503);
     assert.match(search.body.message, /HUGGINGFACE_API_KEY/);
     const chat = await as(student).post("/api/chat", { message: "What is a binary search tree?" });
-    assert.equal(chat.status, 503);
-    assert.match(chat.body.message, /HUGGINGFACE_API_KEY/);
+    assert.equal(chat.status, 200, "the tutor still answers from general knowledge");
+    assert.match(chat.body.message.content, /materials could not be searched/);
+    assert.deepEqual(chat.body.message.sources, []);
     assert.equal((await as(student).get("/api/materials")).body.length, 5);
   } finally {
     process.env.HUGGINGFACE_API_KEY = key;

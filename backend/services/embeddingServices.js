@@ -112,10 +112,30 @@ export const embeddingConfig = () => {
   };
 };
 
-export const ollamaEmbeddingModel = () =>
-  process.env[PROVIDERS.ollama.modelVariable] || PROVIDERS.ollama.defaultModel;
-
 export const embedText = async (text) => {
   const { embed, model } = embeddingConfig();
   return embed(text, model);
+};
+
+// ── Tutor questions (cached) ─────────────────────────────────────────────────
+
+// bge models separate related from unrelated text better when questions (not
+// passages) start with this instruction.
+const BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
+const MAX_CACHED_QUERIES = 500;
+const queryCache = new Map(); // oldest entry first
+
+export const embedQuery = async (question) => {
+  const { model } = embeddingConfig();
+  const text = question.trim();
+  const key = `${model}|${text.toLowerCase()}`;
+  let embedding = queryCache.get(key);
+  if (embedding) {
+    queryCache.delete(key); // re-added below as the most recently used
+  } else {
+    embedding = await embedText(/bge/i.test(model) ? BGE_QUERY_PREFIX + text : text);
+  }
+  queryCache.set(key, embedding);
+  if (queryCache.size > MAX_CACHED_QUERIES) queryCache.delete(queryCache.keys().next().value);
+  return embedding;
 };

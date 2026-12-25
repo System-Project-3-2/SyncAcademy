@@ -18,6 +18,8 @@
  *   confidence   (0–1) — model's certainty in its scores (capped at coverage)
  *   supported    "YES" | "PARTIAL" | "NO" — categorical groundedness verdict
  *
+ * The chatbot records these scores for research; they never block an answer.
+ *
  * Pass gate:  confidence >= threshold  AND  supported !== "NO"
  *
  * ROBUSTNESS CONTRACT:
@@ -167,18 +169,6 @@ const parseEvaluation = (raw) => {
   return { ...SAFE_DEFAULT };
 };
 
-// ── Graceful-fallback detector ────────────────────────────────────────────────
-// When the RAG pipeline itself said "I don't have information", skip the judge
-// call — there is nothing meaningful to score.
-const NO_INFO_SIGNALS = [
-  "don't have enough information",
-  "no information",
-  "unable to generate",
-  "not in the uploaded",
-];
-const isGracefulFallback = (answer) =>
-  NO_INFO_SIGNALS.some((s) => answer.toLowerCase().includes(s));
-
 // ── Main Export ───────────────────────────────────────────────────────────────
 
 /**
@@ -207,20 +197,6 @@ export const runSelfEvaluation = async ({
   retrievedDocs,
   threshold = DEFAULT_THRESHOLD,
 }) => {
-
-  // Fast-path: graceful no-info answers should not be retried
-  if (isGracefulFallback(answer)) {
-    const result = {
-      faithfulness: 0.0,
-      coverage:     0.0,
-      confidence:   0.0,
-      supported:    'NO',
-      parse_failed: false,
-      pass: true,
-    };
-    console.log('[SelfEval] Fast-path: graceful no-info fallback →', result);
-    return result;
-  }
 
   // ── Preprocess: top-2 chunks, 400 chars each ──────────────────────────────
   const topChunks  = (Array.isArray(retrievedDocs) ? retrievedDocs : [])

@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: MIT
 import { UserFacingError } from "../utils/aiErrors.js";
-import { ollamaEmbeddingModel } from "./embeddingServices.js";
-
-
 
 const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "llama3.1";
 
-/**
- 
- * @param {string} prompt 
- * @param {object} [options]
- * @returns {string} 
- */
 const OLLAMA_TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS || 180_000);
+// How long the model stays in memory after a question; reloading it is slow.
+const OLLAMA_KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || "10m";
 
 const normalizeModelName = (name = "") => name.toLowerCase().trim();
 
@@ -42,91 +35,105 @@ const resolveModelName = async (requestedModel) => {
   };
 };
 
-/** Turn a failed reply from Ollama into an error, with advice when the cause is known. */
+/** An Ollama failure with a message that is safe and useful to show the user. */
+export class ModelError extends UserFacingError {
+  constructor(message, status, options) {
+    super(message, status);
+    this.name = "ModelError";
+    this.cause = options?.cause;
+  }
+}
+
 const toModelError = async (response, model) => {
-  const detail = await response.text();
+  const detail = await response.text().catch(() => "");
+  console.error(`Ollama error (${response.status}):`, detail.slice(0, 300));
   if (response.status === 404) {
-    return new UserFacingError(
-      `The AI model "${model}" is not installed on the server. Run 'ollama pull ${model}' and try again.`,
+    return new ModelError(`The AI model is not installed. Run 'ollama pull ${model}' and try again.`, 503);
+  }
+  if (response.status === 429 || response.status === 503) {
+    return new ModelError("The AI model is busy. Please try again in a moment.", 503);
+  }
+  if (/terminated|memory|failed to allocate/i.test(detail)) {
+    return new ModelError(
+      "The AI model could not start, usually because the computer is low on memory. Close other apps and try again.",
       503
     );
   }
-  if (/out.of.memory|failed to allocate|more system memory/i.test(detail)) {
-    return new UserFacingError(
-      `The server doesn't have enough free memory for the AI model "${model}". Close other programs, or set OLLAMA_MODEL to a smaller model.`,
-      503
-    );
-  }
-  return new Error(`Ollama error (${response.status}): ${detail}`);
+  return new ModelError("The AI model returned an error. Please try again.", 502);
 };
 
-export const generateResponse = async (prompt, options = {}) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), OLLAMA_TIMEOUT_MS);
+/** Yield each JSON object from Ollama's newline-delimited stream. */
+async function* readJsonLines(body) {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const bytes of body) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    for (const line of lines) if (line.trim()) yield JSON.parse(line);
+  }
+  if (buffer.trim()) yield JSON.parse(buffer);
+}
+
+/**
+ * Send a conversation to the model and return the full reply.
+ *
+ * @param {Array<{role: string, content: string}>} messages
+ * @param {object} [options]
+ * @param {(text: string) => void} [options.onToken] - called with each piece as it is generated
+ * @param {AbortSignal} [options.signal] - stops generation, e.g. when the user leaves
+ */
+export const streamChat = async (messages, options = {}) => {
+  const model = options.model || OLLAMA_MODEL;
+  const timeout = AbortSignal.timeout(options.timeoutMs || OLLAMA_TIMEOUT_MS);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
   try {
-    const { model } = await resolveModelName(options.model || OLLAMA_MODEL);
-    let response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
+    const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
+      signal,
       body: JSON.stringify({
         model,
-        prompt,
-        stream: false,
+        messages,
+        stream: true,
+        keep_alive: OLLAMA_KEEP_ALIVE,
         options: {
-          temperature: options.temperature ?? 0.1,   
+          temperature: options.temperature ?? 0.2,
           top_p: options.top_p ?? 0.9,
-          num_predict: options.max_tokens ?? 384,
-          num_ctx: 2048,
-          repeat_penalty: 1.3,                      
-          stop: ["\n\nQuestion:", "\n\nStudent:"],     
+          num_predict: options.maxTokens ?? 384,
+          num_ctx: 2048, // same for every call: changing it makes Ollama reload the model
+          repeat_penalty: 1.1,
         },
       }),
     });
+    if (!response.ok) throw await toModelError(response, model);
 
-    if (response.status === 404 || response.status === 400) {
-      const { available } = await resolveModelName(options.model || OLLAMA_MODEL);
-      // The embedding model can't write answers
-      const fallback = available.find((name) => !modelMatches(name, ollamaEmbeddingModel()));
-      if (fallback) {
-        response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: fallback,
-            prompt,
-            stream: false,
-            options: {
-              temperature: options.temperature ?? 0.1,
-              top_p: options.top_p ?? 0.9,
-              num_predict: options.max_tokens ?? 384,
-              num_ctx: 2048,
-              repeat_penalty: 1.3,
-              stop: ["\n\nQuestion:", "\n\nStudent:"],
-            },
-          }),
-        });
-      }
+    let reply = "";
+    for await (const part of readJsonLines(response.body)) {
+      if (part.error) throw new ModelError("The AI model stopped unexpectedly. Please try again.", 502);
+      const text = part.message?.content;
+      if (!text) continue;
+      reply += text;
+      options.onToken?.(text);
     }
-
-    if (!response.ok) {
-      throw await toModelError(response, model);
-    }
-
-    const data = await response.json();
-    return data.response;
+    return reply;
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("Ollama request timed out after 2 minutes. Try a shorter question.");
+    if (error instanceof ModelError || options.signal?.aborted) throw error;
+    if (timeout.aborted) {
+      throw new ModelError("The AI model took too long to answer. Please try again.", 504, { cause: error });
     }
-    console.error("Ollama generateResponse error:", error.message);
-    throw error;
-  } finally {
-    clearTimeout(timer);
+    throw new ModelError(
+      "The AI model is offline. Start Ollama (or run 'ollama serve') and try again.",
+      503,
+      { cause: error }
+    );
   }
 };
+
+/** One prompt in, one reply out. */
+export const generateResponse = (prompt, options = {}) =>
+  streamChat([{ role: "user", content: prompt }], { ...options, maxTokens: options.max_tokens });
 
 /**
  *

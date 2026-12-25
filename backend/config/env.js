@@ -68,16 +68,13 @@ const FORMATS = {
   SEARCH_MIN_SHORT_QUERY_TOKEN_OVERLAP_RATIO: share,
   SEARCH_SHORT_QUERY_TOKEN_LIMIT: number({ integer: true }),
   SEARCH_MIN_TOP_SCORE: share,
-  RAG_MAX_RETRIES: count,
+  RAG_STRONG_SCORE: share,
+  RAG_PARTIAL_SCORE: share,
+  RAG_STRONG_TERM_COVERAGE: share,
+  RAG_MAX_CHUNKS: count,
+  RAG_MAX_ANSWER_TOKENS: count,
   RAG_ENABLE_SELF_EVAL: boolean,
-  RAG_SELF_EVAL_THRESHOLD: share,
-  ...Object.fromEntries(
-    ["SIMPLE", "MODERATE", "COMPLEX"].flatMap((level) => [
-      [`RAG_TOPIC_MIN_RATIO_${level}`, share],
-      [`RAG_TOPIC_MIN_MATCH_${level}`, number({ integer: true })],
-      [`RAG_TOPIC_BEST_SCORE_BYPASS_${level}`, share],
-    ])
-  ),
+  WEB_SEARCH_TIMEOUT_MS: count,
 };
 
 /**

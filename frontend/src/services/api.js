@@ -47,15 +47,19 @@ api.interceptors.request.use(
   }
 );
 
+// Token expired or invalid - clear storage and redirect to login
+export const handleSessionExpired = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/login';
+};
+
 // Response interceptor - handles auth errors globally
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid - clear storage and redirect to login
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      handleSessionExpired();
     }
     return Promise.reject(error);
   }

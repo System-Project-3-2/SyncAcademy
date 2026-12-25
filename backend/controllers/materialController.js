@@ -8,6 +8,7 @@ import { deleteFile, isLocalFile, saveFile, signLocalFile } from "../utils/fileS
 import MaterialChunk from "../models/materialChunkModel.js";
 import { chunkText } from "../utils/chunkText.js";
 import { embedText } from "../services/embeddingServices.js";
+import { clearChunkCache } from "../services/adaptiveRetriever.js";
 
 import cloudinary from "../config/cloudinary.js";
 import Course from "../models/courseModel.js";
@@ -202,6 +203,7 @@ export const uploadMaterial = async (req, res) => {
     await MaterialChunk.insertMany(
       embeddedChunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk }))
     );
+    clearChunkCache();
 
     res.status(201).json(newMaterial);
 
@@ -330,6 +332,7 @@ export const updateMaterial = async (req, res) => {
     }
 
     const updatedMaterial = await material.save();
+    clearChunkCache();
 
     res.status(200).json(updatedMaterial);
   } catch (error) {
@@ -357,6 +360,7 @@ export const deleteMaterial = async (req, res) => {
     // Delete from database first, then attempt to remove the file
     await Material.findByIdAndDelete(id);
     await MaterialChunk.deleteMany({ materialId: id });
+    clearChunkCache();
 
     // Attempt to delete the file, but don't fail the request if it errors
     try {

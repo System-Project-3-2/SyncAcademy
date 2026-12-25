@@ -1,106 +1,138 @@
 // SPDX-License-Identifier: MIT
 /**
  * Chat Controller
- * Handles RAG-powered chatbot endpoints
+ * Handles the AI Tutor endpoints
  */
+import mongoose from "mongoose";
 import ChatSession from "../models/chatSessionModel.js";
 import Material from "../models/materialModel.js";
-import { ragChat } from "../services/ragService.js";
+import { answerQuestion, warmUp } from "../services/ragService.js";
 import { checkOllamaHealth } from "../services/ollamaService.js";
-import { isAiOffline, isAiTimeout, sendError } from "../utils/aiErrors.js";
+import { UserFacingError } from "../utils/aiErrors.js";
 import { buildMaterialScope } from "../utils/courseAccess.js";
+import { signFileFields } from "../utils/fileStorage.js";
 
-const MAX_MESSAGE_LENGTH = 4000;
+const MAX_MESSAGE_CHARS = 2000;
+const HISTORY_MESSAGES = 4; // two exchanges: enough for follow-ups, short enough to stay fast
+
+/** Validate the request and load its chat session. Sends the error response and returns null if invalid. */
+const readChatRequest = async (req, res) => {
+  const { message, sessionId, filters } = req.body;
+  const question = typeof message === "string" ? message.trim() : "";
+
+  if (!question) {
+    res.status(400).json({ message: "Message is required" });
+    return null;
+  }
+  if (question.length > MAX_MESSAGE_CHARS) {
+    res.status(400).json({ message: `Message is too long. The limit is ${MAX_MESSAGE_CHARS} characters.` });
+    return null;
+  }
+
+  const session = !sessionId
+    ? new ChatSession({ user: req.user._id, messages: [] })
+    : mongoose.isValidObjectId(sessionId) &&
+      (await ChatSession.findOne({ _id: sessionId, user: req.user._id }));
+  if (!session) {
+    res.status(404).json({ message: "Chat session not found" });
+    return null;
+  }
+  // The tutor may only read materials this user can open; filters narrow that further
+  const materialScope = await buildMaterialScope(req.user, filters || {});
+  return { question, session, materialScope };
+};
+
+/** Answer the question, save both messages and return the reply for the client. */
+const answerAndSave = async ({ question, session, materialScope }, options = {}) => {
+  const history = session.messages
+    .slice(-HISTORY_MESSAGES)
+    .map(({ role, content }) => ({ role, content }));
+
+  const { answer, sources, metadata } = await answerQuestion({ question, history, materialScope, ...options });
+
+  // The session title is set from the first message by the model's save hook.
+  session.messages.push({ role: "user", content: question });
+  session.messages.push({ role: "assistant", content: answer, sources, ragMetadata: metadata });
+  await session.save();
+
+  const reply = session.messages[session.messages.length - 1];
+  return {
+    sessionId: session._id,
+    message: {
+      role: "assistant",
+      content: reply.content,
+      sources: reply.sources,
+      ragMetadata: reply.ragMetadata,
+      timestamp: reply.timestamp,
+    },
+  };
+};
+
+const describeError = (error) => {
+  console.error("Chat error:", error.message, error.cause?.message || "");
+  return error instanceof UserFacingError
+    ? { status: error.status, message: error.message }
+    : { status: 500, message: "Something went wrong while answering. Please try again." };
+};
 
 /**
  * POST /api/chat
- * Send a message and get a RAG-powered response
+ * Send a message and get the whole answer at once
  */
 export const sendMessage = async (req, res) => {
   try {
-    const { message, sessionId, filters } = req.body;
-    const userId = req.user._id;
-
-    if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({ message: "Message is required" });
-    }
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return res.status(400).json({ message: `Message is too long. The limit is ${MAX_MESSAGE_LENGTH} characters.` });
-    }
-
-    // Find or create session
-    let session;
-    if (sessionId) {
-      session = await ChatSession.findOne({ _id: sessionId, user: userId });
-      if (!session) {
-        return res.status(404).json({ message: "Chat session not found" });
-      }
-    } else {
-      session = new ChatSession({ user: userId, messages: [] });
-    }
-
-    // Add user message
-    session.messages.push({ role: "user", content: message.trim() });
-
-    // Build chat history for context (last 4 messages = 2 exchanges, keeps prompt small for local LLMs)
-    const chatHistory = session.messages.slice(-4).map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    // The tutor may only read materials this user can open; filters narrow that further
-    const materialScope = await buildMaterialScope(req.user, filters || {});
-    const { answer, sources, metadata } = await ragChat(message.trim(), chatHistory, materialScope);
-
-    // Guard: ensure content is never empty (Mongoose requires it)
-    const safeAnswer = (answer || "").trim() || "I was unable to generate a response. Please try again.";
-
-    // Add assistant message (with evaluation metadata for research logging)
-    session.messages.push({
-      role: "assistant",
-      content: safeAnswer,
-      sources,
-      ragMetadata: metadata || {},
-    });
-
-    // Auto-generate title from first user message
-    if (session.messages.filter((m) => m.role === "user").length === 1) {
-      session.title =
-        message.trim().substring(0, 60) +
-        (message.trim().length > 60 ? "..." : "");
-    }
-
-    await session.save();
-
-    const assistantMsg = session.messages[session.messages.length - 1];
-
-    res.json({
-      sessionId: session._id,
-      message: {
-        role: "assistant",
-        content: assistantMsg.content,
-        sources: assistantMsg.sources,
-        ragMetadata: assistantMsg.ragMetadata,
-        timestamp: assistantMsg.timestamp,
-      },
-    });
+    const request = await readChatRequest(req, res);
+    if (request) res.json(await answerAndSave(request));
   } catch (error) {
-    console.error("Chat error:", error.message);
-
-    // Provide a user-friendly error if Ollama is down
-    if (isAiOffline(error)) {
-      return res.status(503).json({
-        message: "AI model is offline. Run 'ollama serve' in a terminal and try again.",
-      });
-    }
-    if (isAiTimeout(error)) {
-      return res.status(504).json({
-        message: "AI took too long to respond. Try asking a shorter or simpler question.",
-      });
-    }
-
-    sendError(res, error);
+    const { status, message } = describeError(error);
+    res.status(status).json({ message });
   }
+};
+
+/**
+ * POST /api/chat/stream
+ * Send a message and get the answer as it is written: one JSON event per line.
+ *   route  { route }               where the answer comes from
+ *   token  { text }                next piece of the answer
+ *   reset  {}                      discard the text so far; a better answer follows
+ *   done   { sessionId, message }  final saved answer
+ *   error  { message }
+ */
+export const streamMessage = async (req, res) => {
+  const disconnected = new AbortController();
+  res.on("close", () => disconnected.abort());
+
+  try {
+    const request = await readChatRequest(req, res);
+    if (!request) return;
+
+    res.set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    });
+    res.flushHeaders();
+    // res.json() signs file links by itself, but a stream is written by hand
+    const send = (event) => res.write(`${JSON.stringify(event, signFileFields)}\n`);
+
+    const reply = await answerAndSave(request, { onEvent: send, signal: disconnected.signal });
+    send({ type: "done", ...reply });
+  } catch (error) {
+    if (disconnected.signal.aborted) return; // the user closed the page
+    const { status, message } = describeError(error);
+    if (!res.headersSent) return res.status(status).json({ message });
+    res.write(`${JSON.stringify({ type: "error", message })}\n`);
+  }
+  res.end();
+};
+
+/**
+ * POST /api/chat/warm-up
+ * Prepare the AI model while the user is still typing the first question
+ */
+export const warmUpModel = (req, res) => {
+  res.status(202).json({ message: "Warming up" });
+  warmUp();
 };
 
 /**
@@ -135,7 +167,9 @@ export const getSessions = async (req, res) => {
 
 /** Old answers may cite materials that this user can no longer open. */
 const hideUnreadableSources = async (session, user) => {
-  const sources = session.messages.flatMap((message) => message.sources || []);
+  const sources = session.messages
+    .flatMap((message) => message.sources || [])
+    .filter((source) => source.fileUrl); // web pages have a url instead
   if (!sources.length) return;
 
   const readable = await Material.distinct("fileUrl", {
@@ -211,6 +245,6 @@ export const healthCheck = async (req, res) => {
     const health = await checkOllamaHealth();
     res.json(health);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ healthy: false, error: error.message });
   }
 };

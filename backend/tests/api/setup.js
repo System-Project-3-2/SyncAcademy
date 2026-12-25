@@ -62,17 +62,15 @@ globalThis.fetch = async (url, options = {}) => {
   const body = options.body ? JSON.parse(options.body) : {};
 
   if (target.startsWith("https://router.huggingface.co/")) {
-    return Response.json(fakeEmbedding(body.inputs));
+    return Response.json(fakeEmbedding(body.inputs.replace(/^Represent this sentence[^:]*: /, "")));
   }
   if (target.startsWith(process.env.OLLAMA_BASE_URL)) {
     if (!fakeModel.isOnline) throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
     if (target.endsWith("/api/tags")) return Response.json({ models: [{ name: "llama3.1" }] });
-    if (target.endsWith("/api/generate")) {
-      modelPrompts.push(body.prompt);
-      return Response.json({ response: "Answer from the course materials." });
-    }
     modelPrompts.push(body.messages.map((m) => m.content).join("\n"));
-    return Response.json({ message: { content: fakeModel.quizReply } });
+    // The tutor streams its answers; the quiz generator asks for one JSON reply
+    const content = body.stream ? "Answer from the course materials." : fakeModel.quizReply;
+    return Response.json({ message: { content } });
   }
   throw new Error(`Tests must not call ${target}`);
 };

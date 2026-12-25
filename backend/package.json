@@ -23,6 +23,7 @@
     "kt:sequence:train": "python ml/train_sequence_models.py",
     "kt:sequence:smoke": "python ml/train_sequence_models.py --smoke-test --epochs 2 --batch-size 32",
     "kt:sequence:evaluate": "python ml/evaluate_sequence_ablation.py",
+    "chat:tune": "node scripts/tuneChatThresholds.js",
     "test:kt": "node --test tests/*.test.js",
     "test": "node --test tests/*.test.js tests/api/*.test.js"
   },

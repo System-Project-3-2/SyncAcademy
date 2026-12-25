@@ -78,5 +78,5 @@ test("the tutor's model errors give advice, and the embedding model never answer
   assert.deepEqual(generated, ["llama3.1"]);
   await assert.rejects(generateChatJSON("system", "user"), isUnavailable(/ollama pull/));
   failure = { status: 500, error: "failed to allocate buffer of size 1362493440" };
-  await assert.rejects(generateResponse("hi"), isUnavailable(/enough free memory/));
+  await assert.rejects(generateResponse("hi"), isUnavailable(/low on memory/));
 });

@@ -29,7 +29,7 @@ From the codebase and planning docs, the primary problem statements are:
 
 This project addresses those with:
 - Semantic retrieval from uploaded documents (PDF/DOCX/PPTX).
-- Grounded RAG tutoring constrained to uploaded context.
+- RAG tutoring grounded in uploaded context first, with labelled general-knowledge and web answers when materials fall short.
 - Knowledge tracing and recommendation features based on learning events.
 
 ### 1.2 Literature/Method Review (Implementation-Aligned)
@@ -43,8 +43,8 @@ The repository applies modern approaches commonly used in educational AI systems
 
 2. Retrieval-Augmented Generation (RAG)
 - Query analysis and adaptive retrieval depth.
-- Prompt grounding with strict context-only system rules.
-- Optional self-evaluation loop (faithfulness/coverage) before final answer.
+- Answer routing from similarity scores and key-term coverage, without an extra model call.
+- Optional self-evaluation scores (faithfulness/coverage), recorded for research.
 
 3. Knowledge Tracing and Prediction
 - Baseline tabular models (logistic regression, XGBoost/fallback GBM).
@@ -128,10 +128,9 @@ flowchart LR
 
 3. AI Tutor (RAG)
 - Analyze query complexity and type.
-- Adaptive top-K retrieval with dynamic thresholds.
-- Build strict grounded prompt.
-- Generate answer from Ollama.
-- Optionally self-evaluate and retry with expanded retrieval.
+- Search the materials and choose a route: materials, general knowledge, web search or a combination.
+- Stream the answer from Ollama, then remove invented citations and links.
+- Label each answer with where it came from.
 
 4. Knowledge Tracing and Recommendations
 - Log learning events from quiz/assignment/material interactions.
@@ -194,20 +193,24 @@ sequenceDiagram
   participant API as Chat Controller
   participant RAG as ragService
   participant RET as adaptiveRetriever
+  participant WEB as webSearchService
   participant LLM as Ollama
   participant DB as MongoDB
 
-  Client->>API: POST /api/chat {message, filters}
+  Client->>API: POST /api/chat/stream {message, sessionId}
   API->>DB: Load or create chat session
-  API->>RAG: ragChat(message, history, filters)
-  RAG->>RET: adaptiveRetrieve(expandedQueries)
-  RET->>DB: Read MaterialChunks + Material metadata
-  RET-->>RAG: topChunks + bestScore
-  RAG->>LLM: generateResponse(grounded prompt)
-  LLM-->>RAG: answer text
+  API->>RAG: answerQuestion(question, history)
+  RAG->>LLM: Rewrite question (only for follow-ups)
+  RAG->>RET: retrieveChunks(expandedQueries)
+  RET->>DB: Read MaterialChunks + Material metadata (cached)
+  RET-->>RAG: chunks + bestScore
+  RAG->>RAG: chooseRoute (scores and rules)
+  RAG->>WEB: searchWeb (only for current or uncertain facts)
+  RAG->>LLM: streamChat(prompt for the chosen route)
+  LLM-->>Client: tokens, streamed through the API
   RAG-->>API: answer + sources + metadata
   API->>DB: Save assistant message + ragMetadata
-  API-->>Client: response payload
+  API-->>Client: final answer, sources and route label
 ```
 
 ---
@@ -302,7 +305,7 @@ Implemented evaluation pipeline supports:
 Known performance strengths:
 - Retrieval thresholds are complexity-aware.
 - Search caps result size and matches per material.
-- Chat timeout and graceful degradation for unavailable models.
+- Graceful degradation for unavailable models.
 
 Observed gaps (important for future validation):
 - No repository-level benchmark report files committed yet (ml/reports not present).
