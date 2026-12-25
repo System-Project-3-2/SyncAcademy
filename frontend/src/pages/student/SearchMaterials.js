@@ -69,16 +69,12 @@ const SearchMaterials = () => {
   // File preview dialog state
   const [previewDialog, setPreviewDialog] = useState({ open: false, material: null });
 
-  // Fetch search history and courses on mount
-  useEffect(() => {
-    fetchSearchHistory();
-    fetchCourses();
-  }, []);
+  const role = user?.role;
 
-  const fetchCourses = async () => {
+  const fetchCourses = useCallback(async () => {
     try {
       // Students only see enrolled courses in the filter
-      if (user?.role === 'student') {
+      if (role === 'student') {
         const enrolled = await enrollmentService.getMyEnrolledCourses();
         setCourseOptions(enrolled);
       } else {
@@ -89,7 +85,15 @@ const SearchMaterials = () => {
     } catch (error) {
       console.error('Error fetching courses:', error);
     }
-  };
+  }, [role]);
+
+  useEffect(() => {
+    fetchCourses();
+  }, [fetchCourses]);
+
+  useEffect(() => {
+    fetchSearchHistory();
+  }, []);
 
   const fetchSearchHistory = async () => {
     try {

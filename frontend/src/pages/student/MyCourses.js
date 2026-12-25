@@ -83,10 +83,9 @@ const MyCourses = () => {
   };
 
   const filteredCourses = useMemo(() => {
-    if (!searchQuery.trim()) return courses;
-    const regex = new RegExp(searchQuery, 'i');
-    return courses.filter(
-      (c) => regex.test(c.courseNo) || regex.test(c.courseTitle)
+    const searchText = searchQuery.trim().toLowerCase();
+    return courses.filter((c) =>
+      [c.courseNo, c.courseTitle].some((field) => field?.toLowerCase().includes(searchText))
     );
   }, [courses, searchQuery]);
 

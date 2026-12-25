@@ -129,10 +129,11 @@ const FilePreviewDialog = ({ open, onClose, material }) => {
   const [error, setError] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const timeoutRef = useRef(null);
+  const fileUrl = material?.fileUrl;
 
   // Reset state on every open / material change
   useEffect(() => {
-    if (open && material) {
+    if (open) {
       setLoading(true);
       setError(false);
       setDownloading(false);
@@ -142,11 +143,10 @@ const FilePreviewDialog = ({ open, onClose, material }) => {
       timeoutRef.current = setTimeout(() => setLoading(false), 8000);
     }
     return () => clearTimeout(timeoutRef.current);
-  }, [open, material?.fileUrl]);
+  }, [open, fileUrl]);
 
   if (!material) return null;
 
-  const fileUrl = material.fileUrl;
   const fileType = getFileType(fileUrl);
   const previewUrl = getPreviewUrl(fileUrl, fileType);
   const canPreview = previewUrl !== null;

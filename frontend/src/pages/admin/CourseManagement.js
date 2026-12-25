@@ -3,7 +3,7 @@
  * Course Management Page
  * CRUD interface for managing courses (Admin/Teacher)
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -61,23 +61,14 @@ const CourseManagement = () => {
   const canEdit = userRole === 'admin' || userRole === 'teacher';
   const canDelete = userRole === 'admin';
 
-  useEffect(() => {
-    fetchCourses();
-    fetchDepartments();
-  }, [pagination.page, pagination.limit]);
+  // The filters in use. The fields above only count once "Search" is pressed.
+  const [appliedFilters, setAppliedFilters] = useState({});
+  const { page, limit } = pagination;
 
-  const fetchCourses = async () => {
+  const fetchCourses = useCallback(async () => {
     try {
       setIsLoading(true);
-      const params = {
-        page: pagination.page,
-        limit: pagination.limit,
-      };
-      if (searchQuery) params.search = searchQuery;
-      if (filterDepartment) params.department = filterDepartment;
-      if (filterSemester) params.semester = filterSemester;
-
-      const data = await courseService.getAllCourses(params);
+      const data = await courseService.getAllCourses({ page, limit, ...appliedFilters });
       
       if (data.pagination) {
         setCourses(data.data);
@@ -95,7 +86,15 @@ const CourseManagement = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page, limit, appliedFilters]);
+
+  useEffect(() => {
+    fetchCourses();
+  }, [fetchCourses]);
+
+  useEffect(() => {
+    fetchDepartments();
+  }, []);
 
   const fetchDepartments = async () => {
     try {
@@ -108,7 +107,11 @@ const CourseManagement = () => {
 
   const handleSearch = () => {
     setPagination((prev) => ({ ...prev, page: 1 }));
-    fetchCourses();
+    setAppliedFilters({
+      ...(searchQuery && { search: searchQuery }),
+      ...(filterDepartment && { department: filterDepartment }),
+      ...(filterSemester && { semester: filterSemester }),
+    });
   };
 
   const handleKeyPress = (e) => {
@@ -120,7 +123,7 @@ const CourseManagement = () => {
     setFilterDepartment('');
     setFilterSemester('');
     setPagination((prev) => ({ ...prev, page: 1 }));
-    setTimeout(fetchCourses, 0);
+    setAppliedFilters({});
   };
 
   const handleSaveCourse = async (formData, courseId) => {

@@ -47,14 +47,13 @@ export default function CreateEvent() {
       setCourses(coursesRes.data || []);
       // Include current user so they can assign themselves
       const allTeachers = teachersRes || [];
-      const selfIncluded = allTeachers.some((t) => t._id === user._id);
-      if (!selfIncluded && user) {
+      if (user && !allTeachers.some((t) => t._id === user._id)) {
         setTeachers([{ _id: user._id, name: user.name, email: user.email }, ...allTeachers]);
       } else {
         setTeachers(allTeachers);
       }
     });
-  }, []);
+  }, [user]);
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 

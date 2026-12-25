@@ -3,7 +3,7 @@
  * Course Students Page
  * Shows enrolled students for a specific course (Teacher/Admin)
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -62,11 +62,7 @@ const CourseStudents = () => {
   const [removeDialog, setRemoveDialog] = useState({ open: false, student: null });
   const [isRemoving, setIsRemoving] = useState(false);
 
-  useEffect(() => {
-    fetchCourseStudents();
-  }, [courseId]);
-
-  const fetchCourseStudents = async () => {
+  const fetchCourseStudents = useCallback(async () => {
     try {
       const data = await enrollmentService.getCourseStudents(courseId);
       setCourseInfo(data.course);
@@ -78,7 +74,11 @@ const CourseStudents = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [courseId]);
+
+  useEffect(() => {
+    fetchCourseStudents();
+  }, [fetchCourseStudents]);
 
   const handleRemoveStudent = async () => {
     if (!removeDialog.student) return;
@@ -96,12 +96,10 @@ const CourseStudents = () => {
     }
   };
 
-  const filteredStudents = searchQuery.trim()
-    ? students.filter((s) => {
-        const regex = new RegExp(searchQuery, 'i');
-        return regex.test(s.name) || regex.test(s.email);
-      })
-    : students;
+  const searchText = searchQuery.trim().toLowerCase();
+  const filteredStudents = students.filter((s) =>
+    [s.name, s.email].some((field) => field?.toLowerCase().includes(searchText))
+  );
 
   const basePath = user?.role === 'admin' ? '/admin' : '/teacher';
 
