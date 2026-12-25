@@ -42,9 +42,7 @@ export const getAllUsers = async (req, res) => {
 
     // If no pagination params, return all (backward compatible)
     if (!page && !limit) {
-      const users = await User.find(filter)
-        .select("-password")
-        .sort(sortParam);
+      const users = await User.find(filter).select("-password").sort(sortParam);
       return res.status(200).json(users);
     }
 

@@ -6,7 +6,10 @@
 import { EMBEDDING_PROVIDERS } from "../services/embeddingServices.js";
 import { CLOUDINARY_VARIABLES, storageProvider } from "../utils/fileStorage.js";
 
-const EXAMPLE_SECRETS = ["replace-with-a-long-random-secret", "local-demo-secret-not-for-production"];
+const EXAMPLE_SECRETS = [
+  "replace-with-a-long-random-secret",
+  "local-demo-secret-not-for-production",
+];
 const MIN_SECRET_LENGTH = 16;
 
 const number = ({ min = 0, max = Infinity, integer = false } = {}) => {
@@ -15,7 +18,12 @@ const number = ({ min = 0, max = Infinity, integer = false } = {}) => {
     expected: `${integer ? "a whole number" : "a number"}, ${range}`,
     isValid: (value) => {
       const parsed = Number(value);
-      return Number.isFinite(parsed) && parsed >= min && parsed <= max && (!integer || Number.isInteger(parsed));
+      return (
+        Number.isFinite(parsed) &&
+        parsed >= min &&
+        parsed <= max &&
+        (!integer || Number.isInteger(parsed))
+      );
     },
   };
 };
@@ -35,11 +43,17 @@ const isWebAddress = (value) => {
 const share = number({ max: 1 });
 const count = number({ min: 1, integer: true });
 const boolean = oneOf("true", "false");
-const webAddress = { expected: "an address starting with http:// or https://", isValid: isWebAddress };
+const webAddress = {
+  expected: "an address starting with http:// or https://",
+  isValid: isWebAddress,
+};
 
 /** Format of each variable that has one. A variable that is empty or missing is skipped. */
 const FORMATS = {
-  MONGO_URI: matching(/^mongodb(\+srv)?:\/\/.+/, "an address starting with mongodb:// or mongodb+srv://"),
+  MONGO_URI: matching(
+    /^mongodb(\+srv)?:\/\/.+/,
+    "an address starting with mongodb:// or mongodb+srv://",
+  ),
   PORT: number({ min: 1, max: 65535, integer: true }),
   JWT_EXPIRES_IN: matching(/^\d+(\.\d+)?\s?[a-z]*$/i, "a duration such as 1h or 7d"),
   JSON_BODY_LIMIT: matching(/^\d+(\.\d+)?\s?(b|kb|mb|gb)?$/i, "a size such as 1mb"),
@@ -49,7 +63,12 @@ const FORMATS = {
   API_PUBLIC_URL: webAddress,
   CORS_ORIGINS: {
     expected: "addresses starting with http:// or https://, separated by commas",
-    isValid: (value) => value.split(",").map((s) => s.trim()).filter(Boolean).every(isWebAddress),
+    isValid: (value) =>
+      value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .every(isWebAddress),
   },
   STORAGE_PROVIDER: oneOf("local", "cloudinary"),
   FILE_LINK_LIFETIME_SECONDS: count,
@@ -97,7 +116,8 @@ export const checkEnvironment = (env = process.env) => {
   }
 
   if (EXAMPLE_SECRETS.includes(env.JWT_SECRET)) {
-    const message = "JWT_SECRET still has its example value. Anyone who knows it can sign in as any user.";
+    const message =
+      "JWT_SECRET still has its example value. Anyone who knows it can sign in as any user.";
     (isProduction ? errors : warnings).push(message);
   } else if (env.JWT_SECRET && env.JWT_SECRET.length < MIN_SECRET_LENGTH) {
     warnings.push(`JWT_SECRET is short. Use at least ${MIN_SECRET_LENGTH} random characters.`);
@@ -106,23 +126,29 @@ export const checkEnvironment = (env = process.env) => {
   if (storageProvider(env) === "cloudinary") {
     const missing = CLOUDINARY_VARIABLES.filter((name) => !env[name]);
     if (missing.length) {
-      errors.push(`Files are set to be stored on Cloudinary, but ${missing.join(", ")} is missing. Set STORAGE_PROVIDER=local to keep files on this server.`);
+      errors.push(
+        `Files are set to be stored on Cloudinary, but ${missing.join(", ")} is missing. Set STORAGE_PROVIDER=local to keep files on this server.`,
+      );
     }
   } else if (isProduction && !env.STORAGE_PROVIDER) {
-    warnings.push("Uploaded files are kept on this server's disk. Some hosts erase it on every restart. Set STORAGE_PROVIDER to confirm your choice.");
+    warnings.push(
+      "Uploaded files are kept on this server's disk. Some hosts erase it on every restart. Set STORAGE_PROVIDER to confirm your choice.",
+    );
   }
 
   const embeddings = (env.EMBEDDING_PROVIDER || "huggingface").trim().toLowerCase();
   const key = { huggingface: "HUGGINGFACE_API_KEY", openai: "OPENAI_API_KEY" }[embeddings];
   if (key && !env[key]) {
-    warnings.push(`${key} is missing, so search, the tutor and material uploads won't work. Add it, or set EMBEDDING_PROVIDER=ollama to run without an account.`);
+    warnings.push(
+      `${key} is missing, so search, the tutor and material uploads won't work. Add it, or set EMBEDDING_PROVIDER=ollama to run without an account.`,
+    );
   }
 
   if (!env.EMAIL_USER || !env.EMAIL_PASS) {
     warnings.push(
       isProduction
         ? "EMAIL_USER or EMAIL_PASS is missing. No email is sent, so new accounts can't be verified."
-        : "EMAIL_USER or EMAIL_PASS is missing. No email is sent. Verification codes are printed here instead."
+        : "EMAIL_USER or EMAIL_PASS is missing. No email is sent. Verification codes are printed here instead.",
     );
   }
   if (isProduction && !env.FRONTEND_URL) {

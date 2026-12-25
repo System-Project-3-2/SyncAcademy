@@ -71,10 +71,16 @@ const DEFAULT_LIFETIME = 60 * 60;
 const ROUNDING = 5 * 60;
 
 const signature = (name, expiresAt) =>
-  crypto.createHmac("sha256", process.env.JWT_SECRET).update(`file:${name}:${expiresAt}`).digest("hex");
+  crypto
+    .createHmac("sha256", process.env.JWT_SECRET)
+    .update(`file:${name}:${expiresAt}`)
+    .digest("hex");
 
 const publicApiUrl = () =>
-  (process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/+$/, "");
+  (process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`).replace(
+    /\/+$/,
+    "",
+  );
 
 /** A temporary link to a local file. Only call this for a user who may read the file. */
 export const signLocalFile = (url) => {
@@ -99,7 +105,8 @@ export const isValidFileLink = ({ name, expiresAt, signature: given }) => {
 
 /** Turn a signed link that a client sends back into the address in the database. */
 const toStoredUrl = (url) => {
-  const name = typeof url === "string" && url.match(/\/api\/files\/\d+\/[0-9a-f]+\/([^/?#]+)$/)?.[1];
+  const name =
+    typeof url === "string" && url.match(/\/api\/files\/\d+\/[0-9a-f]+\/([^/?#]+)$/)?.[1];
   return name && FILE_NAME.test(name) ? LOCAL_PREFIX + name : url;
 };
 

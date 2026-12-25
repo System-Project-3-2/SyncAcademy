@@ -43,7 +43,7 @@ const run = async () => {
   })
     .sort({ student: 1, eventTimestamp: 1 })
     .select(
-      "student course topicId sourceType eventType isCorrect difficulty timeSpentSec hintUsed eventTimestamp"
+      "student course topicId sourceType eventType isCorrect difficulty timeSpentSec hintUsed eventTimestamp",
     )
     .lean();
 

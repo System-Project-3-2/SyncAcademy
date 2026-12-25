@@ -25,7 +25,12 @@ test("deriveWeaknessReasonCodes provides expected reason flags", () => {
 });
 
 test("buildMaterialRecommendation ranks explicit topic tags strongly", () => {
-  const topic = { topicId: "arrays", weaknessScore: 0.8, confidence: 0.7, stats: { hintRate: 0.2 } };
+  const topic = {
+    topicId: "arrays",
+    weaknessScore: 0.8,
+    confidence: 0.7,
+    stats: { hintRate: 0.2 },
+  };
   const material = {
     _id: "m1",
     title: "Array Basics",

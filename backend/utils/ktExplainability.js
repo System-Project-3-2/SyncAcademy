@@ -220,7 +220,7 @@ const buildRecommendationExplanation = ({ recommendation, weakTopicLookup = new 
 export const summarizeRecommendationDrivers = (recommendations = [], weakTopics = []) => {
   const lookup = new Map(weakTopics.map((t) => [String(t.topicId), t]));
   const local = recommendations.map((item) =>
-    buildRecommendationExplanation({ recommendation: item, weakTopicLookup: lookup })
+    buildRecommendationExplanation({ recommendation: item, weakTopicLookup: lookup }),
   );
 
   const global = new Map();

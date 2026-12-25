@@ -53,12 +53,12 @@ const run = async () => {
   await fs.writeFile(
     questionCsvPath,
     toCsv(report.untaggedQuestionRefs, ["quizId", "quizTitle", "questionIndex", "questionText"]),
-    "utf8"
+    "utf8",
   );
   await fs.writeFile(
     materialCsvPath,
     toCsv(report.untaggedMaterials, ["materialId", "title"]),
-    "utf8"
+    "utf8",
   );
   await fs.writeFile(
     ambiguousQuestionCsvPath,
@@ -72,7 +72,7 @@ const run = async () => {
       "confidenceA",
       "confidenceB",
     ]),
-    "utf8"
+    "utf8",
   );
   await fs.writeFile(
     ambiguousMaterialCsvPath,
@@ -84,7 +84,7 @@ const run = async () => {
       "confidenceA",
       "confidenceB",
     ]),
-    "utf8"
+    "utf8",
   );
 
   console.log("Topic tag report generated", {

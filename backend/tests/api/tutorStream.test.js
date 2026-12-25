@@ -6,7 +6,15 @@ import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import {
-  api, as, createCourse, createMaterial, createUser, enroll, fakeModel, Material, modelPrompts,
+  api,
+  as,
+  createCourse,
+  createMaterial,
+  createUser,
+  enroll,
+  fakeModel,
+  Material,
+  modelPrompts,
 } from "./setup.js";
 
 const { default: ChatSession } = await import("../../models/chatSessionModel.js");
@@ -32,13 +40,30 @@ before(async () => {
 
 const stream = async (user, body) => {
   modelPrompts.length = 0;
-  const res = await as(user).post("/api/chat/stream", body).buffer(true).parse((r, done) => {
-    let text = "";
-    r.on("data", (bytes) => { text += bytes; });
-    r.on("end", () => done(null, text));
-  });
-  const events = res.status === 200 ? res.body.trim().split("\n").map((line) => JSON.parse(line)) : [];
-  return { status: res.status, text: res.body, events, last: events.at(-1), prompt: modelPrompts.join("\n") };
+  const res = await as(user)
+    .post("/api/chat/stream", body)
+    .buffer(true)
+    .parse((r, done) => {
+      let text = "";
+      r.on("data", (bytes) => {
+        text += bytes;
+      });
+      r.on("end", () => done(null, text));
+    });
+  const events =
+    res.status === 200
+      ? res.body
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line))
+      : [];
+  return {
+    status: res.status,
+    text: res.body,
+    events,
+    last: events.at(-1),
+    prompt: modelPrompts.join("\n"),
+  };
 };
 
 test("the answer is streamed, with signed file links and only permitted sources", async () => {
@@ -46,21 +71,32 @@ test("the answer is streamed, with signed file links and only permitted sources"
   assert.equal(events[0].type, "route");
   assert.ok(events.some((e) => e.type === "token" && e.text));
   assert.equal(last.type, "done");
-  assert.deepEqual(last.message.sources.map((s) => s.courseNo), [course.courseNo]);
+  assert.deepEqual(
+    last.message.sources.map((s) => s.courseNo),
+    [course.courseNo],
+  );
   assert.match(last.message.sources[0].fileUrl, /\/api\/files\//);
   assert.doesNotMatch(text, /local:\/\//);
   assert.doesNotMatch(prompt, /secret exam/);
 });
 
 test("filters can't widen what is read", async () => {
-  const other = await stream(student, { message: QUESTION, filters: { courseNo: otherCourse.courseNo } });
+  const other = await stream(student, {
+    message: QUESTION,
+    filters: { courseNo: otherCourse.courseNo },
+  });
   assert.deepEqual(other.last.message.sources, []);
   assert.doesNotMatch(other.prompt, /secret exam|in every node/);
-  assert.equal((await stream(student, { message: QUESTION, filters: { courseNo: { $ne: "" } } })).status, 400);
+  assert.equal(
+    (await stream(student, { message: QUESTION, filters: { courseNo: { $ne: "" } } })).status,
+    400,
+  );
 });
 
 test("the list of materials only names the user's own courses", async () => {
-  const { prompt } = await stream(student, { message: "Which topics are covered in my uploaded materials?" });
+  const { prompt } = await stream(student, {
+    message: "Which topics are covered in my uploaded materials?",
+  });
   assert.match(prompt, new RegExp(course.courseNo));
   assert.doesNotMatch(prompt, new RegExp(otherCourse.courseNo));
 });
@@ -72,14 +108,20 @@ test("a change of access or material applies to the next question", async () => 
   await enrollment.updateOne({ status: "active" });
   assert.equal((await stream(student, { message: QUESTION })).last.message.sources.length, 1);
   await Material.updateOne({ courseNo: course.courseNo }, { title: "Renamed notes" });
-  assert.equal((await stream(student, { message: QUESTION })).last.message.sources[0].title, "Renamed notes");
+  assert.equal(
+    (await stream(student, { message: QUESTION })).last.message.sources[0].title,
+    "Renamed notes",
+  );
 });
 
 test("web sources keep their address when an old chat is opened", async () => {
   const web = { kind: "web", title: "Page", url: "https://example.com/page" };
   const { _id } = await ChatSession.create({
     user: student._id,
-    messages: [{ role: "user", content: "q" }, { role: "assistant", content: "a", sources: [web] }],
+    messages: [
+      { role: "user", content: "q" },
+      { role: "assistant", content: "a", sources: [web] },
+    ],
   });
   const res = await as(student).get(`/api/chat/sessions/${_id}`);
   assert.equal(res.status, 200);
@@ -93,13 +135,17 @@ test("bad requests, an offline model and too many messages are handled", async (
   assert.equal((await stream(outsider, { message: { $ne: "" } })).status, 400);
   assert.equal((await stream(outsider, { message: "a".repeat(2001) })).status, 400);
 
-  t.after(() => { fakeModel.isOnline = true; });
+  t.after(() => {
+    fakeModel.isOnline = true;
+  });
   fakeModel.isOnline = false;
   const { last } = await stream(outsider, { message: QUESTION });
   assert.deepEqual(Object.keys(last), ["type", "message"]);
   assert.match(last.message, /offline/);
 
-  t.after(() => { delete process.env.TEST_RATE_LIMITS; });
+  t.after(() => {
+    delete process.env.TEST_RATE_LIMITS;
+  });
   process.env.TEST_RATE_LIMITS = "true";
   let status;
   for (let i = 0; i < 16; i += 1) status = (await stream(outsider, { message: "" })).status;

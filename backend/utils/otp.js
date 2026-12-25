@@ -47,7 +47,7 @@ export const issueOtp = async (userId, purpose) => {
         otpAttempts: 0,
         otpSentAt: now,
       },
-    }
+    },
   );
 
   return updated ? code : null;
@@ -68,7 +68,7 @@ export const consumeOtp = async (userId, purpose, code) => {
       otpAttempts: { $lt: MAX_ATTEMPTS },
     },
     { $inc: { otpAttempts: 1 } },
-    { returnDocument: "after" }
+    { returnDocument: "after" },
   ).select("+otp");
   if (!user?.otp) return false;
 

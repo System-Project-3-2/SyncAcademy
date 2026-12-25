@@ -55,7 +55,7 @@ const submissionSchema = new mongoose.Schema(
       default: false,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // One submission per student per assignment

@@ -189,8 +189,13 @@ export const getTeacherStats = async (req, res) => {
     const enrollmentsByCourse = await Promise.all(
       teacherCourses.map(async (c) => {
         const count = await Enrollment.countDocuments({ course: c._id, status: "active" });
-        return { courseId: c._id, courseNo: c.courseNo, courseTitle: c.courseTitle, enrolledStudents: count };
-      })
+        return {
+          courseId: c._id,
+          courseNo: c.courseNo,
+          courseTitle: c.courseTitle,
+          enrolledStudents: count,
+        };
+      }),
     );
 
     // Assignment stats for teacher
@@ -290,7 +295,7 @@ export const getTeacherStats = async (req, res) => {
           avgQuizPercentage: clampPercentage(item.avgQuizPercentage),
           quizAttempts: Number(item.quizAttempts) || 0,
         },
-      ])
+      ]),
     );
 
     const assignmentByCourseMap = new Map(
@@ -300,11 +305,11 @@ export const getTeacherStats = async (req, res) => {
           avgAssignmentPercentage: clampPercentage(item.avgAssignmentPercentage),
           gradedAssignments: Number(item.gradedAssignments) || 0,
         },
-      ])
+      ]),
     );
 
     const studentsByCourseMap = new Map(
-      studentsByCourseRaw.map((item) => [item._id.toString(), Number(item.studentCount) || 0])
+      studentsByCourseRaw.map((item) => [item._id.toString(), Number(item.studentCount) || 0]),
     );
 
     const byCourse = teacherCourses
@@ -320,7 +325,7 @@ export const getTeacherStats = async (req, res) => {
         };
 
         const overallAverage = clampPercentage(
-          (quizStats.avgQuizPercentage + assignmentStats.avgAssignmentPercentage) / 2
+          (quizStats.avgQuizPercentage + assignmentStats.avgAssignmentPercentage) / 2,
         );
 
         return {
@@ -333,8 +338,7 @@ export const getTeacherStats = async (req, res) => {
           quizAttempts: quizStats.quizAttempts,
           gradedAssignments: assignmentStats.gradedAssignments,
           activeStudents: studentsByCourseMap.get(courseId) || 0,
-          hasPerformanceData:
-            quizStats.quizAttempts > 0 || assignmentStats.gradedAssignments > 0,
+          hasPerformanceData: quizStats.quizAttempts > 0 || assignmentStats.gradedAssignments > 0,
         };
       })
       .sort((a, b) => b.overallAverage - a.overallAverage);
@@ -345,7 +349,7 @@ export const getTeacherStats = async (req, res) => {
           (
             coursesWithData.reduce((sum, course) => sum + course.overallAverage, 0) /
             coursesWithData.length
-          ).toFixed(1)
+          ).toFixed(1),
         )
       : 0;
 
@@ -472,21 +476,43 @@ export const getStudentStats = async (req, res) => {
       .lean();
 
     // Assignment stats for student
-    const studentAssignments = await Assignment.find({ course: { $in: enrolledCourseIds }, isPublished: true }).select("_id dueDate").lean();
+    const studentAssignments = await Assignment.find({
+      course: { $in: enrolledCourseIds },
+      isPublished: true,
+    })
+      .select("_id dueDate")
+      .lean();
     const studentAssignmentIds = studentAssignments.map((a) => a._id);
-    const submittedCount = await Submission.countDocuments({ student: studentId, assignment: { $in: studentAssignmentIds } });
-    const gradedCount = await Submission.countDocuments({ student: studentId, assignment: { $in: studentAssignmentIds }, grade: { $ne: null } });
+    const submittedCount = await Submission.countDocuments({
+      student: studentId,
+      assignment: { $in: studentAssignmentIds },
+    });
+    const gradedCount = await Submission.countDocuments({
+      student: studentId,
+      assignment: { $in: studentAssignmentIds },
+      grade: { $ne: null },
+    });
     const now = new Date();
-    const dueAssignments = studentAssignments.filter((a) => a.dueDate && new Date(a.dueDate) > now).length;
+    const dueAssignments = studentAssignments.filter(
+      (a) => a.dueDate && new Date(a.dueDate) > now,
+    ).length;
 
     // Quiz stats for student
-    const availableQuizzes = await Quiz.countDocuments({ course: { $in: enrolledCourseIds }, isPublished: true });
+    const availableQuizzes = await Quiz.countDocuments({
+      course: { $in: enrolledCourseIds },
+      isPublished: true,
+    });
     const attemptedQuizzes = await QuizAttempt.countDocuments({ student: studentId });
 
     // Performance analytics: average quiz % and assignment % per course, then average both.
     // A course should appear in the spider graph once the student has either quiz attempts
     // or assignment submissions (even if assignment grading is still pending).
-    const [quizByCourseRaw, assignmentByCourseRaw, submittedByCourseRaw, assignmentTotalsByCourseRaw] = await Promise.all([
+    const [
+      quizByCourseRaw,
+      assignmentByCourseRaw,
+      submittedByCourseRaw,
+      assignmentTotalsByCourseRaw,
+    ] = await Promise.all([
       QuizAttempt.aggregate([
         { $match: { student: studentId } },
         {
@@ -526,6 +552,7 @@ export const getStudentStats = async (req, res) => {
         {
           $match: {
             "assignmentDoc.course": { $in: enrolledCourseIds },
+            "assignmentDoc.isResultPublished": true, // an average would give an unpublished grade away
             "assignmentDoc.totalMarks": { $gt: 0 },
           },
         },
@@ -599,7 +626,7 @@ export const getStudentStats = async (req, res) => {
           avgQuizPercentage: clampPercentage(item.avgQuizPercentage),
           quizAttempts: Number(item.quizAttempts) || 0,
         },
-      ])
+      ]),
     );
 
     const assignmentByCourseMap = new Map(
@@ -609,7 +636,7 @@ export const getStudentStats = async (req, res) => {
           avgAssignmentPercentage: clampPercentage(item.avgAssignmentPercentage),
           gradedAssignments: Number(item.gradedAssignments) || 0,
         },
-      ])
+      ]),
     );
 
     const submittedByCourseMap = new Map(
@@ -618,7 +645,7 @@ export const getStudentStats = async (req, res) => {
         {
           submittedAssignments: Number(item.submittedAssignments) || 0,
         },
-      ])
+      ]),
     );
 
     const assignmentTotalsByCourseMap = new Map(
@@ -627,7 +654,7 @@ export const getStudentStats = async (req, res) => {
         {
           totalAssignments: Number(item.totalAssignments) || 0,
         },
-      ])
+      ]),
     );
 
     const byCourse = enrolledCourseDocs
@@ -648,16 +675,21 @@ export const getStudentStats = async (req, res) => {
           totalAssignments: 0,
         };
 
-        const fallbackAssignmentPercentage = assignmentTotalStats.totalAssignments > 0
-          ? clampPercentage((submissionStats.submittedAssignments / assignmentTotalStats.totalAssignments) * 100)
-          : 0;
+        const fallbackAssignmentPercentage =
+          assignmentTotalStats.totalAssignments > 0
+            ? clampPercentage(
+                (submissionStats.submittedAssignments / assignmentTotalStats.totalAssignments) *
+                  100,
+              )
+            : 0;
 
-        const assignmentDisplayAverage = assignmentStats.gradedAssignments > 0
-          ? assignmentStats.avgAssignmentPercentage
-          : fallbackAssignmentPercentage;
+        const assignmentDisplayAverage =
+          assignmentStats.gradedAssignments > 0
+            ? assignmentStats.avgAssignmentPercentage
+            : fallbackAssignmentPercentage;
 
         const overallAverage = clampPercentage(
-          (quizStats.avgQuizPercentage + assignmentDisplayAverage) / 2
+          (quizStats.avgQuizPercentage + assignmentDisplayAverage) / 2,
         );
 
         return {
@@ -683,7 +715,7 @@ export const getStudentStats = async (req, res) => {
           (
             coursesWithData.reduce((sum, course) => sum + course.overallAverage, 0) /
             coursesWithData.length
-          ).toFixed(1)
+          ).toFixed(1),
         )
       : 0;
 

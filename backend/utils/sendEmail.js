@@ -32,14 +32,16 @@ const buildHtml = (name, message, link) => {
             <td style="padding:32px 36px;">
               ${name ? `<p style="margin:0 0 16px;font-size:15px;color:#374151;">Dear <strong>${name}</strong>,</p>` : ""}
               <p style="margin:0 0 24px;font-size:15px;color:#374151;line-height:1.6;white-space:pre-line;">${message}</p>
-              ${fullLink
-                ? `<a href="${fullLink}" target="_blank"
+              ${
+                fullLink
+                  ? `<a href="${fullLink}" target="_blank"
                      style="display:inline-block;padding:12px 28px;background:#1e3a8a;
                             color:#ffffff;text-decoration:none;border-radius:8px;
                             font-size:14px;font-weight:700;letter-spacing:0.02em;">
                      See Details &rarr;
                    </a>`
-                : ""}
+                  : ""
+              }
             </td>
           </tr>
           <!-- Footer -->

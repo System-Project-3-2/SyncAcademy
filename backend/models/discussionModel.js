@@ -105,7 +105,7 @@ const discussionSchema = new mongoose.Schema(
     },
     tags: [{ type: String, trim: true }],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 discussionSchema.index({ course: 1, status: 1, createdAt: -1 });

@@ -81,7 +81,7 @@ for (const [expected, questions] of Object.entries(SAMPLES)) {
     if (match === expected) correct += 1;
     console.log(
       `${match === expected ? "  ok  " : "  MISS"} ${match.padEnd(7)} score=${bestScore.toFixed(3)} ` +
-        `terms=${coverage.toFixed(2)}  ${question}`
+        `terms=${coverage.toFixed(2)}  ${question}`,
     );
   }
 }

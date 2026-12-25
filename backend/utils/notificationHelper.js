@@ -19,7 +19,15 @@ export const createNotification = async ({ recipient, type, title, message, link
  * Notify all enrolled students in a course (bulk insert)
  * Optionally sends email for important notifications.
  */
-export const notifyEnrolledStudents = async ({ courseId, type, title, message, link, metadata, sendEmailFlag = false }) => {
+export const notifyEnrolledStudents = async ({
+  courseId,
+  type,
+  title,
+  message,
+  link,
+  metadata,
+  sendEmailFlag = false,
+}) => {
   try {
     const enrollments = await Enrollment.find({ course: courseId, status: "active" }).lean();
     if (!enrollments.length) return;

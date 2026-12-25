@@ -16,12 +16,12 @@ const run = async () => {
 
   const quizResult = await Quiz.updateMany(
     { "questions.topicTags": { $exists: false } },
-    { $set: { "questions.$[].topicTags": [] } }
+    { $set: { "questions.$[].topicTags": [] } },
   );
 
   const materialResult = await Material.updateMany(
     { topicTags: { $exists: false } },
-    { $set: { topicTags: [] } }
+    { $set: { topicTags: [] } },
   );
 
   console.log("Backfill complete");

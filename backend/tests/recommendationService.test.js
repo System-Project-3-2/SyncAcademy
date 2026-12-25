@@ -81,7 +81,7 @@ test("buildCourseFallbackRecommendations returns course-level materials up to li
       { _id: "m1", title: "Older", updatedAt: "2023-01-01T00:00:00.000Z" },
       { _id: "m2", title: "Newer", updatedAt: "2024-01-01T00:00:00.000Z" },
     ],
-    1
+    1,
   );
 
   assert.equal(out.length, 1);

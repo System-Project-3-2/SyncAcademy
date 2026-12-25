@@ -2,15 +2,25 @@
 import test, { before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
-  as, Assignment, createCourse, createMaterial, createUser, enroll, LearningEvent, Quiz, Submission,
-  TopicMastery, TopicTaxonomy, waitUntil,
+  as,
+  Assignment,
+  createCourse,
+  createMaterial,
+  createUser,
+  enroll,
+  LearningEvent,
+  Quiz,
+  Submission,
+  TopicMastery,
+  TopicTaxonomy,
+  waitUntil,
 } from "./setup.js";
 
 let teacher, otherTeacher, student, outsider, admin, course, otherCourse, material, otherMaterial;
 
 before(async () => {
   [teacher, otherTeacher, student, outsider, admin] = await Promise.all(
-    ["teacher", "teacher", "student", "student", "admin"].map((role) => createUser(role))
+    ["teacher", "teacher", "student", "student", "admin"].map((role) => createUser(role)),
   );
   course = await createCourse(teacher);
   otherCourse = await createCourse(otherTeacher);
@@ -19,7 +29,12 @@ before(async () => {
   await enroll(student, course);
   await enroll(outsider, otherCourse);
   await TopicTaxonomy.create({
-    course: course._id, unitId: "u1", unitName: "Unit", topicId: "routing", topicName: "Routing", slug: "routing",
+    course: course._id,
+    unitId: "u1",
+    unitName: "Unit",
+    topicId: "routing",
+    topicName: "Routing",
+    slug: "routing",
   });
 });
 
@@ -28,26 +43,53 @@ beforeEach(async () => {
 });
 
 const view = (fields = {}) => ({
-  courseId: course._id, topicId: "routing", eventType: "material_view", materialId: material._id, ...fields,
+  courseId: course._id,
+  topicId: "routing",
+  eventType: "material_view",
+  materialId: material._id,
+  ...fields,
 });
 
 test("students can report views and hints, but not results", async () => {
-  const ok = await as(student).post("/api/kt/events", view({
-    isCorrect: true, normalizedScore: 1, rawScore: 100, student: outsider._id, sourceType: "quiz",
-  }));
+  const ok = await as(student).post(
+    "/api/kt/events",
+    view({
+      isCorrect: true,
+      normalizedScore: 1,
+      rawScore: 100,
+      student: outsider._id,
+      sourceType: "quiz",
+    }),
+  );
   assert.equal(ok.status, 201);
   const saved = await LearningEvent.findById(ok.body._id).lean();
   assert.equal(String(saved.student), String(student._id));
   assert.deepEqual(
     [saved.isCorrect, saved.normalizedScore, saved.rawScore, saved.sourceType],
-    [null, null, null, "material"]
+    [null, null, null, "material"],
   );
-  assert.equal((await as(student).post("/api/kt/events", view({ eventType: "hint_used", materialId: undefined }))).status, 201);
+  assert.equal(
+    (
+      await as(student).post(
+        "/api/kt/events",
+        view({ eventType: "hint_used", materialId: undefined }),
+      )
+    ).status,
+    201,
+  );
 
   for (const eventType of ["question_attempt", "assignment_attempt", "constructor"]) {
-    const res = await as(student).post("/api/kt/events", view({
-      eventType, isCorrect: true, normalizedScore: 1, difficulty: "easy", timeSpentSec: 1, hintUsed: false,
-    }));
+    const res = await as(student).post(
+      "/api/kt/events",
+      view({
+        eventType,
+        isCorrect: true,
+        normalizedScore: 1,
+        difficulty: "easy",
+        timeSpentSec: 1,
+        hintUsed: false,
+      }),
+    );
     assert.equal(res.status, 400, eventType);
   }
 });
@@ -56,23 +98,40 @@ test("events need access to the course and its material", async () => {
   assert.equal((await as(null).post("/api/kt/events", view())).status, 401);
   assert.equal((await as(teacher).post("/api/kt/events", view())).status, 403);
   assert.equal((await as(outsider).post("/api/kt/events", view())).status, 403);
-  assert.equal((await as(student).post("/api/kt/events", view({ materialId: otherMaterial._id }))).status, 400);
+  assert.equal(
+    (await as(student).post("/api/kt/events", view({ materialId: otherMaterial._id }))).status,
+    400,
+  );
 
   const bulk = await as(student).post("/api/kt/events/bulk", {
-    events: [view(), view({ eventType: "question_attempt", isCorrect: true }), view({ courseId: otherCourse._id }), null],
+    events: [
+      view(),
+      view({ eventType: "question_attempt", isCorrect: true }),
+      view({ courseId: otherCourse._id }),
+      null,
+    ],
   });
   assert.equal(bulk.body.insertedCount, 1);
-  assert.deepEqual(bulk.body.rejected.map((r) => r.index), [1, 2, 3]);
-  const tooMany = await as(student).post("/api/kt/events/bulk", { events: Array(101).fill(view()) });
+  assert.deepEqual(
+    bulk.body.rejected.map((r) => r.index),
+    [1, 2, 3],
+  );
+  const tooMany = await as(student).post("/api/kt/events/bulk", {
+    events: Array(101).fill(view()),
+  });
   assert.equal(tooMany.status, 400);
 });
 
 test("per-course mastery pages need enrolment", async () => {
   const calls = [
-    ...["features", "mastery", "insights", "explainability", "weak-topics", "recommendations"]
-      .map((page) => [page, (u) => u.get(`/api/kt/${page}/${course._id}`)]),
+    ...["features", "mastery", "insights", "explainability", "weak-topics", "recommendations"].map(
+      (page) => [page, (u) => u.get(`/api/kt/${page}/${course._id}`)],
+    ),
     ["top3", (u) => u.get(`/api/kt/recommendations/${course._id}/top3`)],
-    ["predict", (u) => u.post("/api/kt/predict/topic", { courseId: course._id, topicId: "routing" })],
+    [
+      "predict",
+      (u) => u.post("/api/kt/predict/topic", { courseId: course._id, topicId: "routing" }),
+    ],
     ["backfill", (u) => u.post(`/api/kt/backfill/${course._id}`, {})],
   ];
   for (const [name, call] of calls) {
@@ -90,18 +149,30 @@ test("per-course mastery pages need enrolment", async () => {
   }
 });
 
-const createQuiz = (fields = {}) => Quiz.create({
-  course: course._id, createdBy: teacher._id, title: "Quiz", isPublished: true, totalQuestions: 2,
-  questions: [1, 2].map((n) => ({
-    questionText: `Question ${n}`, options: ["a", "b", "c", "d"], correctAnswer: n,
-    topicTags: [{ topicId: "routing", source: "manual", confidence: 1 }],
-  })),
-  ...fields,
-});
+const createQuiz = (fields = {}) =>
+  Quiz.create({
+    course: course._id,
+    createdBy: teacher._id,
+    title: "Quiz",
+    isPublished: true,
+    totalQuestions: 2,
+    questions: [1, 2].map((n) => ({
+      questionText: `Question ${n}`,
+      options: ["a", "b", "c", "d"],
+      correctAnswer: n,
+      topicTags: [{ topicId: "routing", source: "manual", confidence: 1 }],
+    })),
+    ...fields,
+  });
 
 test("a quiz attempt is scored and recorded by the server", async () => {
   const quiz = await createQuiz();
-  const body = { answers: [{ questionIndex: 0, selectedAnswer: 1 }, { questionIndex: 1, selectedAnswer: 0 }] };
+  const body = {
+    answers: [
+      { questionIndex: 0, selectedAnswer: 1 },
+      { questionIndex: 1, selectedAnswer: 0 },
+    ],
+  };
   assert.equal((await as(outsider).post(`/api/quizzes/${quiz._id}/attempt`, body)).status, 403);
 
   const res = await as(student).post(`/api/quizzes/${quiz._id}/attempt`, body);
@@ -116,20 +187,40 @@ test("a shuffled quiz is scored in its original order", async () => {
   const quiz = await createQuiz();
   const res = await as(student).post(`/api/quizzes/${quiz._id}/attempt`, {
     questionOrder: [1, 0],
-    optionOrders: [[3, 2, 1, 0], [0, 1, 2, 3]],
-    answers: [{ questionIndex: 0, selectedAnswer: 1 }, { questionIndex: 1, selectedAnswer: 1 }],
+    optionOrders: [
+      [3, 2, 1, 0],
+      [0, 1, 2, 3],
+    ],
+    answers: [
+      { questionIndex: 0, selectedAnswer: 1 },
+      { questionIndex: 1, selectedAnswer: 1 },
+    ],
   });
   assert.equal(res.body.attempt?.score, 2, JSON.stringify(res.body));
 });
 
 test("repeating a question can't raise a score", async () => {
   const quiz = await createQuiz();
-  const straight = [[0, 1, 2, 3], [0, 1, 2, 3]];
+  const straight = [
+    [0, 1, 2, 3],
+    [0, 1, 2, 3],
+  ];
   const right = { questionIndex: 0, selectedAnswer: 1 };
   for (const body of [
     { answers: [right, right] },
-    { answers: [right, { questionIndex: 1, selectedAnswer: 1 }], questionOrder: [0, 0], optionOrders: straight },
-    { answers: [right], questionOrder: [0, 1], optionOrders: [[1, 1, 1, 1], [0, 1, 2, 3]] },
+    {
+      answers: [right, { questionIndex: 1, selectedAnswer: 1 }],
+      questionOrder: [0, 0],
+      optionOrders: straight,
+    },
+    {
+      answers: [right],
+      questionOrder: [0, 1],
+      optionOrders: [
+        [1, 1, 1, 1],
+        [0, 1, 2, 3],
+      ],
+    },
     { answers: [{ questionIndex: 7, selectedAnswer: 1 }] },
   ]) {
     assert.equal((await as(student).post(`/api/quizzes/${quiz._id}/attempt`, body)).status, 400);
@@ -138,17 +229,27 @@ test("repeating a question can't raise a score", async () => {
 
 test("a grade affects mastery only while its result is published", async () => {
   const assignment = await Assignment.create({
-    course: course._id, createdBy: teacher._id, title: "Routing homework", description: "Routing",
-    dueDate: new Date(Date.now() + 86400000), totalMarks: 10, isPublished: true,
+    course: course._id,
+    createdBy: teacher._id,
+    title: "Routing homework",
+    description: "Routing",
+    dueDate: new Date(Date.now() + 86400000),
+    totalMarks: 10,
+    isPublished: true,
   });
   const submission = await Submission.create({
-    assignment: assignment._id, student: student._id, textContent: "routing answer",
+    assignment: assignment._id,
+    student: student._id,
+    textContent: "routing answer",
   });
   const grade = (user, value) =>
-    as(user).put(`/api/assignments/${assignment._id}/submissions/${submission._id}/grade`, { grade: value });
+    as(user).put(`/api/assignments/${assignment._id}/submissions/${submission._id}/grade`, {
+      grade: value,
+    });
   const publish = (value) =>
     as(teacher).put(`/api/assignments/${assignment._id}/publish-result`, { publish: value });
-  const attempts = () => LearningEvent.find({ student: student._id, eventType: "assignment_attempt" }).lean();
+  const attempts = () =>
+    LearningEvent.find({ student: student._id, eventType: "assignment_attempt" }).lean();
 
   assert.equal((await grade(otherTeacher, 2)).status, 403);
   assert.equal((await grade(teacher, "abc")).status, 400);
@@ -159,14 +260,23 @@ test("a grade affects mastery only while its result is published", async () => {
     const res = await as(student).get(`/api/kt/${page}/${course._id}`);
     assert.doesNotMatch(JSON.stringify(res.body), /"topicId":"routing"/, page);
   }
-  assert.equal((await as(student).get(`/api/assignments/${assignment._id}/my-submission`)).body.grade, null);
+  assert.equal(
+    (await as(student).get(`/api/assignments/${assignment._id}/my-submission`)).body.grade,
+    null,
+  );
 
   assert.equal((await publish(true)).status, 200);
   await waitUntil(async () => TopicMastery.exists({ student: student._id, topicId: "routing" }));
-  assert.deepEqual((await attempts()).map((e) => e.rawScore), [2]);
+  assert.deepEqual(
+    (await attempts()).map((e) => e.rawScore),
+    [2],
+  );
 
   await grade(teacher, 9);
-  assert.deepEqual((await attempts()).map((e) => e.rawScore), [9]);
+  assert.deepEqual(
+    (await attempts()).map((e) => e.rawScore),
+    [9],
+  );
 
   assert.equal((await publish(false)).status, 200);
   assert.deepEqual(await attempts(), []);

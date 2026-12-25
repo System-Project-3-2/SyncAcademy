@@ -29,8 +29,14 @@ test("missing required variables are named", () => {
 
 test("invalid values are named, and never printed", () => {
   const invalid = {
-    PORT: "abc", MONGO_URI: "secret-host", OLLAMA_BASE_URL: "localhost:11434", RAG_ENABLE_SELF_EVAL: "yes",
-    SEARCH_MIN_TOP_SCORE: "1.5", EMBEDDING_PROVIDER: "olama", STORAGE_PROVIDER: "s3", CORS_ORIGINS: "https://a.example,b",
+    PORT: "abc",
+    MONGO_URI: "secret-host",
+    OLLAMA_BASE_URL: "localhost:11434",
+    RAG_ENABLE_SELF_EVAL: "yes",
+    SEARCH_MIN_TOP_SCORE: "1.5",
+    EMBEDDING_PROVIDER: "olama",
+    STORAGE_PROVIDER: "s3",
+    CORS_ORIGINS: "https://a.example,b",
   };
   for (const [name, value] of Object.entries(invalid)) {
     const { errors } = check({ [name]: value });
@@ -61,23 +67,39 @@ const sourceFiles = (folder, extension) =>
   fs
     .readdirSync(path.join(ROOT, folder), { recursive: true })
     .map((file) => path.join(ROOT, folder, file))
-    .filter((file) => extension.test(file) && !/[\\/](node_modules|build|uploads|storage)[\\/]/.test(file));
+    .filter(
+      (file) =>
+        extension.test(file) &&
+        !/[\\/](node_modules|build|uploads|storage|coverage)[\\/]/.test(file),
+    );
 
 const listedIn = (example) =>
-  new Set(fs.readFileSync(path.join(ROOT, example), "utf8").match(/^(# )?[A-Z][A-Z0-9_]+(?==)/gm).map((s) => s.replace("# ", "")));
+  new Set(
+    fs
+      .readFileSync(path.join(ROOT, example), "utf8")
+      .match(/^(# )?[A-Z][A-Z0-9_]+(?==)/gm)
+      .map((s) => s.replace("# ", "")),
+  );
 
 test("every variable the code reads is listed in an .env.example", () => {
   const areas = [
     { folder: "backend", example: "backend/.env.example", provided: [] },
     // Set by the build tool itself
-    { folder: "frontend/src", example: "frontend/.env.example", provided: ["PUBLIC_URL", "NODE_ENV"] },
+    {
+      folder: "frontend/src",
+      example: "frontend/.env.example",
+      provided: ["PUBLIC_URL", "NODE_ENV"],
+    },
   ];
   for (const { folder, example, provided } of areas) {
     const listed = listedIn(example);
     for (const file of sourceFiles(folder, /\.js$/)) {
       const text = fs.readFileSync(file, "utf8");
       for (const [, name] of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)) {
-        assert.ok(listed.has(name) || provided.includes(name), `${name} (${path.relative(ROOT, file)}) is not in ${example}`);
+        assert.ok(
+          listed.has(name) || provided.includes(name),
+          `${name} (${path.relative(ROOT, file)}) is not in ${example}`,
+        );
       }
     }
   }
@@ -86,11 +108,20 @@ test("every variable the code reads is listed in an .env.example", () => {
 test("every variable that is checked is also listed", () => {
   const listed = listedIn("backend/.env.example");
   const source = fs.readFileSync(path.join(ROOT, "backend/config/env.js"), "utf8");
-  for (const [, name] of source.matchAll(/^ {2}([A-Z][A-Z0-9_]+):/gm)) assert.ok(listed.has(name), name);
+  for (const [, name] of source.matchAll(/^ {2}([A-Z][A-Z0-9_]+):/gm))
+    assert.ok(listed.has(name), name);
 });
 
 test("every source file names its licence", () => {
-  const files = [...sourceFiles("backend", /\.(js|py)$/), ...sourceFiles("frontend/src", /\.(js|css)$/)];
-  const missing = files.filter((file) => !fs.readFileSync(file, "utf8").slice(0, 300).includes("SPDX-License-Identifier: MIT"));
-  assert.deepEqual(missing.map((file) => path.relative(ROOT, file)), []);
+  const files = [
+    ...sourceFiles("backend", /\.(js|py)$/),
+    ...sourceFiles("frontend/src", /\.(js|css)$/),
+  ];
+  const missing = files.filter(
+    (file) => !fs.readFileSync(file, "utf8").slice(0, 300).includes("SPDX-License-Identifier: MIT"),
+  );
+  assert.deepEqual(
+    missing.map((file) => path.relative(ROOT, file)),
+    [],
+  );
 });

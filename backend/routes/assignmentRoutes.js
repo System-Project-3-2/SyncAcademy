@@ -6,16 +6,18 @@ import {
   getAssignment,
   updateAssignment,
   deleteAssignment,
+  publishResult,
+  generateResultSheet,
+} from "../controllers/assignmentController.js";
+import {
   submitAssignment,
   getMySubmission,
   getSubmissions,
   gradeSubmission,
   getMyGrades,
-  publishResult,
-  generateResultSheet,
   saveEvaluatedFile,
   toggleEvaluatedVisibility,
-} from "../controllers/assignmentController.js";
+} from "../controllers/submissionController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
 import attachmentUpload from "../middleware/attachmentUploadMiddleware.js";
@@ -33,7 +35,7 @@ router.post(
   "/",
   authorize("teacher", "admin"),
   attachmentUpload.array("attachments", 5),
-  createAssignment
+  createAssignment,
 );
 
 // Get assignments for a course
@@ -47,19 +49,14 @@ router.put(
   "/:id",
   authorize("teacher", "admin"),
   attachmentUpload.array("attachments", 5),
-  updateAssignment
+  updateAssignment,
 );
 
 // Delete assignment (cascade deletes submissions)
 router.delete("/:id", authorize("teacher", "admin"), deleteAssignment);
 
 // Student submits assignment (single file upload)
-router.post(
-  "/:id/submit",
-  authorize("student"),
-  attachmentUpload.single("file"),
-  submitAssignment
-);
+router.post("/:id/submit", authorize("student"), attachmentUpload.single("file"), submitAssignment);
 
 // Student gets own submission
 router.get("/:id/my-submission", authorize("student"), getMySubmission);
@@ -68,39 +65,27 @@ router.get("/:id/my-submission", authorize("student"), getMySubmission);
 router.get("/:id/submissions", authorize("teacher", "admin"), getSubmissions);
 
 // Teacher grades a submission
-router.put(
-  "/:id/submissions/:submissionId/grade",
-  authorize("teacher", "admin"),
-  gradeSubmission
-);
+router.put("/:id/submissions/:submissionId/grade", authorize("teacher", "admin"), gradeSubmission);
 
 // Publish / unpublish result
-router.put(
-  "/:id/publish-result",
-  authorize("teacher", "admin"),
-  publishResult
-);
+router.put("/:id/publish-result", authorize("teacher", "admin"), publishResult);
 
 // Generate result sheet PDF
-router.post(
-  "/:id/result-sheet",
-  authorize("teacher", "admin"),
-  generateResultSheet
-);
+router.post("/:id/result-sheet", authorize("teacher", "admin"), generateResultSheet);
 
 // Save evaluated (annotated) file for a submission
 router.put(
   "/:id/submissions/:submissionId/evaluate",
   authorize("teacher", "admin"),
   attachmentUpload.single("evaluatedFile"),
-  saveEvaluatedFile
+  saveEvaluatedFile,
 );
 
 // Toggle evaluated file visibility for student
 router.put(
   "/:id/submissions/:submissionId/toggle-evaluated",
   authorize("teacher", "admin"),
-  toggleEvaluatedVisibility
+  toggleEvaluatedVisibility,
 );
 
 export default router;

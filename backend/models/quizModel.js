@@ -18,7 +18,7 @@ const topicTagSchema = new mongoose.Schema(
     },
     taggedAt: { type: Date, default: Date.now },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const questionSchema = new mongoose.Schema(
@@ -59,7 +59,7 @@ const questionSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { _id: true }
+  { _id: true },
 );
 
 const quizSchema = new mongoose.Schema(
@@ -105,7 +105,7 @@ const quizSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 quizSchema.index({ course: 1, createdAt: -1 });

@@ -6,7 +6,7 @@ export const computeNullRates = (rows, fields) => {
   const rates = {};
   for (const field of fields) {
     const nullCount = rows.filter(
-      (row) => row[field] === null || row[field] === undefined || row[field] === ""
+      (row) => row[field] === null || row[field] === undefined || row[field] === "",
     ).length;
     rates[field] = {
       nullCount,
@@ -54,7 +54,9 @@ export const detectTimestampAnomalies = (events) => {
 
   for (const [key, group] of grouped.entries()) {
     const sorted = [...group].sort(
-      (a, b) => toDate(a.createdAt || a.eventTimestamp).getTime() - toDate(b.createdAt || b.eventTimestamp).getTime()
+      (a, b) =>
+        toDate(a.createdAt || a.eventTimestamp).getTime() -
+        toDate(b.createdAt || b.eventTimestamp).getTime(),
     );
     let prev = null;
     for (const e of sorted) {
@@ -74,7 +76,7 @@ const getWeekKey = (dateValue) => {
   const dayNum = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  const weekNo = Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
   return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
 };
 
@@ -108,7 +110,14 @@ export const computeWeeklyDistributionShift = (events) => {
   };
 };
 
-export const buildReadinessSummary = ({ events, featureRows, nullRates, duplicates, anomalies, distribution }) => ({
+export const buildReadinessSummary = ({
+  events,
+  featureRows,
+  nullRates,
+  duplicates,
+  anomalies,
+  distribution,
+}) => ({
   totals: {
     events: events.length,
     featureRows: featureRows.length,

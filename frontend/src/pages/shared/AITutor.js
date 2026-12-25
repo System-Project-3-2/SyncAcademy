@@ -85,6 +85,7 @@ const AITutor = () => {
   const activeRequestRef = useRef(0);
   const healthFailureCountRef = useRef(0);
   const processedPrefillPromptRef = useRef('');
+  const handleSendRef = useRef(null); // the latest handleSend, for the effect below
 
   // Auto-scroll to bottom
   const scrollToBottom = useCallback(() => {
@@ -104,7 +105,7 @@ const AITutor = () => {
     }
     processedPrefillPromptRef.current = prefillPrompt;
 
-    handleSend(prefillPrompt);
+    handleSendRef.current(prefillPrompt);
     navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, location.state?.prefillPrompt, isLoading, navigate]);
 
@@ -309,6 +310,8 @@ const AITutor = () => {
       if (isActive()) setIsLoading(false);
     }
   };
+
+  handleSendRef.current = handleSend;
 
   // Delete session
   const handleDeleteSession = async () => {
@@ -673,6 +676,7 @@ const AITutor = () => {
             <IconButton
               color="primary"
               onClick={() => handleSend()}
+              aria-label="Send message"
               disabled={!input.trim() || isLoading}
               sx={{
                 bgcolor: 'primary.main',

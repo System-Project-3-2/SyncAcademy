@@ -17,18 +17,15 @@ export const applyTemporalSmoothing = ({
   };
 };
 
-export const deriveWeaknessReasonCodes = ({
-  masteryScore,
-  confidence,
-  stats = {},
-}) => {
+export const deriveWeaknessReasonCodes = ({ masteryScore, confidence, stats = {} }) => {
   const reasons = [];
   const weakness = 1 - clamp01(masteryScore);
 
   if (weakness >= 0.55) reasons.push("LOW_MASTERY");
   if ((stats.attempts || 0) < 3) reasons.push("LOW_HISTORY");
   if ((stats.avgTimeSec || 0) >= 75) reasons.push("SLOW_RESPONSE_TIME");
-  if ((stats.correctAttempts || 0) === 0 && (stats.attempts || 0) > 0) reasons.push("NO_CORRECT_ATTEMPT");
+  if ((stats.correctAttempts || 0) === 0 && (stats.attempts || 0) > 0)
+    reasons.push("NO_CORRECT_ATTEMPT");
   if (confidence < 0.5) reasons.push("LOW_CONFIDENCE");
 
   return reasons;
@@ -36,11 +33,16 @@ export const deriveWeaknessReasonCodes = ({
 
 const topicTagMatchScore = (material, topicId) => {
   const tags = Array.isArray(material.topicTags) ? material.topicTags : [];
-  const normalizedTopic = String(topicId || "").trim().toLowerCase();
+  const normalizedTopic = String(topicId || "")
+    .trim()
+    .toLowerCase();
   let best = 0;
 
   for (const tag of tags) {
-    const matches = String(tag.topicId || "").trim().toLowerCase() === normalizedTopic;
+    const matches =
+      String(tag.topicId || "")
+        .trim()
+        .toLowerCase() === normalizedTopic;
     if (matches) {
       best = Math.max(best, Number(tag.confidence || 0.7));
     }
@@ -59,16 +61,13 @@ const textMatchScore = (material, topicId) => {
   return 0.2;
 };
 
-export const buildMaterialRecommendation = ({
-  material,
-  topic,
-  seenMaterialIds,
-}) => {
+export const buildMaterialRecommendation = ({ material, topic, seenMaterialIds }) => {
   const weaknessScore = clamp01(topic.weaknessScore);
   const confidence = clamp01(topic.confidence);
 
   const explicitTopicMatch = topicTagMatchScore(material, topic.topicId);
-  const fallbackTextMatch = explicitTopicMatch > 0 ? explicitTopicMatch : textMatchScore(material, topic.topicId);
+  const fallbackTextMatch =
+    explicitTopicMatch > 0 ? explicitTopicMatch : textMatchScore(material, topic.topicId);
 
   const attempts = Math.max(0, Number(topic.stats?.attempts || 0));
   const correctAttempts = Math.max(0, Number(topic.stats?.correctAttempts || 0));
@@ -77,10 +76,7 @@ export const buildMaterialRecommendation = ({
   const noveltyPenalty = seenMaterialIds.has(String(material._id)) ? 0.18 : 0;
 
   const finalScore = clamp01(
-    0.5 * weaknessScore +
-      0.3 * fallbackTextMatch +
-      0.2 * successPrior -
-      noveltyPenalty
+    0.5 * weaknessScore + 0.3 * fallbackTextMatch + 0.2 * successPrior - noveltyPenalty,
   );
 
   const reasonCodes = [];
@@ -95,7 +91,8 @@ export const buildMaterialRecommendation = ({
       if (code === "TARGETS_WEAK_TOPIC") return "targets weak topic";
       if (code === "EXPLICIT_TOPIC_TAG_MATCH") return "material has explicit matching topic tag";
       if (code === "TEXT_TOPIC_MATCH") return "material content matches topic text";
-      if (code === "LIKELY_HELPFUL_BASED_ON_PROFILE") return "likely helpful from recent performance profile";
+      if (code === "LIKELY_HELPFUL_BASED_ON_PROFILE")
+        return "likely helpful from recent performance profile";
       return "recommended for reinforcement";
     })
     .join(", ");
@@ -115,8 +112,6 @@ export const buildMaterialRecommendation = ({
 };
 
 export const rankTopRecommendations = ({ candidates, topN = 3 }) =>
-  [...candidates]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, Math.max(1, topN));
+  [...candidates].sort((a, b) => b.score - a.score).slice(0, Math.max(1, topN));
 
 export { clamp01 };

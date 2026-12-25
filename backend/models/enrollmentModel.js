@@ -27,7 +27,7 @@ const enrollmentSchema = new mongoose.Schema(
       default: "active",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // A student can only enroll in a course once

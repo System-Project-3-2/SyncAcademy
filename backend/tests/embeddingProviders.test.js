@@ -5,8 +5,12 @@ import { embedText } from "../services/embeddingServices.js";
 import { generateChatJSON, generateResponse } from "../services/ollamaService.js";
 
 const VARIABLES = [
-  "EMBEDDING_PROVIDER", "OLLAMA_BASE_URL", "OLLAMA_EMBEDDING_MODEL",
-  "HUGGINGFACE_API_KEY", "HUGGINGFACE_EMBEDDING_MODEL", "OPENAI_API_KEY",
+  "EMBEDDING_PROVIDER",
+  "OLLAMA_BASE_URL",
+  "OLLAMA_EMBEDDING_MODEL",
+  "HUGGINGFACE_API_KEY",
+  "HUGGINGFACE_EMBEDDING_MODEL",
+  "OPENAI_API_KEY",
 ];
 const realFetch = globalThis.fetch;
 const reset = () => {
@@ -29,17 +33,23 @@ const isUnavailable = (pattern) => (error) => error.status === 503 && pattern.te
 
 test("ollama uses the configured address and model", async () => {
   Object.assign(process.env, {
-    EMBEDDING_PROVIDER: "ollama", OLLAMA_BASE_URL: "http://ollama.test", OLLAMA_EMBEDDING_MODEL: "my-model",
+    EMBEDDING_PROVIDER: "ollama",
+    OLLAMA_BASE_URL: "http://ollama.test",
+    OLLAMA_EMBEDDING_MODEL: "my-model",
   });
   const requests = fakeFetch(() => Response.json({ embeddings: [[1, 2, 3]] }));
   assert.deepEqual(await embedText("hello"), [1, 2, 3]);
-  assert.deepEqual(requests, [{ url: "http://ollama.test/api/embed", body: { model: "my-model", input: "hello" } }]);
+  assert.deepEqual(requests, [
+    { url: "http://ollama.test/api/embed", body: { model: "my-model", input: "hello" } },
+  ]);
 });
 
 test("ollama says when it is not running, or the model is missing", async (t) => {
   t.mock.method(console, "error", () => {});
   process.env.EMBEDDING_PROVIDER = "ollama";
-  fakeFetch(() => { throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } }); });
+  fakeFetch(() => {
+    throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
+  });
   await assert.rejects(embedText("hello"), isUnavailable(/ollama serve/));
   fakeFetch(() => Response.json({ error: "model not found" }, { status: 404 }));
   await assert.rejects(embedText("hello"), isUnavailable(/ollama pull/));
@@ -69,7 +79,9 @@ test("the tutor's model errors give advice, and the embedding model never answer
   let failure = { status: 404, error: "model not found" };
   globalThis.fetch = async (url, options) => {
     if (url.endsWith("/api/tags")) {
-      return Response.json({ models: [{ name: "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16" }] });
+      return Response.json({
+        models: [{ name: "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16" }],
+      });
     }
     generated.push(JSON.parse(options.body).model);
     return Response.json({ error: failure.error }, { status: failure.status });

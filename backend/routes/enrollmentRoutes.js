@@ -28,21 +28,13 @@ router.post("/unenroll/:courseId", authorize("student"), unenrollFromCourse);
 router.get("/my-courses", authorize("student"), getMyEnrolledCourses);
 
 // Teacher/Admin routes
-router.get(
-  "/course/:courseId/students",
-  authorize("teacher", "admin"),
-  getCourseStudents
-);
+router.get("/course/:courseId/students", authorize("teacher", "admin"), getCourseStudents);
 router.get(
   "/course/:courseId/count",
   authorize("teacher", "admin"),
   requireCourseManager,
-  getCourseEnrollmentCount
+  getCourseEnrollmentCount,
 );
-router.delete(
-  "/course/:courseId/student/:studentId",
-  authorize("teacher", "admin"),
-  removeStudent
-);
+router.delete("/course/:courseId/student/:studentId", authorize("teacher", "admin"), removeStudent);
 
 export default router;

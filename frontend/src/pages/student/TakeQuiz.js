@@ -90,21 +90,15 @@ const TakeQuiz = () => {
     fetchQuiz();
   }, [fetchQuiz]);
 
-  // Timer countdown
+  // Timer countdown, which submits the latest answers when time runs out
   useEffect(() => {
-    if (timeLeft === null || timeLeft <= 0 || result) return;
+    if (timeLeft === null || result) return;
+    if (timeLeft <= 0) {
+      doSubmit();
+      return;
+    }
 
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          // Auto-submit when time runs out
-          handleSubmit(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    timerRef.current = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
 
     return () => clearInterval(timerRef.current);
   }, [timeLeft, result]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,20 +113,16 @@ const TakeQuiz = () => {
     setAnswers((prev) => ({ ...prev, [questionIndex]: Number(value) }));
   };
 
-  const handleSubmit = async (autoSubmit = false) => {
-    if (!autoSubmit) {
-      const answeredCount = Object.keys(answers).length;
-      const totalCount = quiz.questions?.length || 0;
-      if (answeredCount < totalCount) {
-        setConfirmOpen(true);
-        return;
-      }
+  const handleSubmit = () => {
+    if (Object.keys(answers).length < (quiz.questions?.length || 0)) {
+      setConfirmOpen(true);
+    } else {
+      doSubmit();
     }
-    setConfirmOpen(false);
-    doSubmit();
   };
 
   const doSubmit = async () => {
+    setConfirmOpen(false);
     try {
       setSubmitting(true);
       if (timerRef.current) clearInterval(timerRef.current);
@@ -395,7 +385,7 @@ const TakeQuiz = () => {
           variant="contained"
           size="large"
           startIcon={submitting ? <CircularProgress size={20} color="inherit" /> : <SubmitIcon />}
-          onClick={() => handleSubmit(false)}
+          onClick={handleSubmit}
           disabled={submitting || answeredCount === 0}
           sx={{ px: 6, py: 1.5 }}
         >

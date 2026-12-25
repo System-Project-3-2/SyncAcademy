@@ -57,13 +57,17 @@ export const createEvent = async (req, res) => {
     const { title, type, courses, eventDate, venue, description } = req.body;
 
     if (!title || !type || !eventDate || !Array.isArray(courses) || courses.length === 0) {
-      return res.status(400).json({ message: "title, type, eventDate, and at least one course are required" });
+      return res
+        .status(400)
+        .json({ message: "title, type, eventDate, and at least one course are required" });
     }
 
     // Validate each course entry has course + teacher
     for (const entry of courses) {
       if (!entry.course || !entry.teacher) {
-        return res.status(400).json({ message: "Each course entry must include a course id and a teacher id" });
+        return res
+          .status(400)
+          .json({ message: "Each course entry must include a course id and a teacher id" });
       }
     }
 
@@ -86,9 +90,7 @@ export const createEvent = async (req, res) => {
     // Notify all assigned teachers (excluding the creator)
     const uniqueTeacherIds = [
       ...new Set(
-        courses
-          .map((c) => c.teacher.toString())
-          .filter((id) => id !== req.user._id.toString())
+        courses.map((c) => c.teacher.toString()).filter((id) => id !== req.user._id.toString()),
       ),
     ];
 
@@ -111,7 +113,7 @@ export const createEvent = async (req, res) => {
           teacher.email,
           `Event Assignment: ${title}`,
           `${req.user.name} has assigned you as an examiner for "${title}" (${typeLabel}) on ${eventDate_}. Please present at venue ${venue || "TBA"} on time. Log in to view details and mark students.`,
-          { name: teacher.name, link: `/teacher/events/${event._id}` }
+          { name: teacher.name, link: `/teacher/events/${event._id}` },
         ).catch(() => {});
       }
     }
@@ -165,7 +167,9 @@ export const getEventById = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     const isCreator = event.createdBy._id.toString() === req.user._id.toString();
-    const isAssigned = event.courses.some((c) => c.teacher._id.toString() === req.user._id.toString());
+    const isAssigned = event.courses.some(
+      (c) => c.teacher._id.toString() === req.user._id.toString(),
+    );
 
     if (!isCreator && !isAssigned) {
       return res.status(403).json({ message: "Access denied" });
@@ -268,12 +272,15 @@ export const registerForEvent = async (req, res) => {
 
     const computedStatus = getComputedEventStatus(event.eventDate, event.status);
     if (computedStatus === "completed") {
-      return res.status(400).json({ message: "This event is already completed. Registration is closed." });
+      return res
+        .status(400)
+        .json({ message: "This event is already completed. Registration is closed." });
     }
 
     // Check if already registered
     const existing = await EventRegistration.findOne({ event: event._id, student: req.user._id });
-    if (existing) return res.status(400).json({ message: "You are already registered for this event" });
+    if (existing)
+      return res.status(400).json({ message: "You are already registered for this event" });
 
     await EventRegistration.create({ event: event._id, student: req.user._id });
 
@@ -352,14 +359,22 @@ export const saveMarks = async (req, res) => {
     // Validate each mark entry
     for (const m of marks) {
       if (!m.studentId || !m.courseId || m.mark === undefined) {
-        return res.status(400).json({ message: "Each mark must have studentId, courseId, and mark" });
+        return res
+          .status(400)
+          .json({ message: "Each mark must have studentId, courseId, and mark" });
       }
       if (!assignedCourseIds.includes(m.courseId.toString())) {
         return res.status(403).json({ message: `You are not assigned to course ${m.courseId}` });
       }
-      if (m.mark < 0 || m.mark > 100) {
+      if (typeof m.mark !== "number" || m.mark < 0 || m.mark > 100) {
         return res.status(400).json({ message: "Mark must be between 0 and 100" });
       }
+    }
+
+    const registered = await EventRegistration.distinct("student", { event: event._id });
+    const registeredIds = new Set(registered.map(String));
+    if (!marks.every((m) => registeredIds.has(String(m.studentId)))) {
+      return res.status(400).json({ message: "Marks can only be saved for registered students" });
     }
 
     // Upsert marks
@@ -426,13 +441,17 @@ export const getMarks = async (req, res) => {
  */
 export const downloadDetailedResult = async (req, res) => {
   try {
-    const event = await Event.findById(req.params.id)
-      .populate("courses.course", "courseNo courseTitle");
+    const event = await Event.findById(req.params.id).populate(
+      "courses.course",
+      "courseNo courseTitle",
+    );
 
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     if (event.createdBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: "Only the event creator can download the result sheet" });
+      return res
+        .status(403)
+        .json({ message: "Only the event creator can download the result sheet" });
     }
 
     // Get all registered students
@@ -444,10 +463,10 @@ export const downloadDetailedResult = async (req, res) => {
       return res.status(400).json({ message: "No registered students found" });
     }
 
-    const studentIds = registrations.map((r) => r.student._id.toString());
-
     // Get all marks for this event
-    const allMarks = await EventMark.find({ event: event._id }).populate("course", "courseNo").lean();
+    const allMarks = await EventMark.find({ event: event._id })
+      .populate("course", "courseNo")
+      .lean();
 
     // Build per-student mark map: { studentId: { courseId: mark } }
     const markMap = {};
@@ -459,7 +478,6 @@ export const downloadDetailedResult = async (req, res) => {
     }
 
     const courseEntries = event.courses;
-    const numCourses = courseEntries.length;
 
     // Build CSV
     const courseHeaders = courseEntries.map((c) => `"${c.course.courseNo}"`).join(",");
@@ -473,7 +491,8 @@ export const downloadDetailedResult = async (req, res) => {
         return m !== undefined ? m : "";
       });
       const defined = markValues.filter((m) => m !== "");
-      const avg = defined.length > 0 ? (defined.reduce((a, b) => a + b, 0) / defined.length).toFixed(2) : "";
+      const avg =
+        defined.length > 0 ? (defined.reduce((a, b) => a + b, 0) / defined.length).toFixed(2) : "";
       const markCols = markValues.map((m) => (m === "" ? `""` : `"${m}"`)).join(",");
       return `"${reg.student.name}","${reg.student.email}",${markCols},"${avg}"`;
     });
@@ -508,7 +527,9 @@ export const downloadResultSheetPdf = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
 
     if (event.createdBy._id.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: "Only the event creator can download the result sheet" });
+      return res
+        .status(403)
+        .json({ message: "Only the event creator can download the result sheet" });
     }
 
     const registrations = await EventRegistration.find({ event: event._id })
@@ -519,7 +540,9 @@ export const downloadResultSheetPdf = async (req, res) => {
       return res.status(400).json({ message: "No registered students found" });
     }
 
-    const allMarks = await EventMark.find({ event: event._id }).populate("course", "courseNo").lean();
+    const allMarks = await EventMark.find({ event: event._id })
+      .populate("course", "courseNo")
+      .lean();
 
     const markMap = {};
     for (const m of allMarks) {
@@ -550,9 +573,14 @@ export const downloadResultSheetPdf = async (req, res) => {
 
     // ── Title Block ──
     doc.rect(50, 50, pageWidth, 60).fill(PRIMARY);
-    doc.fillColor(HEADER_TEXT).fontSize(20).font("Helvetica-Bold")
+    doc
+      .fillColor(HEADER_TEXT)
+      .fontSize(20)
+      .font("Helvetica-Bold")
       .text("RESULT SHEET", 50, 65, { width: pageWidth, align: "center" });
-    doc.fontSize(10).font("Helvetica")
+    doc
+      .fontSize(10)
+      .font("Helvetica")
       .text(event.title, 50, 90, { width: pageWidth, align: "center" });
 
     // ── Event Info ──
@@ -577,7 +605,12 @@ export const downloadResultSheetPdf = async (req, res) => {
     y += 15;
 
     // ── Divider ──
-    doc.moveTo(50, y).lineTo(50 + pageWidth, y).strokeColor(PRIMARY).lineWidth(2).stroke();
+    doc
+      .moveTo(50, y)
+      .lineTo(50 + pageWidth, y)
+      .strokeColor(PRIMARY)
+      .lineWidth(2)
+      .stroke();
     y += 15;
 
     // ── Table ──
@@ -591,7 +624,10 @@ export const downloadResultSheetPdf = async (req, res) => {
     doc.fillColor(HEADER_TEXT).fontSize(9).font("Helvetica-Bold");
     doc.text("Student ID", tableX + 5, y + 6, { width: colStudentId, align: "left" });
     doc.text("Student Name", tableX + colStudentId + 5, y + 6, { width: colName, align: "left" });
-    doc.text("Average Mark", tableX + pageWidth - colAvg - 5, y + 6, { width: colAvg, align: "center" });
+    doc.text("Average Mark", tableX + pageWidth - colAvg - 5, y + 6, {
+      width: colAvg,
+      align: "center",
+    });
     y += 22;
 
     // Data rows
@@ -605,8 +641,14 @@ export const downloadResultSheetPdf = async (req, res) => {
         doc.rect(tableX, y, pageWidth, 22).fill(HEADER_BG);
         doc.fillColor(HEADER_TEXT).fontSize(9).font("Helvetica-Bold");
         doc.text("Student ID", tableX + 5, y + 6, { width: colStudentId, align: "left" });
-        doc.text("Student Name", tableX + colStudentId + 5, y + 6, { width: colName, align: "left" });
-        doc.text("Average Mark", tableX + pageWidth - colAvg - 5, y + 6, { width: colAvg, align: "center" });
+        doc.text("Student Name", tableX + colStudentId + 5, y + 6, {
+          width: colName,
+          align: "left",
+        });
+        doc.text("Average Mark", tableX + pageWidth - colAvg - 5, y + 6, {
+          width: colAvg,
+          align: "center",
+        });
         y += 22;
         doc.fontSize(9).font("Helvetica");
       }
@@ -618,21 +660,41 @@ export const downloadResultSheetPdf = async (req, res) => {
       const studentMarks = markMap[sid] || {};
       const markValues = courseEntries.map((c) => studentMarks[c.course._id.toString()]);
       const defined = markValues.filter((m) => m !== undefined);
-      const avg = defined.length > 0 ? (defined.reduce((a, b) => a + b, 0) / defined.length).toFixed(2) : "N/A";
+      const avg =
+        defined.length > 0
+          ? (defined.reduce((a, b) => a + b, 0) / defined.length).toFixed(2)
+          : "N/A";
 
       doc.fillColor("#333333");
-      doc.text(reg.student.idNumber || "—", tableX + 5, y + 5, { width: colStudentId, align: "left" });
-      doc.text(reg.student.name || "—", tableX + colStudentId + 5, y + 5, { width: colName, align: "left" });
-      doc.text(String(avg), tableX + pageWidth - colAvg - 5, y + 5, { width: colAvg, align: "center" });
+      doc.text(reg.student.idNumber || "—", tableX + 5, y + 5, {
+        width: colStudentId,
+        align: "left",
+      });
+      doc.text(reg.student.name || "—", tableX + colStudentId + 5, y + 5, {
+        width: colName,
+        align: "left",
+      });
+      doc.text(String(avg), tableX + pageWidth - colAvg - 5, y + 5, {
+        width: colAvg,
+        align: "center",
+      });
       y += 20;
     });
 
     // Bottom border
-    doc.moveTo(tableX, y).lineTo(tableX + pageWidth, y).strokeColor(BORDER).lineWidth(0.5).stroke();
+    doc
+      .moveTo(tableX, y)
+      .lineTo(tableX + pageWidth, y)
+      .strokeColor(BORDER)
+      .lineWidth(0.5)
+      .stroke();
 
     // ── Footer ──
     y += 25;
-    doc.fillColor("#888888").fontSize(8).font("Helvetica")
+    doc
+      .fillColor("#888888")
+      .fontSize(8)
+      .font("Helvetica")
       .text(`Generated on ${new Date().toLocaleDateString("en-GB")} • Student Aid`, 50, y, {
         width: pageWidth,
         align: "center",

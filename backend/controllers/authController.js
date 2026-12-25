@@ -21,7 +21,7 @@ const sendVerificationCode = async (user) => {
   await sendEmail(
     user.email,
     "Verify your email",
-    `Your OTP for email verification is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes from now.`
+    `Your OTP for email verification is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes from now.`,
   );
 };
 
@@ -142,7 +142,7 @@ export const resendOtp = async (req, res) => {
     // Same answer either way, so this can't be used to look up accounts
     res.json({
       message: codeSentMessage(
-        "If this account needs verification, a code has been sent. Wait a minute before asking again."
+        "If this account needs verification, a code has been sent. Wait a minute before asking again.",
       ),
     });
   } catch (error) {
@@ -167,7 +167,7 @@ export const forgotPassword = async (req, res) => {
       await sendEmail(
         user.email,
         "Password Reset OTP",
-        `Your OTP for password reset is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`
+        `Your OTP for password reset is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`,
       );
     }
 

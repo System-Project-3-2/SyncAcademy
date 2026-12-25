@@ -94,7 +94,7 @@ test("summarizeRecommendationDrivers and buildTopActionSummary produce stable ou
         weaknessScore: 0.74,
         confidence: 0.55,
       },
-    ]
+    ],
   );
 
   assert.equal(recommendationSummary.local.length, 1);

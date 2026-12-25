@@ -15,7 +15,8 @@ try {
 
   console.log(`\nThe demo course is ready: ${materials} materials, ${chunks} searchable chunks.`);
   console.log(`\nSign in with password ${DEMO_PASSWORD}:`);
-  for (const [role, { email }] of Object.entries(DEMO_USERS)) console.log(`  ${role.padEnd(8)} ${email}`);
+  for (const [role, { email }] of Object.entries(DEMO_USERS))
+    console.log(`  ${role.padEnd(8)} ${email}`);
   if (searchProblem) {
     console.warn(`\nSearch and the tutor won't find the demo materials yet.\n${searchProblem}`);
     console.warn("Fix this and run 'npm run seed:demo' again. Everything else works.");

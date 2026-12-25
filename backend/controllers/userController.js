@@ -70,14 +70,16 @@ export const updateProfile = async (req, res) => {
       // Issue first: within the waiting time an earlier code stays tied to its own address
       const code = await issueOtp(user._id, OTP_PURPOSE.CHANGE_EMAIL);
       if (!code) {
-        return res.status(429).json({ message: "Please wait a minute before asking for another code" });
+        return res
+          .status(429)
+          .json({ message: "Please wait a minute before asking for another code" });
       }
       user.pendingEmail = newEmail;
       await user.save();
       await sendEmail(
         newEmail,
         "Confirm your new email",
-        `Your OTP to confirm this email address is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`
+        `Your OTP to confirm this email address is: ${code}. It is valid for ${OTP_TTL_MINUTES} minutes. If you didn't request this, please ignore this email.`,
       );
     }
 
@@ -105,7 +107,9 @@ export const verifyEmailChange = async (req, res) => {
       !user?.pendingEmail ||
       !(await consumeOtp(user._id, OTP_PURPOSE.CHANGE_EMAIL, req.body.otp))
     ) {
-      return res.status(400).json({ message: "Invalid or expired code. Please request a new one." });
+      return res
+        .status(400)
+        .json({ message: "Invalid or expired code. Please request a new one." });
     }
 
     // Someone else may have registered it in the meantime

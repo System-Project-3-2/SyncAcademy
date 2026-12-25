@@ -96,7 +96,7 @@ export const getAllCourses = async (req, res) => {
           delete courseObj.courseCode;
         }
         return courseObj;
-      })
+      }),
     );
 
     res.status(200).json({
@@ -154,7 +154,9 @@ export const updateCourse = async (req, res) => {
       course.createdBy.toString() !== req.user._id.toString() &&
       !course.coTeachers.some((id) => id.toString() === req.user._id.toString())
     ) {
-      return res.status(403).json({ message: "Access denied. You can only update your own courses." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You can only update your own courses." });
     }
 
     const { courseTitle, description, department, semester } = req.body;
@@ -192,7 +194,9 @@ export const deleteCourse = async (req, res) => {
       course.createdBy.toString() !== req.user._id.toString() &&
       !course.coTeachers.some((id) => id.toString() === req.user._id.toString())
     ) {
-      return res.status(403).json({ message: "Access denied. You can only delete your own courses." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You can only delete your own courses." });
     }
 
     // Check if there are materials linked to this course
@@ -243,13 +247,17 @@ export const regenerateCourseCode = async (req, res) => {
       course.createdBy.toString() !== req.user._id.toString() &&
       !course.coTeachers.some((id) => id.toString() === req.user._id.toString())
     ) {
-      return res.status(403).json({ message: "Access denied. You can only manage your own courses." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You can only manage your own courses." });
     }
 
     course.courseCode = generateCourseCode();
     await course.save();
 
-    res.status(200).json({ courseCode: course.courseCode, message: "Course code regenerated successfully" });
+    res
+      .status(200)
+      .json({ courseCode: course.courseCode, message: "Course code regenerated successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

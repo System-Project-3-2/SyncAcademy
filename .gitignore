@@ -20,3 +20,5 @@ backend/ml/reports/*
 .tmp
 .pip-cache
 __pycache__
+
+coverage/

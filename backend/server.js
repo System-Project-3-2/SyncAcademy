@@ -19,7 +19,9 @@ const backfillCourseCodes = async () => {
         course.courseCode = generateCourseCode();
         await course.save();
       }
-      console.log(`[Migration] Generated courseCode for ${coursesWithoutCode.length} existing course(s)`);
+      console.log(
+        `[Migration] Generated courseCode for ${coursesWithoutCode.length} existing course(s)`,
+      );
     }
   } catch (err) {
     console.warn("[Migration] courseCode backfill skipped:", err.message);

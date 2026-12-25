@@ -30,7 +30,12 @@ import { chunkText } from "../utils/chunkText.js";
 import { deleteFile, saveFile } from "../utils/fileStorage.js";
 import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
 import {
-  COMPLETED_QUIZ, DEMO_COURSE, DEMO_PASSWORD, DEMO_TOPICS, DEMO_USERS, OPEN_QUIZ,
+  COMPLETED_QUIZ,
+  DEMO_COURSE,
+  DEMO_PASSWORD,
+  DEMO_TOPICS,
+  DEMO_USERS,
+  OPEN_QUIZ,
 } from "./demoCourse.js";
 
 const MARKER = "demoseed";
@@ -40,7 +45,9 @@ const daysFromNow = (days) => new Date(Date.now() + days * DAY);
 
 /** The same name always gives the same ID, so links to the demo survive a reset. */
 const demoId = (name) =>
-  new mongoose.Types.ObjectId(crypto.createHash("sha256").update(`demo:${name}`).digest("hex").slice(0, 24));
+  new mongoose.Types.ObjectId(
+    crypto.createHash("sha256").update(`demo:${name}`).digest("hex").slice(0, 24),
+  );
 
 const dataCollections = async (db) =>
   (await db.listCollections({}, { nameOnly: true }).toArray())
@@ -50,7 +57,9 @@ const dataCollections = async (db) =>
 /** Throw unless the database is empty, or holds nothing but an earlier demo. */
 const requireSafeDatabase = async (db) => {
   if (process.env.NODE_ENV === "production") {
-    throw new Error("The demo accounts have a public password, so they can't be added when NODE_ENV=production.");
+    throw new Error(
+      "The demo accounts have a public password, so they can't be added when NODE_ENV=production.",
+    );
   }
 
   const isDemo = await db.collection(MARKER).findOne({});
@@ -58,12 +67,16 @@ const requireSafeDatabase = async (db) => {
     const emails = Object.values(DEMO_USERS).map((user) => user.email);
     const others = await User.countDocuments({ email: { $nin: emails } });
     if (!others) return;
-    throw new Error(`This demo database now has ${others} other account(s). Nothing was changed. Use an empty database.`);
+    throw new Error(
+      `This demo database now has ${others} other account(s). Nothing was changed. Use an empty database.`,
+    );
   }
 
   for (const name of await dataCollections(db)) {
     if (await db.collection(name).findOne({})) {
-      throw new Error(`The database "${db.databaseName}" already holds data (in "${name}"). Nothing was changed. Use an empty database.`);
+      throw new Error(
+        `The database "${db.databaseName}" already holds data (in "${name}"). Nothing was changed. Use an empty database.`,
+      );
     }
   }
 };
@@ -77,7 +90,9 @@ const clearDemo = async (db) => {
 };
 
 const readNotes = (file) => {
-  const text = fs.readFileSync(new URL(`./corpus/${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const text = fs
+    .readFileSync(new URL(`./corpus/${file}`, import.meta.url), "utf8")
+    .replace(/\r\n/g, "\n");
   const [heading, ...body] = text.split("\n");
   return { title: heading.replace(/^#\s*/, "").trim(), text: body.join("\n").trim() };
 };
@@ -161,7 +176,7 @@ const recordAttempt = async (quiz, chosen, studentId) => {
       eventTimestamp: completedAt,
       // Marked, so demo activity is never mistaken for research data
       metadata: { demo: true, quizId: quiz._id, attemptId: attempt._id, questionIndex: i },
-    }))
+    })),
   );
   await refreshTopicMasteryForTopics({
     studentId,
@@ -188,10 +203,18 @@ export const seedDemo = async () => {
 
   const [student, teacher] = await User.create(
     Object.entries(DEMO_USERS).map(([role, user]) => ({
-      _id: demoId(role), ...user, role, password, isVerified: true,
-    }))
+      _id: demoId(role),
+      ...user,
+      role,
+      password,
+      isVerified: true,
+    })),
   );
-  const course = await Course.create({ _id: demoId("course"), ...DEMO_COURSE, createdBy: teacher._id });
+  const course = await Course.create({
+    _id: demoId("course"),
+    ...DEMO_COURSE,
+    createdBy: teacher._id,
+  });
   await Enrollment.create({ student: student._id, course: course._id });
 
   await TopicTaxonomy.create(
@@ -202,7 +225,7 @@ export const seedDemo = async () => {
       topicId,
       topicName,
       slug: topicId,
-    }))
+    })),
   );
 
   for (const note of notes) {
@@ -220,7 +243,7 @@ export const seedDemo = async () => {
     });
   }
   await MaterialChunk.insertMany(
-    chunks.map(({ topicId, ...chunk }) => ({ materialId: demoId(topicId), ...chunk }))
+    chunks.map(({ topicId, ...chunk }) => ({ materialId: demoId(topicId), ...chunk })),
   );
 
   const completedQuiz = buildQuiz(COMPLETED_QUIZ, course._id, teacher._id);

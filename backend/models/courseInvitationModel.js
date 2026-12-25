@@ -31,7 +31,7 @@ const courseInvitationSchema = new mongoose.Schema(
       default: "pending",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Prevent duplicate pending invitations for the same teacher + course

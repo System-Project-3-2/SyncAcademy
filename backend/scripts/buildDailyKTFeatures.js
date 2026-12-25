@@ -58,12 +58,16 @@ const run = async () => {
 
   await fs.writeFile(
     jsonPath,
-    JSON.stringify({
-      pipelineDate: stamp,
-      summary,
-      rows: dayRows,
-    }, null, 2),
-    "utf8"
+    JSON.stringify(
+      {
+        pipelineDate: stamp,
+        summary,
+        rows: dayRows,
+      },
+      null,
+      2,
+    ),
+    "utf8",
   );
 
   const headers = dayRows.length ? Object.keys(dayRows[0]) : [];

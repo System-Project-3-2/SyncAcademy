@@ -16,7 +16,9 @@ const INLINE = new Set([".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp"]);
 router.get("/:expiresAt/:signature/:name", (req, res) => {
   const { name, expiresAt } = req.params;
   if (!isValidFileLink(req.params)) {
-    return res.status(403).json({ message: "This file link is invalid or has expired. Reload the page to get a new one." });
+    return res.status(403).json({
+      message: "This file link is invalid or has expired. Reload the page to get a new one.",
+    });
   }
 
   // The website runs on another origin, and shows files in images and frames

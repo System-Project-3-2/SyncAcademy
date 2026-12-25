@@ -17,13 +17,17 @@ const EVENT_TYPE = "assignment_attempt";
 
 const recordGrade = async (assignment, submission) => {
   const { tags, candidates } = await inferTopicTagsFromText({
-    text: [assignment.title, assignment.description, submission.textContent].filter(Boolean).join("\n"),
+    text: [assignment.title, assignment.description, submission.textContent]
+      .filter(Boolean)
+      .join("\n"),
     courseId: assignment.course,
     taggedBy: submission.gradedBy,
   });
   if (!tags.length) return;
 
-  const normalizedScore = clamp01(submission.grade / Math.max(1, Number(assignment.totalMarks || 100)));
+  const normalizedScore = clamp01(
+    submission.grade / Math.max(1, Number(assignment.totalMarks || 100)),
+  );
 
   await LearningEvent.bulkWrite(
     tags.map((tag) => {
@@ -68,7 +72,7 @@ const recordGrade = async (assignment, submission) => {
         },
       };
     }),
-    { ordered: false }
+    { ordered: false },
   );
 
   await refreshTopicMasteryForTopics({
@@ -87,11 +91,17 @@ export const removeAssignmentSignals = async (assignment) => {
   ]);
   await LearningEvent.deleteMany(filter);
 
-  for (const { _id: { student, topicId } } of affected) {
+  for (const {
+    _id: { student, topicId },
+  } of affected) {
     // Start again: the stored score was smoothed from values that included the grade
     await TopicMastery.deleteOne({ student, course: assignment.course, topicId });
     if (await LearningEvent.exists({ student, course: assignment.course, topicId })) {
-      await refreshTopicMasteryForTopics({ studentId: student, courseId: assignment.course, topicIds: [topicId] });
+      await refreshTopicMasteryForTopics({
+        studentId: student,
+        courseId: assignment.course,
+        topicIds: [topicId],
+      });
     }
   }
 };

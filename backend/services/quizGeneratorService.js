@@ -14,7 +14,12 @@ import { escapeRegex } from "../utils/validation.js";
  * @param {string|null} materialId - Optional: restrict to a specific material
  * @returns {Array} Array of question objects
  */
-export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "medium", materialId = null) => {
+export const generateQuiz = async (
+  courseNo,
+  numQuestions = 5,
+  difficulty = "medium",
+  materialId = null,
+) => {
   // 1. Fetch the course's materials, or the chosen one if it belongs to the course
   const materials = await Material.find({
     courseNo: { $regex: `^${escapeRegex(courseNo.trim())}$`, $options: "i" },
@@ -27,7 +32,7 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
     throw new UserFacingError(
       materialId
         ? "That material wasn't found in this course."
-        : "No materials found for this course. Upload materials first."
+        : "No materials found for this course. Upload materials first.",
     );
   }
 
@@ -40,7 +45,7 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
 
   if (!chunks.length) {
     throw new UserFacingError(
-      "These materials have no text that AI can use. If they were added while AI was unavailable, add them again."
+      "These materials have no text that AI can use. If they were added while AI was unavailable, add them again.",
     );
   }
 
@@ -60,7 +65,9 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
         if (questions.length >= numQuestions) break;
         // Discard questions whose key terms don't appear in the source chunk
         if (!isQuestionGrounded(q.questionText, chunk.chunkText)) {
-          console.warn(`[QuizGen] Discarded ungrounded question: "${q.questionText.substring(0, 80)}"`);
+          console.warn(
+            `[QuizGen] Discarded ungrounded question: "${q.questionText.substring(0, 80)}"`,
+          );
           continue;
         }
         questions.push({
@@ -81,8 +88,8 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
   if (!questions.length) {
     throw new UserFacingError(
       "Could not generate grounded questions from the available material chunks. " +
-      "Try uploading more detailed course materials or retry.",
-      502
+        "Try uploading more detailed course materials or retry.",
+      502,
     );
   }
 
@@ -125,7 +132,10 @@ function selectDiverseChunks(chunks, target) {
     let added = false;
     for (const q of queues) {
       if (result.length >= target) break;
-      if (round < q.length) { result.push(q[round]); added = true; }
+      if (round < q.length) {
+        result.push(q[round]);
+        added = true;
+      }
     }
     if (!added) break;
     round++;
@@ -143,19 +153,91 @@ function selectDiverseChunks(chunks, target) {
  * Threshold: ≥ 35 % of non-trivial question tokens must exist in the chunk.
  */
 const GROUNDING_STOP_WORDS = new Set([
-  'a','an','the','is','are','was','were','be','been','being','have','has','had',
-  'do','does','did','will','would','could','should','may','might','shall','can',
-  'this','that','these','those','and','but','or','nor','for','yet','so',
-  'in','on','at','to','of','by','with','from','into','through','about',
-  'what','which','who','how','when','where','why','all','each','every',
-  'both','more','most','other','some','such','than','too','very','just',
-  'its','it','he','she','they','we','you','i','me','him','her','us','them',
+  "a",
+  "an",
+  "the",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "being",
+  "have",
+  "has",
+  "had",
+  "do",
+  "does",
+  "did",
+  "will",
+  "would",
+  "could",
+  "should",
+  "may",
+  "might",
+  "shall",
+  "can",
+  "this",
+  "that",
+  "these",
+  "those",
+  "and",
+  "but",
+  "or",
+  "nor",
+  "for",
+  "yet",
+  "so",
+  "in",
+  "on",
+  "at",
+  "to",
+  "of",
+  "by",
+  "with",
+  "from",
+  "into",
+  "through",
+  "about",
+  "what",
+  "which",
+  "who",
+  "how",
+  "when",
+  "where",
+  "why",
+  "all",
+  "each",
+  "every",
+  "both",
+  "more",
+  "most",
+  "other",
+  "some",
+  "such",
+  "than",
+  "too",
+  "very",
+  "just",
+  "its",
+  "it",
+  "he",
+  "she",
+  "they",
+  "we",
+  "you",
+  "i",
+  "me",
+  "him",
+  "her",
+  "us",
+  "them",
 ]);
 
 function isQuestionGrounded(questionText, chunkText) {
   const tokens = questionText
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((t) => t.length >= 4 && !GROUNDING_STOP_WORDS.has(t));
 
@@ -165,7 +247,7 @@ function isQuestionGrounded(questionText, chunkText) {
   const matchCount = tokens.filter((t) => chunkLower.includes(t)).length;
   const ratio = matchCount / tokens.length;
 
-  return ratio >= 0.20; // at least 20 % of key terms must appear in the chunk
+  return ratio >= 0.2; // at least 20 % of key terms must appear in the chunk
   // Note: LLMs paraphrase rather than quote verbatim, so a strict threshold
   // like 35 % rejects too many valid questions.  20 % still catches clear
   // topic-drift hallucinations while accepting natural paraphrasing.
@@ -184,9 +266,10 @@ const CHUNK_CONTEXT_LIMIT = 1000;
  *   - Temperature is kept near 0 (0.1) to minimise creative/hallucinatory output.
  */
 async function generateQuestionsFromChunk(chunkText, count, difficulty) {
-  const truncated = chunkText.length > CHUNK_CONTEXT_LIMIT
-    ? chunkText.substring(0, CHUNK_CONTEXT_LIMIT)
-    : chunkText;
+  const truncated =
+    chunkText.length > CHUNK_CONTEXT_LIMIT
+      ? chunkText.substring(0, CHUNK_CONTEXT_LIMIT)
+      : chunkText;
 
   // ── System prompt — explicit anti-hallucination constraints ────────────────
   const systemPrompt = `You are a quiz creator. Output ONLY valid JSON — no markdown, no extra text.
@@ -210,7 +293,7 @@ CRITICAL RULES — violating any rule makes your answer WRONG:
     `Generate ${count} ${difficulty} multiple-choice question based ONLY on the context above.`;
 
   const rawResponse = await generateChatJSON(systemPrompt, userPrompt, {
-    temperature: 0.1,   // near-zero to suppress hallucination
+    temperature: 0.1, // near-zero to suppress hallucination
     max_tokens: 800,
     num_ctx: 2048,
     timeoutMs: 300_000,
@@ -226,20 +309,32 @@ function parseQuestionResponse(raw, difficulty) {
   let parsed = null;
 
   // Stage 1: direct parse
-  try { parsed = JSON.parse(raw.trim()); } catch { /* continue */ }
+  try {
+    parsed = JSON.parse(raw.trim());
+  } catch {
+    /* continue */
+  }
 
   // Stage 2: extract first JSON object and parse
   if (!parsed) {
     const m = raw.match(/\{[\s\S]*\}/);
-    if (m) { try { parsed = JSON.parse(m[0]); } catch { /* continue */ } }
+    if (m) {
+      try {
+        parsed = JSON.parse(m[0]);
+      } catch {
+        /* continue */
+      }
+    }
   }
 
   // Stage 3: attempt to repair truncated JSON (find last complete question object)
-  if (!parsed) { parsed = tryRepairTruncatedJSON(raw); }
+  if (!parsed) {
+    parsed = tryRepairTruncatedJSON(raw);
+  }
 
   // Stage 4: regex field extraction as last resort
   const rawQuestions = parsed
-    ? (parsed.questions || parsed.Questions || [parsed])
+    ? parsed.questions || parsed.Questions || [parsed]
     : extractQuestionsViaRegex(raw);
 
   return rawQuestions
@@ -268,12 +363,24 @@ function tryRepairTruncatedJSON(raw) {
 
     for (let i = arrayStart + 1; i < raw.length; i++) {
       const ch = raw[i];
-      if (escaped) { escaped = false; continue; }
-      if (ch === "\\" && inString) { escaped = true; continue; }
-      if (ch === '"') { inString = !inString; continue; }
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\" && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
       if (inString) continue;
       if (ch === "{") depth++;
-      if (ch === "}") { depth--; if (depth === 0) lastClose = i; }
+      if (ch === "}") {
+        depth--;
+        if (depth === 0) lastClose = i;
+      }
     }
 
     if (lastClose === -1) return null;
@@ -305,10 +412,12 @@ function extractQuestionsViaRegex(raw) {
   const correctMatch = raw.match(/"correctAnswer"\s*:\s*(\d)/);
   const explMatch = raw.match(/"explanation"\s*:\s*"((?:[^"\\]|\\.)*)"/);
 
-  return [{
-    questionText: qtMatch[1],
-    options,
-    correctAnswer: correctMatch ? parseInt(correctMatch[1], 10) : 0,
-    explanation: explMatch ? explMatch[1] : "",
-  }];
+  return [
+    {
+      questionText: qtMatch[1],
+      options,
+      correctAnswer: correctMatch ? parseInt(correctMatch[1], 10) : 0,
+      explanation: explMatch ? explMatch[1] : "",
+    },
+  ];
 }

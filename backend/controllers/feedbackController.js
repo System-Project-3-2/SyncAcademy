@@ -70,10 +70,7 @@ export const getMyFeedbacks = async (req, res) => {
     const { page: pageNum, limit: limitNum, skip } = parsePagination(req.query);
     const total = await Feedback.countDocuments(filter);
 
-    const feedbacks = await Feedback.find(filter)
-      .sort(sort)
-      .skip(skip)
-      .limit(limitNum);
+    const feedbacks = await Feedback.find(filter).sort(sort).skip(skip).limit(limitNum);
 
     res.json({
       data: feedbacks,
@@ -83,7 +80,6 @@ export const getMyFeedbacks = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
 
 //view all feedbacks with optional pagination - ADMIN/Teacher
 export const getAllFeedbacks = async (req, res) => {
@@ -96,10 +92,7 @@ export const getAllFeedbacks = async (req, res) => {
     // Teachers: see non-private + private feedbacks targeted to them
     // Admins: see non-private only (private is between student and teacher only)
     if (req.user.role === "teacher") {
-      filter.$or = [
-        { isPrivate: { $ne: true } },
-        { isPrivate: true, targetTeacher: req.user._id },
-      ];
+      filter.$or = [{ isPrivate: { $ne: true } }, { isPrivate: true, targetTeacher: req.user._id }];
     } else if (req.user.role === "admin") {
       filter.isPrivate = { $ne: true };
     }
@@ -134,7 +127,6 @@ export const getAllFeedbacks = async (req, res) => {
   }
 };
 
-
 export const respondToFeedback = async (req, res) => {
   try {
     const { response } = req.body;
@@ -142,6 +134,9 @@ export const respondToFeedback = async (req, res) => {
     const feedback = await Feedback.findById(req.params.id);
     if (!feedback) {
       return res.status(404).json({ message: "Feedback not found" });
+    }
+    if (feedback.isPrivate && String(feedback.targetTeacher) !== String(req.user._id)) {
+      return res.status(403).json({ message: "This feedback was sent to another teacher" });
     }
 
     feedback.response = response;
@@ -157,7 +152,10 @@ export const respondToFeedback = async (req, res) => {
       if (student && student.email) {
         const emailSubject = `Feedback Response: ${feedback.title}`;
         const emailBody = `Your feedback titled "${feedback.title}" has been responded to.\n\nResponse:\n${response}`;
-        await sendEmail(student.email, emailSubject, emailBody, { name: student.name, link: "/student/feedbacks" });
+        await sendEmail(student.email, emailSubject, emailBody, {
+          name: student.name,
+          link: "/student/feedbacks",
+        });
       }
     } catch (emailError) {
       // Non-critical: email notification is best-effort

@@ -4,14 +4,11 @@ import TopicMastery from "../models/topicMasteryModel.js";
 import Material from "../models/materialModel.js";
 import Course from "../models/courseModel.js";
 import mongoose from "mongoose";
-import { predictTopicMastery } from "../services/ktModelService.js";
 import { buildFeatureRows, summarizeFeatureRows } from "../utils/ktFeaturePipeline.js";
 import {
-  applyTemporalSmoothing,
   deriveWeaknessReasonCodes,
   buildMaterialRecommendation,
   rankTopRecommendations,
-  clamp01,
 } from "../utils/ktMasteryEngine.js";
 import {
   buildTabularGlobalExplanation,
@@ -24,94 +21,8 @@ import {
   getTopicBasedRecommendations,
   canRequesterAccessRecommendations,
 } from "../services/recommendationService.js";
+import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
 import { canAccessCourse } from "../utils/courseAccess.js";
-
-
-// What a student's browser may report. Quiz and assignment results are
-// recorded by the server alone, so a student can't invent their own scores.
-const CLIENT_EVENT_SOURCES = {
-  material_view: "material",
-  material_download: "material",
-  hint_used: "hint",
-};
-const MAX_EVENTS_PER_REQUEST = 100;
-const MAX_TIME_SPENT_SEC = 24 * 60 * 60;
-
-const shortText = (value, max = 120) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-
-const validateClientEvent = (body) => {
-  if (!body || typeof body !== "object") return "Each event must be an object";
-  if (!mongoose.isValidObjectId(body.courseId)) return "A valid courseId is required";
-  if (!shortText(body.topicId)) return "Missing required field: topicId";
-  if (!Object.hasOwn(CLIENT_EVENT_SOURCES, String(body.eventType))) {
-    return `eventType must be one of ${Object.keys(CLIENT_EVENT_SOURCES).join(", ")}`;
-  }
-  if (body.materialId && !mongoose.isValidObjectId(body.materialId)) {
-    return "materialId must be a valid ID";
-  }
-  const timeSpent = Number(body.timeSpentSec ?? 0);
-  if (!(timeSpent >= 0 && timeSpent <= MAX_TIME_SPENT_SEC)) return "timeSpentSec is out of range";
-  return null;
-};
-
-const toClientEventDoc = (body, studentId) => ({
-  student: studentId,
-  course: body.courseId,
-  topicId: shortText(body.topicId),
-  subtopicId: shortText(body.subtopicId),
-  sourceType: CLIENT_EVENT_SOURCES[body.eventType],
-  eventType: body.eventType,
-  timeSpentSec: Number(body.timeSpentSec ?? 0),
-  hintUsed: body.eventType === "hint_used",
-  materialId: body.materialId || null,
-  materialType: shortText(body.materialType),
-  materialTopicMatchScore: clamp01(Number(body.materialTopicMatchScore) || 0),
-  metadata: {
-    recommendationAction: shortText(body.metadata?.recommendationAction),
-    reasonCodes: (Array.isArray(body.metadata?.reasonCodes) ? body.metadata.reasonCodes : [])
-      .slice(0, 10)
-      .map((code) => shortText(code)),
-  },
-});
-
-/** Split events into documents to save and reasons for the ones refused. */
-const checkClientEvents = async (events, user) => {
-  const accepted = [];
-  const rejected = [];
-  const accessByCourse = new Map();
-
-  for (const [index, event] of events.entries()) {
-    const message = validateClientEvent(event);
-    if (message) {
-      rejected.push({ index, status: 400, message });
-      continue;
-    }
-
-    const courseId = String(event.courseId);
-    if (!accessByCourse.has(courseId)) {
-      accessByCourse.set(courseId, await canAccessCourse(user._id, courseId, user.role));
-    }
-    if (!accessByCourse.get(courseId)) {
-      rejected.push({ index, status: 403, message: "You do not have access to this course" });
-      continue;
-    }
-
-    if (event.materialId) {
-      const course = await Course.findById(courseId).select("courseNo").lean();
-      const isInCourse = await Material.exists({
-        _id: String(event.materialId),
-        courseNo: course?.courseNo,
-      });
-      if (!isInCourse) {
-        rejected.push({ index, status: 400, message: "That material is not part of this course" });
-        continue;
-      }
-    }
-    accepted.push(toClientEventDoc(event, user._id));
-  }
-
-  return { accepted, rejected };
-};
 
 const paginateItems = (items, page = 1, limit = 10) => {
   const safePage = Math.max(1, Number(page || 1));
@@ -157,7 +68,13 @@ const enrichWeakTopics = (items) =>
     }),
   }));
 
-const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, perTopic = 3, topN = 3 }) => {
+const buildRecommendationsForCourse = ({
+  materials,
+  weakTopics,
+  topicLimit = 3,
+  perTopic = 3,
+  topN = 3,
+}) => {
   const seenMaterialIds = new Set();
   const recommendations = [];
 
@@ -168,7 +85,7 @@ const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, 
           material: m,
           topic,
           seenMaterialIds,
-        })
+        }),
       )
       .sort((a, b) => b.score - a.score)
       .slice(0, perTopic)
@@ -186,114 +103,23 @@ const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, 
   });
 };
 
+/** Topics this student has events for in the course. */
+const findObservedTopics = (studentId, courseId) =>
+  LearningEvent.distinct("topicId", {
+    student: studentId,
+    course: courseId,
+    topicId: { $nin: [null, ""] },
+  });
+
+/** Score topics that have events but no mastery record yet. */
 const ensureMasteryFromObservedEvents = async ({ studentId, courseId }) => {
-  const topicRows = await LearningEvent.aggregate([
-    { $match: { student: studentId, course: new mongoose.Types.ObjectId(courseId), topicId: { $nin: [null, ""] } } },
-    { $group: { _id: "$topicId" } },
-    { $project: { _id: 0, topicId: "$_id" } },
+  const [observed, known] = await Promise.all([
+    findObservedTopics(studentId, courseId),
+    TopicMastery.distinct("topicId", { student: studentId, course: courseId }),
   ]);
-
-  if (!topicRows.length) {
-    return { topicsDiscovered: 0, masteryUpdated: 0 };
-  }
-
-  const updated = [];
-  for (const row of topicRows) {
-    const previous = await TopicMastery.findOne({
-      student: studentId,
-      course: courseId,
-      topicId: row.topicId,
-    }).lean();
-
-    if (previous) continue;
-
-    const prediction = await predictTopicMastery({
-      studentId,
-      courseId,
-      topicId: row.topicId,
-    });
-
-    const smoothing = applyTemporalSmoothing({
-      previousMastery: previous?.masteryScore,
-      modelProbability: prediction.masteryScore,
-    });
-
-    const masteryScore = smoothing.smoothedMastery;
-    const weaknessScore = clamp01(1 - masteryScore);
-    const confidence = clamp01(prediction.confidence ?? 0);
-    const reasonCodes = deriveWeaknessReasonCodes({
-      masteryScore,
-      confidence,
-      stats: prediction.stats || {},
-    });
-
-    const record = await TopicMastery.findOneAndUpdate(
-      { student: studentId, course: courseId, topicId: row.topicId },
-      {
-        student: studentId,
-        course: courseId,
-        topicId: row.topicId,
-        masteryScore,
-        weaknessScore,
-        confidence,
-        modelVersion: prediction.modelVersion,
-        sourceModelType: prediction.sourceModelType,
-        lastPredictionAt: new Date(),
-        stats: prediction.stats || {},
-        explanation: {
-          ...(prediction.explanation || {}),
-          reasonCodes,
-          smoothing: {
-            previousMastery: smoothing.previousMastery,
-            rawModelProbability: smoothing.rawModelProbability,
-            alpha: smoothing.alpha,
-          },
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    ).lean();
-
-    updated.push(record);
-  }
-
-  return { topicsDiscovered: topicRows.length, masteryUpdated: updated.length };
-};
-
-export const logLearningEvent = async (req, res) => {
-  try {
-    const { accepted, rejected } = await checkClientEvents([req.body], req.user);
-    if (rejected.length) {
-      return res.status(rejected[0].status).json({ message: rejected[0].message });
-    }
-
-    res.status(201).json(await LearningEvent.create(accepted[0]));
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-export const logLearningEventsBulk = async (req, res) => {
-  try {
-    const events = Array.isArray(req.body?.events) ? req.body.events : [];
-    if (!events.length) {
-      return res.status(400).json({ message: "events array is required" });
-    }
-    if (events.length > MAX_EVENTS_PER_REQUEST) {
-      return res.status(400).json({ message: `Send at most ${MAX_EVENTS_PER_REQUEST} events at a time` });
-    }
-
-    const { accepted, rejected } = await checkClientEvents(events, req.user);
-    const inserted = accepted.length ? await LearningEvent.insertMany(accepted) : [];
-
-    res.status(201).json({
-      insertedCount: inserted.length,
-      rejectedCount: rejected.length,
-      rejected: rejected.map(({ index, message }) => ({ index, message })),
-      insertedIds: inserted.map((e) => e._id),
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const topicIds = observed.filter((topicId) => !known.includes(topicId));
+  const updated = await refreshTopicMasteryForTopics({ studentId, courseId, topicIds });
+  return { topicsDiscovered: observed.length, masteryUpdated: updated.length };
 };
 
 export const getFeatureSnapshot = async (req, res) => {
@@ -334,61 +160,12 @@ export const predictMyTopicMastery = async (req, res) => {
       return res.status(400).json({ message: "courseId and topicId are required" });
     }
 
-    const previous = await TopicMastery.findOne({
-      student: req.user._id,
-      course: courseId,
-      topicId,
-    }).lean();
-
-    const prediction = await predictTopicMastery({
+    const [record] = await refreshTopicMasteryForTopics({
       studentId: req.user._id,
       courseId,
-      topicId,
+      topicIds: [topicId],
     });
-
-    const smoothing = applyTemporalSmoothing({
-      previousMastery: previous?.masteryScore,
-      modelProbability: prediction.masteryScore,
-    });
-
-    const finalMastery = smoothing.smoothedMastery;
-    const finalWeakness = clamp01(1 - finalMastery);
-    const confidence = clamp01(prediction.confidence ?? 0);
-    const reasonCodes = deriveWeaknessReasonCodes({
-      masteryScore: finalMastery,
-      confidence,
-      stats: prediction.stats || {},
-    });
-
-    const explanation = {
-      ...(prediction.explanation || {}),
-      reasonCodes,
-      smoothing: {
-        previousMastery: smoothing.previousMastery,
-        rawModelProbability: smoothing.rawModelProbability,
-        alpha: smoothing.alpha,
-      },
-    };
-
-    const upserted = await TopicMastery.findOneAndUpdate(
-      { student: req.user._id, course: courseId, topicId },
-      {
-        student: req.user._id,
-        course: courseId,
-        topicId,
-        masteryScore: finalMastery,
-        weaknessScore: finalWeakness,
-        confidence,
-        modelVersion: prediction.modelVersion,
-        sourceModelType: prediction.sourceModelType,
-        lastPredictionAt: new Date(),
-        stats: prediction.stats || {},
-        explanation,
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    ).lean();
-
-    res.json(upserted);
+    res.json(record);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -475,7 +252,8 @@ export const getMyMaterialRecommendations = async (req, res) => {
       return res.json({
         weakTopics: [],
         recommendations: [],
-        message: "No mastery records found yet. Complete a quiz or submit an assignment with topic tags to generate recommendations.",
+        message:
+          "No mastery records found yet. Complete a quiz or submit an assignment with topic tags to generate recommendations.",
         signalSummary: {
           topicsDiscovered: syncSummary.topicsDiscovered,
           masteryUpdated: syncSummary.masteryUpdated,
@@ -553,79 +331,13 @@ export const getRecommendationsByUserAndCourse = async (req, res) => {
 export const runBackfillMasteryForCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const parsedCourseId = new mongoose.Types.ObjectId(courseId);
-
-    const topics = await LearningEvent.aggregate([
-      { $match: { student: req.user._id, course: parsedCourseId } },
-      { $group: { _id: "$topicId" } },
-      { $project: { _id: 0, topicId: "$_id" } },
-    ]);
-
-    const results = [];
-    for (const row of topics) {
-      const previous = await TopicMastery.findOne({
-        student: req.user._id,
-        course: courseId,
-        topicId: row.topicId,
-      }).lean();
-
-      const prediction = await predictTopicMastery({
-        studentId: req.user._id,
-        courseId,
-        topicId: row.topicId,
-      });
-
-      const smoothing = applyTemporalSmoothing({
-        previousMastery: previous?.masteryScore,
-        modelProbability: prediction.masteryScore,
-      });
-
-      const finalMastery = smoothing.smoothedMastery;
-      const finalWeakness = clamp01(1 - finalMastery);
-      const confidence = clamp01(prediction.confidence ?? 0);
-      const reasonCodes = deriveWeaknessReasonCodes({
-        masteryScore: finalMastery,
-        confidence,
-        stats: prediction.stats || {},
-      });
-
-      const explanation = {
-        ...(prediction.explanation || {}),
-        reasonCodes,
-        smoothing: {
-          previousMastery: smoothing.previousMastery,
-          rawModelProbability: smoothing.rawModelProbability,
-          alpha: smoothing.alpha,
-        },
-      };
-
-      const record = await TopicMastery.findOneAndUpdate(
-        { student: req.user._id, course: courseId, topicId: row.topicId },
-        {
-          student: req.user._id,
-          course: courseId,
-          topicId: row.topicId,
-          masteryScore: finalMastery,
-          weaknessScore: finalWeakness,
-          confidence,
-          modelVersion: prediction.modelVersion,
-          sourceModelType: prediction.sourceModelType,
-          lastPredictionAt: new Date(),
-          stats: prediction.stats || {},
-          explanation,
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      ).lean();
-
-      results.push(record);
-    }
-
-    res.json({
+    const topicIds = await findObservedTopics(req.user._id, courseId);
+    const items = await refreshTopicMasteryForTopics({
+      studentId: req.user._id,
       courseId,
-      totalTopics: topics.length,
-      updated: results.length,
-      items: results,
+      topicIds,
     });
+    res.json({ courseId, totalTopics: topicIds.length, updated: items.length, items });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -637,7 +349,10 @@ export const getMyLearningInsights = async (req, res) => {
     const weakLimit = Math.max(1, Math.min(Number(req.query.weakLimit || 5), 20));
     const recommendationTopN = Math.max(1, Math.min(Number(req.query.topN || 3), 20));
     const recommendationPage = Math.max(1, Number(req.query.page || 1));
-    const recommendationLimit = Math.max(1, Math.min(Number(req.query.limit || recommendationTopN), 20));
+    const recommendationLimit = Math.max(
+      1,
+      Math.min(Number(req.query.limit || recommendationTopN), 20),
+    );
     const perTopic = Math.max(1, Math.min(Number(req.query.perTopic || 3), 5));
 
     const [course, allTopics] = await Promise.all([
@@ -656,11 +371,12 @@ export const getMyLearningInsights = async (req, res) => {
       courseId,
     });
 
-    const refreshedTopics = syncSummary.masteryUpdated > 0
-      ? await TopicMastery.find({ student: req.user._id, course: courseId })
-          .sort({ weaknessScore: -1, confidence: -1 })
-          .lean()
-      : allTopics;
+    const refreshedTopics =
+      syncSummary.masteryUpdated > 0
+        ? await TopicMastery.find({ student: req.user._id, course: courseId })
+            .sort({ weaknessScore: -1, confidence: -1 })
+            .lean()
+        : allTopics;
 
     const weakTopics = enrichWeakTopics(refreshedTopics.slice(0, weakLimit));
 
@@ -675,13 +391,19 @@ export const getMyLearningInsights = async (req, res) => {
       perTopic,
       topN: recommendationTopN,
     });
-    const pagedRecommendations = paginateItems(allRecommendations, recommendationPage, recommendationLimit);
+    const pagedRecommendations = paginateItems(
+      allRecommendations,
+      recommendationPage,
+      recommendationLimit,
+    );
 
     const avgMastery = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.masteryScore || 0), 0) / refreshedTopics.length
+      ? refreshedTopics.reduce((acc, row) => acc + Number(row.masteryScore || 0), 0) /
+        refreshedTopics.length
       : 0;
     const avgConfidence = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.confidence || 0), 0) / refreshedTopics.length
+      ? refreshedTopics.reduce((acc, row) => acc + Number(row.confidence || 0), 0) /
+        refreshedTopics.length
       : 0;
 
     const payload = {
@@ -696,7 +418,8 @@ export const getMyLearningInsights = async (req, res) => {
         overallMastery: Number(avgMastery.toFixed(4)),
         overallWeakness: Number((1 - avgMastery).toFixed(4)),
         averageConfidence: Number(avgConfidence.toFixed(4)),
-        highRiskTopics: refreshedTopics.filter((row) => Number(row.weaknessScore || 0) >= 0.65).length,
+        highRiskTopics: refreshedTopics.filter((row) => Number(row.weaknessScore || 0) >= 0.65)
+          .length,
       },
       confidenceBands: buildConfidenceBands(refreshedTopics),
       signalSummary: {
@@ -778,7 +501,7 @@ export const getMyExplainabilityByCourse = async (req, res) => {
         events: chronologicalEvents,
         topicId: topic.topicId,
         limit: traceLimit,
-      })
+      }),
     );
 
     const localTabular = weakTopics.map((row) => buildTabularLocalExplanation(row));

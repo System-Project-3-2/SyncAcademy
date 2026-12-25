@@ -17,7 +17,9 @@ test("responses carry security headers", async () => {
 });
 
 test("only listed websites may call the API", async (t) => {
-  t.after(() => { delete process.env.CORS_ORIGINS; });
+  t.after(() => {
+    delete process.env.CORS_ORIGINS;
+  });
   const allowed = async (origin) =>
     (await api.get("/").set("Origin", origin)).headers["access-control-allow-origin"];
 
@@ -31,15 +33,21 @@ test("only listed websites may call the API", async (t) => {
 test("database operators and oversized or broken requests are refused", async () => {
   assert.equal((await as(admin).get("/api/admin/users?role[$ne]=student")).status, 400);
   assert.equal((await as(student).put("/api/users/profile", { name: { $gt: "" } })).status, 400);
-  assert.equal((await as(student).post("/api/search", { query: "x".repeat(1_100_000) })).status, 413);
-  const broken = await api.post("/api/auth/login").set("Content-Type", "application/json").send("{oops");
+  assert.equal(
+    (await as(student).post("/api/search", { query: "x".repeat(1_100_000) })).status,
+    413,
+  );
+  const broken = await api
+    .post("/api/auth/login")
+    .set("Content-Type", "application/json")
+    .send("{oops");
   assert.equal(broken.status, 400);
 });
 
 test("search text is taken literally", async () => {
   await createCourse(await createUser("teacher"), { courseNo: "C++ (Lab)" });
   const find = async (text) =>
-    (await as(admin).get(`/api/courses?search=${encodeURIComponent(text)}`));
+    await as(admin).get(`/api/courses?search=${encodeURIComponent(text)}`);
   assert.equal((await find("C++ (")).body.data.length, 1);
   assert.equal((await find(".*")).body.data.length, 0);
   assert.equal((await find("(a+)+$")).status, 200);
@@ -59,7 +67,9 @@ test("server errors are generic, and bad IDs are a client error", async (t) => {
   assert.equal((await as(student).get("/api/materials/not-an-id")).status, 400);
 
   t.mock.method(console, "error", () => {});
-  t.mock.method(User, "findOne", () => { throw new Error("connection to db-host:27017 lost"); });
+  t.mock.method(User, "findOne", () => {
+    throw new Error("connection to db-host:27017 lost");
+  });
   const res = await api.post("/api/auth/login").send({ email: "a@b.co", password: PASSWORD });
   assert.equal(res.status, 500);
   assert.doesNotMatch(JSON.stringify(res.body), /db-host/);
@@ -79,7 +89,9 @@ test("code fields never reach a client", async () => {
 });
 
 test("repeated requests are limited", async (t) => {
-  t.after(() => { delete process.env.TEST_RATE_LIMITS; });
+  t.after(() => {
+    delete process.env.TEST_RATE_LIMITS;
+  });
   process.env.TEST_RATE_LIMITS = "true";
   const repeat = async (times, call) => {
     let last;

@@ -24,7 +24,13 @@ router.get("/:id", protect, getMaterialById);
 router.get("/:id/signed-url", protect, getMaterialSignedUrl);
 
 // Upload material - Teacher and Admin only
-router.post("/upload", protect, authorize("teacher", "admin"), upload.single("file"), uploadMaterial);
+router.post(
+  "/upload",
+  protect,
+  authorize("teacher", "admin"),
+  upload.single("file"),
+  uploadMaterial,
+);
 
 // Update material - Teacher (own only) and Admin (any)
 router.put("/:id", protect, authorize("teacher", "admin"), updateMaterial);

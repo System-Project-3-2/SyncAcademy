@@ -21,11 +21,6 @@ router.get("/my-feedbacks", protect, authorize("student"), getMyFeedbacks);
 
 //Teacher/Admin routes
 router.get("/", protect, authorize("admin", "teacher"), getAllFeedbacks);
-router.put(
-  "/:id/respond",
-  protect,
-  authorize("teacher", "admin"),
-  respondToFeedback
-);
+router.put("/:id/respond", protect, authorize("teacher", "admin"), respondToFeedback);
 
 export default router;

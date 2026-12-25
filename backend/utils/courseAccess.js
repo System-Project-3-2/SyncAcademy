@@ -65,7 +65,7 @@ export const buildMaterialScope = async (user, { courseNo, type } = {}) => {
     conditions.push(
       user.role === "teacher"
         ? { $or: [inReadableCourse, { uploadedBy: user._id }] }
-        : inReadableCourse
+        : inReadableCourse,
     );
   }
 

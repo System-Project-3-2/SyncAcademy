@@ -1,0 +1,20 @@
+{
+  "all": true,
+  "include": [
+    "app.js",
+    "config/**",
+    "controllers/**",
+    "demo/**",
+    "middleware/**",
+    "models/**",
+    "routes/**",
+    "services/**",
+    "utils/**"
+  ],
+  "reporter": ["text-summary", "text", "html", "lcovonly"],
+  "check-coverage": true,
+  "lines": 70,
+  "functions": 0,
+  "branches": 0,
+  "statements": 0
+}
