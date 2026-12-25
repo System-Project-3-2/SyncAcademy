@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export const chunkText = (text, chunkSize) => {
   if (chunkSize <= 0) {
     throw new Error("Chunk size must be a positive integer");

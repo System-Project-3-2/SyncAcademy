@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Enrollment Model
  * Tracks which students are enrolled in which courses

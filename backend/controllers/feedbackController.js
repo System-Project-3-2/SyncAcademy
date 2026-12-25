@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import Feedback from "../models/feedbackModel.js";
 import { parsePagination } from "../utils/validation.js";
 import User from "../models/userModel.js";

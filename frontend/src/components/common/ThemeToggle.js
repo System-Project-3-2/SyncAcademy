@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Theme Toggle Component
  * Animated toggle switch for light/dark theme with accessibility support

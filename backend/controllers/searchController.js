@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: MIT
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
 import SearchHistory from "../models/searchHistoryModel.js";
 import { embedText } from "../services/embeddingServices.js";
 import { cosineSimilarity } from "../utils/cosineSimilarity.js";
+import { sendError } from "../utils/aiErrors.js";
 import { buildMaterialScope } from "../utils/courseAccess.js";
 import { escapeRegex, parsePagination } from "../utils/validation.js";
 
@@ -229,7 +231,7 @@ export const semanticSearch = async (req, res) => {
 
     res.json(results);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 

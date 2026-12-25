@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Shared Material Types constant
  * Used by UploadMaterial, EditMaterialDialog, and SearchMaterials

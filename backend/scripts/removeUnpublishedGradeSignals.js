@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * One-time clean-up for databases used before grades were held back until publication.
  * Removes the effect of unpublished assignment grades on mastery and recommendations.

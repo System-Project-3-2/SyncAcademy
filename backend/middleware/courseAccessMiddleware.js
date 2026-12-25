@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 
 const guard = (check, message) => async (req, res, next) => {

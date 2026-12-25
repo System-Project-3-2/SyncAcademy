@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import "dotenv/config";
 import mongoose from "mongoose";
 import Quiz from "../models/quizModel.js";

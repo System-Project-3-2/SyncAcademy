@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const DIFF_WEIGHT = {
   easy: 0.9,
   medium: 1,

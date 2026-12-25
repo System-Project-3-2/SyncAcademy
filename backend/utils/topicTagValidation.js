@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import Quiz from "../models/quizModel.js";
 import Material from "../models/materialModel.js";
 import Course from "../models/courseModel.js";

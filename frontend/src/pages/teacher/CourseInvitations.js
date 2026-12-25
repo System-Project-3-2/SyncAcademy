@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CourseInvitations
  * Teacher page: manage incoming and outgoing co-teacher invitations.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Runs the real API against a throwaway MongoDB.
  * Email, Cloudinary, the embedding service and Ollama are replaced with fakes,

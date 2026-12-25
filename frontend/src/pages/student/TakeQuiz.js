@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * TakeQuiz Page (Student)
  * Students take a quiz: answer MCQs, submit, and see results

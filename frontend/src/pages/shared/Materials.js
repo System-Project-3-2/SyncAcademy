@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Materials Page
  * Role-based materials display with CRUD operations
@@ -195,6 +196,10 @@ const Materials = () => {
 
   const getPreviewUrl = (fileUrl) => {
     if (!fileUrl) return '';
+    if (materialService.isLocalFile(fileUrl)) {
+      // Google can't reach it. Browsers can show PDFs themselves, but not Office files.
+      return /\.pdf$/i.test(fileUrl) ? fileUrl : '';
+    }
     // Use Google Docs Viewer for all document types (PDF, DOCX, PPTX, etc.)
     // This provides reliable cross-browser preview without download issues
     return `https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`;
@@ -635,7 +640,17 @@ const Materials = () => {
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column' }}>
-          {previewDialog.material && (
+          {previewDialog.material && !getPreviewUrl(previewDialog.material.fileUrl) && (
+            <Box sx={{ m: 'auto', textAlign: 'center' }}>
+              <Typography color="text.secondary" sx={{ mb: 2 }}>
+                This file type can't be shown here. Download it to open it.
+              </Typography>
+              <Button variant="contained" onClick={() => handleDownload(previewDialog.material)}>
+                Download
+              </Button>
+            </Box>
+          )}
+          {previewDialog.material && getPreviewUrl(previewDialog.material.fileUrl) && (
             <iframe
               src={getPreviewUrl(previewDialog.material.fileUrl)}
               title="Material Preview"

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Login Page
  * Handles user authentication with dark mode support

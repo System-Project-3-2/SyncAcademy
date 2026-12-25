@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Discussion Controller
  * Course Q&A – any enrolled user can post a problem and anyone can reply.
@@ -8,6 +9,7 @@ import User from "../models/userModel.js";
 import { canAccessCourse } from "../utils/courseAccess.js";
 import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
+import { parseRemovedFiles } from "../utils/fileStorage.js";
 import { createNotification } from "../utils/notificationHelper.js";
 
 // ─── Discussion CRUD ──────────────────────────────────────────────────────────
@@ -163,7 +165,7 @@ export const updateDiscussion = async (req, res) => {
     discussion.links = links.filter(Boolean);
 
     if (removeAttachments) {
-      const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
+      const toRemove = parseRemovedFiles(removeAttachments);
       discussion.attachments = discussion.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
     const newAttachments = await uploadAttachments(req.files || []);

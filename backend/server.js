@@ -1,13 +1,12 @@
+// SPDX-License-Identifier: MIT
 import "dotenv/config";
 import app from "./app.js";
 import connectDB from "./config/db.js";
+import { requireValidEnvironment } from "./config/env.js";
 import deleteResolvedFeedbacks from "./utils/cleanupResolvedFeedbacks.js";
 import Course, { generateCourseCode } from "./models/courseModel.js";
 
-if (!process.env.JWT_SECRET) {
-  console.error("Error: JWT_SECRET is not set");
-  process.exit(1);
-}
+requireValidEnvironment();
 
 // Backfill courseCode for any existing courses that don't have one
 const backfillCourseCodes = async () => {

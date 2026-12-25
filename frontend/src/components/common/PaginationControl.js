@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Pagination Control Component
  * Reusable MUI-based pagination with page size control

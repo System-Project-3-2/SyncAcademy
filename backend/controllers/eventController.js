@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Event Controller
  * Manages academic events: Central Viva, Presentation, Thesis Defense, Project Show.

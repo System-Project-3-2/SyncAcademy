@@ -39,9 +39,9 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 
 | Phase | Title | Owner | Depends on | Status |
 |---|---|---|---|---|
-| 0 | Decisions and prerequisites | Both | none | In progress (0.1 done; the rest needs people) |
+| 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
 | 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
-| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Not started |
+| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Not started |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
@@ -129,9 +129,9 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G3 | **Fixed in Phase 1.** Students can post learning events without validation of enrolment or outcome | `knowledgeTracingController.js` | 1 |
 | G4 | **Fixed in Phase 1.** No rate limits, security headers or CORS allow-list | `server.js` | 1 |
 | G5 | **Fixed in Phase 1.** User text goes into regular expressions unescaped | search, course, material, admin, enrolment controllers | 1 |
-| G6 | `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
-| G7 | No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
-| G8 | No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
+| G6 | **Fixed in Phase 2.** `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
+| G7 | **Fixed in Phase 2.** No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
+| G8 | **Fixed in Phase 2.** No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
 | G9 | Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
 | G10 | Tutor receives chat history but never uses it | `ragService.js` | 4 |
 | G11 | Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
@@ -190,7 +190,7 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 **Owner:** Both. These need people. Claude can prepare drafts.
 
 - [x] **0.1 Sync.** Both pull the latest `main`. Jony's local copy was one commit behind on 2026-12-25.
-- [ ] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
+- [x] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
 - [ ] **0.3 Supervisor.** Agree on the venue, authorship, author order and corresponding author.
 - [ ] **0.4 Read the current [Guide for Authors](https://www.sciencedirect.com/journal/softwarex/publish/guide-for-authors) in a browser**, since it blocks automated access. Record here: word limit (sources disagree between 3,000 and 4,000), figure limit, approved licences, AI-use declaration, publishing charge. Download the original-publication template.
 - [ ] **0.5 Fee.** Confirm the waiver. Bangladesh was listed in [Research4Life Group A](https://research4life.org/access/eligibility/), for which [Elsevier](https://www.elsevier.com/openaccesspricing) waives fees in fully open access journals. Mixed-country author teams may be treated differently.
@@ -240,15 +240,15 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 
 The target is a reviewer with Docker and no accounts who has the system running from the README.
 
-- [ ] **2.1 Node version.** Set `engines` to a supported range that satisfies all dependencies, add `.nvmrc`, and correct the README.
-- [ ] **2.2 Licence.** Add `Licence.txt` with the text chosen in 0.2, and add a `.gitignore` exception for it and for `requirements*.txt`. Add the `license` field to each `package.json` and an SPDX header to each source file. Confirm with `git check-ignore`.
-- [ ] **2.3 Embedding providers.** Add a local option through Ollama beside Hugging Face and OpenAI. Make the model configurable. Show a clear error if a provider is not configured.
-- [ ] **2.4 Local file storage** as an alternative to Cloudinary, with the same access checks as signed URLs.
-- [ ] **2.5 Email optional.** The system must be usable without email credentials, through pre-verified demo accounts.
-- [ ] **2.6 Docker Compose** for MongoDB, backend, frontend and an optional Ollama profile. Use pinned image versions, health checks and named volumes.
-- [ ] **2.7 Startup validation.** Check environment variables at startup, and name any that are missing or invalid.
-- [ ] **2.8 Demo seed.** `npm run seed:demo` creates one account per role, a small course from the redistributable corpus, chunks, quizzes and events. It must be repeatable, and must refuse to run against a database that holds other data.
-- [ ] **2.9 Clean up.** Remove hard-coded deployment URLs from the frontend, and list every variable the code reads in `.env.example`.
+- [x] **2.1 Node version.** Set `engines` to a supported range that satisfies all dependencies, add `.nvmrc`, and correct the README.
+- [x] **2.2 Licence.** Add `Licence.txt` with the text chosen in 0.2, and add a `.gitignore` exception for it and for `requirements*.txt`. Add the `license` field to each `package.json` and an SPDX header to each source file. Confirm with `git check-ignore`.
+- [x] **2.3 Embedding providers.** Add a local option through Ollama beside Hugging Face and OpenAI. Make the model configurable. Show a clear error if a provider is not configured.
+- [x] **2.4 Local file storage** as an alternative to Cloudinary, with the same access checks as signed URLs.
+- [x] **2.5 Email optional.** The system must be usable without email credentials, through pre-verified demo accounts.
+- [x] **2.6 Docker Compose** for MongoDB, backend, frontend and an optional Ollama profile. Use pinned image versions, health checks and named volumes.
+- [x] **2.7 Startup validation.** Check environment variables at startup, and name any that are missing or invalid.
+- [x] **2.8 Demo seed.** `npm run seed:demo` creates one account per role, a small course from the redistributable corpus, chunks, quizzes and events. It must be repeatable, and must refuse to run against a database that holds other data.
+- [x] **2.9 Clean up.** Remove hard-coded deployment URLs from the frontend, and list every variable the code reads in `.env.example`.
 
 **Acceptance**
 
@@ -523,6 +523,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-25 | Assignment grades reach mastery and recommendations only while the result is published. Unpublishing removes them again | Claude |
 | 2026-12-25 | Quiz submissions with repeated questions or an invalid order are refused, because they could inflate a score. The quiz page no longer sends its own copy of each result, which counted every answer twice | Claude |
 | 2026-12-25 | `helmet` stays on version 8, because version 9 needs Node 22 | Claude |
+| 2026-12-25 | 0.2: the licence is MIT. Niloy confirmed that Jony agrees. Keep that agreement in writing, and check the university's rules on student work | Niloy |
+| 2026-12-25 | Supported Node versions are 20.19+, 22.13+ and 24, the range that Mongoose 9 and pdfjs 5 both accept. `.nvmrc` and Docker use 24 | Claude |
+| 2026-12-25 | Embeddings default to Hugging Face when `EMBEDDING_PROVIDER` is empty, so existing servers don't change. `.env.example` and Docker choose Ollama | Claude |
+| 2026-12-25 | Local files are stored under random names. The API replaces the stored address with a signed link, valid for about an hour, only in records the user may read | Claude |
+| 2026-12-25 | The demo uses short notes written for this project (`backend/demo/corpus`), because 0.9 is still open. They are too small for the Phase 6 evaluation. Demo learning events carry `metadata.demo` so they can be left out of research exports | Claude |
+| 2026-12-25 | Uploading a material still needs embeddings. Without them it is refused with a clear message, so a material can't be saved that search never finds | Claude |
+| 2026-12-25 | The marks sheet of an assignment is no longer sent to students. It lists every student's marks | Claude |
 
 ### Follow-up from Phase 1
 
@@ -538,6 +545,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
 - [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
 - [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+
+### Follow-up from Phase 2
+
+- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker.
+- [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
 
 **Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
 

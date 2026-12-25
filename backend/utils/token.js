@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import jwt from "jsonwebtoken";
 
 const ALGORITHM = "HS256";

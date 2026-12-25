@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Theme Context
  * Provides global theme management with localStorage persistence

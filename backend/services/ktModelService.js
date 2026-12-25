@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import LearningEvent from "../models/learningEventModel.js";
 
 const KT_MODEL_SERVICE_URL = process.env.KT_MODEL_SERVICE_URL || "";

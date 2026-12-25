@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * QuizGenerator Page (Teacher)
  * Select a course, configure quiz options, generate AI quiz, review/edit, publish

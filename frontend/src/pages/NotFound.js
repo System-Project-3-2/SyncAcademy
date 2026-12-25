@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Not Found Page (404)
  * Displayed when a route doesn't exist - dark mode aware

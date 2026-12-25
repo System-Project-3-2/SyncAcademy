@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Course Students Page
  * Shows enrolled students for a specific course (Teacher/Admin)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Context Index
  * Export all contexts from a single point

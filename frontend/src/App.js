@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Main App Component
  * Root component that sets up providers and routing

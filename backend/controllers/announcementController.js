@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Announcement Controller
  * Handles course-notice-style announcements with comments
@@ -8,6 +9,7 @@ import Enrollment from "../models/enrollmentModel.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
+import { parseRemovedFiles } from "../utils/fileStorage.js";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
 
 /**
@@ -176,7 +178,7 @@ export const updateAnnouncement = async (req, res) => {
     if (content) announcement.content = content.trim();
     announcement.links = links.filter(Boolean);
     if (removeAttachments) {
-      const toRemove = Array.isArray(removeAttachments) ? removeAttachments : JSON.parse(removeAttachments);
+      const toRemove = parseRemovedFiles(removeAttachments);
       announcement.attachments = announcement.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
     const newAttachments = await uploadAttachments(req.files || []);

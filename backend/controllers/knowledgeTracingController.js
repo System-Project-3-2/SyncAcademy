@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import LearningEvent from "../models/learningEventModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
 import Material from "../models/materialModel.js";

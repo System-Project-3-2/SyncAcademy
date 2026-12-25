@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Landing Page Component
  * Professional, modern, student-friendly landing page

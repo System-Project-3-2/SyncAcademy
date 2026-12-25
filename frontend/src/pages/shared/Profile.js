@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * User Profile Page
  * Allows users to view and update their profile, change password, and upload avatar

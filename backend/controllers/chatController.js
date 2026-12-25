@@ -1,11 +1,13 @@
+// SPDX-License-Identifier: MIT
 /**
  * Chat Controller
  * Handles RAG-powered chatbot endpoints
  */
 import ChatSession from "../models/chatSessionModel.js";
+import Material from "../models/materialModel.js";
 import { ragChat } from "../services/ragService.js";
 import { checkOllamaHealth } from "../services/ollamaService.js";
-import { isAiOffline, isAiTimeout } from "../utils/aiErrors.js";
+import { isAiOffline, isAiTimeout, sendError } from "../utils/aiErrors.js";
 import { buildMaterialScope } from "../utils/courseAccess.js";
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -97,7 +99,7 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    res.status(500).json({ message: error.message });
+    sendError(res, error);
   }
 };
 
@@ -131,6 +133,19 @@ export const getSessions = async (req, res) => {
   }
 };
 
+/** Old answers may cite materials that this user can no longer open. */
+const hideUnreadableSources = async (session, user) => {
+  const sources = session.messages.flatMap((message) => message.sources || []);
+  if (!sources.length) return;
+
+  const readable = await Material.distinct("fileUrl", {
+    $and: [await buildMaterialScope(user), { fileUrl: { $in: sources.map((s) => s.fileUrl) } }],
+  });
+  for (const source of sources) {
+    if (!readable.includes(source.fileUrl)) source.fileUrl = "";
+  }
+};
+
 /**
  * GET /api/chat/sessions/:id
  * Get a specific chat session with all messages
@@ -140,12 +155,13 @@ export const getSession = async (req, res) => {
     const session = await ChatSession.findOne({
       _id: req.params.id,
       user: req.user._id,
-    });
+    }).lean();
 
     if (!session) {
       return res.status(404).json({ message: "Chat session not found" });
     }
 
+    await hideUnreadableSources(session, req.user);
     res.json(session);
   } catch (error) {
     res.status(500).json({ message: error.message });

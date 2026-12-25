@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: MIT
 import User from "../models/userModel.js";
 import bcrypt from "bcryptjs";
-import { sendEmail } from "../utils/sendEmail.js";
+import { codeSentMessage, sendEmail } from "../utils/sendEmail.js";
 import { detectRoleFromEmail } from "../utils/detectRoleFromEmail.js";
 import { findUserByEmail } from "../utils/findUserByEmail.js";
 import { consumeOtp, issueOtp, OTP_PURPOSE, OTP_TTL_MINUTES } from "../utils/otp.js";
@@ -64,7 +65,7 @@ export const registerUser = async (req, res) => {
     });
     await sendVerificationCode(user);
 
-    res.status(201).json({ message: "OTP sent to your KUET email" });
+    res.status(201).json({ message: codeSentMessage("OTP sent to your KUET email") });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(400).json({ message: "This email or ID number is already in use" });
@@ -140,7 +141,9 @@ export const resendOtp = async (req, res) => {
 
     // Same answer either way, so this can't be used to look up accounts
     res.json({
-      message: "If this account needs verification, a code has been sent. Wait a minute before asking again.",
+      message: codeSentMessage(
+        "If this account needs verification, a code has been sent. Wait a minute before asking again."
+      ),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -169,7 +172,7 @@ export const forgotPassword = async (req, res) => {
     }
 
     res.status(200).json({
-      message: "If an account exists for this email, a reset code has been sent.",
+      message: codeSentMessage("If an account exists for this email, a reset code has been sent."),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

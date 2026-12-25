@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import React, { useEffect, useState } from 'react';
 import { Button } from '@mui/material';
 import toast from 'react-hot-toast';

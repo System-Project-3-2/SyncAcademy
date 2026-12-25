@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Synthetic Data Lab (Admin)
  * Generate scalable synthetic users/courses/materials/quizzes/events from the website.
@@ -211,7 +212,7 @@ const SyntheticDataLab = () => {
                       onChange={(e) => handleInputChange('realFileMode', e.target.checked)}
                     />
                   )}
-                  label="Real File Mode (generate real PDF/PPTX/TXT and upload to Cloudinary)"
+                  label="Real File Mode (generate real PDF/PPTX/TXT and store them)"
                 />
               </Grid>
 
@@ -321,7 +322,7 @@ const SyntheticDataLab = () => {
           </Alert>
 
           <Alert severity={result.realFileMode ? 'warning' : 'info'} sx={{ mb: 2 }}>
-            File mode: <strong>{result.realFileMode ? 'Real files uploaded to Cloudinary' : 'Metadata-only synthetic files'}</strong>
+            File mode: <strong>{result.realFileMode ? 'Real files stored' : 'Metadata-only synthetic files'}</strong>
           </Alert>
 
           <Button

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * AI Tutor Chat Page
  * RAG-powered chatbot that helps students learn from uploaded materials

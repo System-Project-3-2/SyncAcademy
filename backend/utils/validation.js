@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 const MAX_PAGE_SIZE = 200;
 
 /** Make user text safe to use inside a regular expression. */

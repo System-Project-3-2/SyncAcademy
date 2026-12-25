@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Pages Index
  * Export all admin pages from a single point

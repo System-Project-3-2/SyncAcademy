@@ -1,68 +1,121 @@
-// Choose embedding provider: 'openai' or 'huggingface'
-const EMBEDDING_PROVIDER = process.env.EMBEDDING_PROVIDER || "huggingface";
-
-// ============= OpenAI Embedding =============
+// SPDX-License-Identifier: MIT
+/**
+ * Turns text into vectors for search and the tutor.
+ *
+ * EMBEDDING_PROVIDER chooses where that happens:
+ *   ollama       local, no account needed
+ *   huggingface  hosted, needs HUGGINGFACE_API_KEY
+ *   openai       hosted, needs OPENAI_API_KEY
+ *
+ * Vectors from different models can't be compared. After changing the provider or
+ * the model, materials must be uploaded again.
+ */
 import OpenAI from "openai";
+import { UserFacingError } from "../utils/aiErrors.js";
+
+const unavailable = (reason) => new UserFacingError(`AI search is unavailable: ${reason}`, 503);
+
+const requireKey = (name, provider) => {
+  if (!process.env[name]) {
+    throw unavailable(`EMBEDDING_PROVIDER is "${provider}", but ${name} is not set on the server.`);
+  }
+  return process.env[name];
+};
+
+const send = async (provider, url, options) => {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    console.error(`[Embeddings] ${provider} is unreachable:`, error.cause?.message || error.message);
+    throw unavailable(
+      provider === "Ollama"
+        ? "Ollama is not running. Start it with 'ollama serve' and try again."
+        : `${provider} could not be reached. Please try again later.`
+    );
+  }
+};
 
 // Created on first use: the constructor throws when OPENAI_API_KEY is missing,
 // which would stop the server from starting even when OpenAI isn't used.
 let openai;
 
-const embedWithOpenAI = async (text) => {
-  openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const response = await openai.embeddings.create({
-    model: "text-embedding-3-large",
-    input: text,
-  });
-  return response.data[0].embedding;
+const PROVIDERS = {
+  ollama: {
+    modelVariable: "OLLAMA_EMBEDDING_MODEL",
+    defaultModel: "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16",
+    embed: async (text, model) => {
+      const baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
+      const response = await send("Ollama", `${baseUrl}/api/embed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, input: text }),
+      });
+      if (response.status === 404) {
+        throw unavailable(`the embedding model is not installed. Run 'ollama pull ${model}' and try again.`);
+      }
+      if (!response.ok) throw new Error(`Ollama embedding error: ${await response.text()}`);
+      return (await response.json()).embeddings[0];
+    },
+  },
+
+  huggingface: {
+    modelVariable: "HUGGINGFACE_EMBEDDING_MODEL",
+    defaultModel: "BAAI/bge-small-en-v1.5",
+    embed: async (text, model) => {
+      const key = requireKey("HUGGINGFACE_API_KEY", "huggingface");
+      const response = await send(
+        "Hugging Face",
+        `https://router.huggingface.co/hf-inference/models/${model}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            "x-wait-for-model": "true",
+          },
+          body: JSON.stringify({ inputs: text }),
+        }
+      );
+      if (!response.ok) throw new Error(`Hugging Face API error: ${await response.text()}`);
+      const embedding = await response.json();
+      // Some models return the vector inside another array
+      return Array.isArray(embedding?.[0]) ? embedding[0] : embedding;
+    },
+  },
+
+  openai: {
+    modelVariable: "OPENAI_EMBEDDING_MODEL",
+    defaultModel: "text-embedding-3-large",
+    embed: async (text, model) => {
+      openai ??= new OpenAI({ apiKey: requireKey("OPENAI_API_KEY", "openai") });
+      const response = await openai.embeddings.create({ model, input: text });
+      return response.data[0].embedding;
+    },
+  },
 };
 
-// ============= Hugging Face Embedding (FREE) =============
-// Using BAAI/bge-small-en-v1.5 - optimized for embeddings via TEI
-const HF_MODEL = "BAAI/bge-small-en-v1.5";
+export const EMBEDDING_PROVIDERS = Object.keys(PROVIDERS);
 
-const embedWithHuggingFace = async (text) => {
-  const HF_API_KEY = process.env.HUGGINGFACE_API_KEY;
-  if (!HF_API_KEY) {
-    throw new Error("HUGGINGFACE_API_KEY is not set in backend/.env");
+/** The provider and model in use. Read each time, so tests can change them. */
+export const embeddingConfig = () => {
+  const name = (process.env.EMBEDDING_PROVIDER || "huggingface").trim().toLowerCase();
+  const provider = PROVIDERS[name];
+  if (!provider) {
+    throw unavailable(
+      `EMBEDDING_PROVIDER is "${name}", but it must be one of: ${EMBEDDING_PROVIDERS.join(", ")}.`
+    );
   }
-  
-  // Use the Text Embeddings Inference (TEI) endpoint
-  const response = await fetch(
-    `https://router.huggingface.co/hf-inference/models/${HF_MODEL}`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${HF_API_KEY}`,
-        "Content-Type": "application/json",
-        "x-wait-for-model": "true",
-      },
-      body: JSON.stringify({
-        inputs: text,
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Hugging Face API error: ${error}`);
-  }
-
-  const embedding = await response.json();
-  
-  // Handle nested array response - flatten if needed
-  if (Array.isArray(embedding) && Array.isArray(embedding[0])) {
-    return embedding[0];
-  }
-  
-  return embedding;
+  return {
+    provider: name,
+    model: process.env[provider.modelVariable] || provider.defaultModel,
+    embed: provider.embed,
+  };
 };
 
-// ============= Main Export =============
+export const ollamaEmbeddingModel = () =>
+  process.env[PROVIDERS.ollama.modelVariable] || PROVIDERS.ollama.defaultModel;
+
 export const embedText = async (text) => {
-  if (EMBEDDING_PROVIDER === "openai") {
-    return embedWithOpenAI(text);
-  } else {
-    return embedWithHuggingFace(text);
-  }
+  const { embed, model } = embeddingConfig();
+  return embed(text, model);
 };

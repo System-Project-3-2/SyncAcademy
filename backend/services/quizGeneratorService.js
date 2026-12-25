@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
 import { generateChatJSON } from "./ollamaService.js";
@@ -38,7 +39,9 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
     .lean();
 
   if (!chunks.length) {
-    throw new UserFacingError("No processed text chunks found. Material content may not have been extracted.");
+    throw new UserFacingError(
+      "These materials have no text that AI can use. If they were added while AI was unavailable, add them again."
+    );
   }
 
   // 3. Select a diverse subset of chunks — prefer longer, more informative ones.
@@ -69,6 +72,7 @@ export const generateQuiz = async (courseNo, numQuestions = 5, difficulty = "med
       if (isAiOffline(err)) {
         throw new UserFacingError("The AI model is offline. Please try again later.", 503);
       }
+      if (err instanceof UserFacingError) throw err; // would fail for every chunk
       console.warn(`[QuizGen] Failed to generate from chunk: ${err.message}`);
       // Continue with other chunks
     }

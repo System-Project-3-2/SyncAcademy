@@ -71,7 +71,7 @@ Operational feasibility considerations:
 - Embedding provider can switch between Hugging Face and OpenAI by env settings.
 
 Resource feasibility:
-- Backend targets Node 18.x.
+- Backend supports Node 20.19+, 22.13+ and 24.
 - ML training pipeline exists in Python scripts; can run smoke mode for fast validation.
 - Suitable for a 2-person capstone team with phased delivery.
 
@@ -217,7 +217,7 @@ sequenceDiagram
 ### 3.1 Technology Stack
 
 Backend:
-- Node.js 18.x, Express, Mongoose, JWT, bcrypt, multer.
+- Node.js 24, Express, Mongoose, JWT, bcrypt, multer.
 - Cloudinary for file storage, nodemailer for email/OTP.
 - OpenAI client + Hugging Face API for embeddings, Ollama for local LLM.
 

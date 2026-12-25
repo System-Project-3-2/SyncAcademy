@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Common Components Index
  * Export all common components from a single point

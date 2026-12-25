@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * CreateEvent
  * Teacher creates a new academic event.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import cron from "node-cron";
 import Feedback from "../models/feedbackModel.js";
 

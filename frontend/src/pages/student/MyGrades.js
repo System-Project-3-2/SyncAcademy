@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * MyGrades Page (Student)
  * Shows all graded/submitted assignments across all courses

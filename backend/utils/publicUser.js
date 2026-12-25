@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /** The only user fields that are ever sent to that user's own client. */
 export const toPublicUser = (user) => ({
   _id: user._id,

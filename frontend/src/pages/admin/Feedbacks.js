@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Admin Feedbacks Page
  * View and manage all feedbacks (same as teacher but with admin context)

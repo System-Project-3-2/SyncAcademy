@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Test emails for development. They need ALLOW_TEST_EMAILS=true and are always
 // ignored when NODE_ENV=production.
 const TEST_EMAILS = {

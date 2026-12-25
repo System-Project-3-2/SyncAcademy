@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * FeedbackCard Component
  * Displays a feedback item with status and optional response

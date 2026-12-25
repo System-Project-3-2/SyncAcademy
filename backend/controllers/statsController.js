@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Statistics Controller
  * Provides dashboard statistics for different user roles

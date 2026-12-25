@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Synthetic Data Controller
  * Generates and removes demo teachers, students, courses and activity (admin only)
@@ -18,8 +19,7 @@ import Quiz from "../models/quizModel.js";
 import Enrollment from "../models/enrollmentModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
-import uploadToCloudinary from "../utils/cloudinaryUpload.js";
-import deletefromCloudinary from "../utils/cloudinaryDelete.js";
+import { deleteFile, saveFile } from "../utils/fileStorage.js";
 
 const require = createRequire(import.meta.url);
 const PptxGenJS = require("pptxgenjs");
@@ -142,7 +142,7 @@ const buildMaterialArtifact = async ({ ns, courseNo, topic, index, realFileMode 
     await fs.writeFile(tempPath, `${title}\n\n${contentLines.map((l) => `- ${l}`).join("\n")}\n`, "utf8");
   }
 
-  const fileUrl = await uploadToCloudinary(tempPath);
+  const fileUrl = await saveFile(tempPath);
 
   return {
     type,
@@ -501,7 +501,7 @@ export const generateSyntheticData = async (req, res) => {
       for (const url of uploadedFileUrls) {
         if (!url) continue;
           try {
-            await deletefromCloudinary(url);
+            await deleteFile(url);
           } catch {
             // ignore individual cloud cleanup errors
           }
@@ -659,7 +659,7 @@ export const cleanupSyntheticData = async (req, res) => {
       let cloudinaryAssetsDeleteFailed = 0;
       for (const fileUrl of uniqueUrls) {
         try {
-          await deletefromCloudinary(fileUrl);
+          await deleteFile(fileUrl);
           cloudinaryAssetsDeleted += 1;
         } catch {
           cloudinaryAssetsDeleteFailed += 1;

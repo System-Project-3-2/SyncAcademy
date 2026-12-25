@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import "dotenv/config";
 import mongoose from "mongoose";
 import Course from "../models/courseModel.js";

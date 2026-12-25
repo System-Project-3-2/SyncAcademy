@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import Assignment from "../models/assignmentModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import Submission from "../models/submissionModel.js";

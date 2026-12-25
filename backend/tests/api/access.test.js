@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import PDFDocument from "pdfkit";
