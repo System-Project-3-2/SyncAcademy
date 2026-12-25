@@ -22,7 +22,7 @@ const searchHistorySchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Index for fast lookups

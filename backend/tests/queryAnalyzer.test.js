@@ -26,7 +26,11 @@ test("simple questions are searched as they are", () => {
 test("a comparison is also searched by each side", () => {
   const { complexity, expandedQueries } = analyzeQuery("Compare quick sort and merge sort");
   assert.equal(complexity, "moderate");
-  assert.deepEqual(expandedQueries, ["Compare quick sort and merge sort", "quick sort", "merge sort"]);
+  assert.deepEqual(expandedQueries, [
+    "Compare quick sort and merge sort",
+    "quick sort",
+    "merge sort",
+  ]);
 });
 
 test("a long question with several parts is split", () => {

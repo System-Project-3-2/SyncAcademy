@@ -27,7 +27,9 @@ export const submitAssignment = async (req, res) => {
 
     // Block new/updated submissions once results are published
     if (assignment.isResultPublished) {
-      return res.status(403).json({ message: "Submissions are closed. Results have been published." });
+      return res
+        .status(403)
+        .json({ message: "Submissions are closed. Results have been published." });
     }
 
     // Check enrollment
@@ -49,7 +51,9 @@ export const submitAssignment = async (req, res) => {
     const now = new Date();
     const isLate = assignment.dueDate ? now > new Date(assignment.dueDate) : false;
     if (isLate && !assignment.allowLateSubmission) {
-      return res.status(403).json({ message: "Late submission is not allowed for this assignment" });
+      return res
+        .status(403)
+        .json({ message: "Late submission is not allowed for this assignment" });
     }
 
     // Check if already submitted
@@ -66,7 +70,11 @@ export const submitAssignment = async (req, res) => {
       fileName = req.file.originalname;
       // Remove the replaced file only once the new one is safely stored
       if (existing?.fileUrl) {
-        try { await deleteFile(existing.fileUrl); } catch { /* best effort */ }
+        try {
+          await deleteFile(existing.fileUrl);
+        } catch {
+          /* best effort */
+        }
       }
     }
 
@@ -213,8 +221,14 @@ export const gradeSubmission = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    if (!Number.isFinite(Number(grade)) || Number(grade) < 0 || Number(grade) > assignment.totalMarks) {
-      return res.status(400).json({ message: `Grade must be between 0 and ${assignment.totalMarks}` });
+    if (
+      !Number.isFinite(Number(grade)) ||
+      Number(grade) < 0 ||
+      Number(grade) > assignment.totalMarks
+    ) {
+      return res
+        .status(400)
+        .json({ message: `Grade must be between 0 and ${assignment.totalMarks}` });
     }
 
     const submission = await Submission.findOne({
@@ -325,7 +339,11 @@ export const saveEvaluatedFile = async (req, res) => {
 
     // Delete old evaluated file if exists
     if (submission.evaluatedFileUrl) {
-      try { await deleteFile(submission.evaluatedFileUrl); } catch { /* best effort */ }
+      try {
+        await deleteFile(submission.evaluatedFileUrl);
+      } catch {
+        /* best effort */
+      }
     }
 
     const fileUrl = await saveFile(req.file.path);
@@ -389,10 +407,12 @@ export const toggleEvaluatedVisibility = async (req, res) => {
             student.email,
             "Evaluated Script Available",
             `Your evaluated script for "${assignment.title}" is now available.`,
-            { name: student.name, link: evalLink }
+            { name: student.name, link: evalLink },
           ).catch(() => {});
         }
-      } catch { /* best effort */ }
+      } catch {
+        /* best effort */
+      }
     }
   } catch (error) {
     res.status(500).json({ message: error.message });

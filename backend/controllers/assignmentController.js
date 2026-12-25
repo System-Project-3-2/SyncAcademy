@@ -9,7 +9,10 @@ import { deleteFile, parseRemovedFiles, saveFile } from "../utils/fileStorage.js
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
-import { removeAssignmentSignals, syncAssignmentSignals } from "../services/assignmentSignalService.js";
+import {
+  removeAssignmentSignals,
+  syncAssignmentSignals,
+} from "../services/assignmentSignalService.js";
 import { parsePagination } from "../utils/validation.js";
 import { createResultSheet } from "../services/resultSheetService.js";
 
@@ -22,7 +25,8 @@ import { createResultSheet } from "../services/resultSheetService.js";
  */
 export const createAssignment = async (req, res) => {
   try {
-    const { courseId, title, description, dueDate, totalMarks, isPublished, allowLateSubmission } = req.body;
+    const { courseId, title, description, dueDate, totalMarks, isPublished, allowLateSubmission } =
+      req.body;
 
     if (!courseId || !title) {
       return res.status(400).json({ message: "courseId and title are required" });
@@ -30,7 +34,9 @@ export const createAssignment = async (req, res) => {
 
     const canManage = await canManageCourse(req.user._id, courseId, req.user.role);
     if (!canManage) {
-      return res.status(403).json({ message: "You can only create assignments in your own courses" });
+      return res
+        .status(403)
+        .json({ message: "You can only create assignments in your own courses" });
     }
 
     const uploadedAttachments = await uploadAttachments(req.files || []);
@@ -42,8 +48,12 @@ export const createAssignment = async (req, res) => {
       description: description ? description.trim() : "",
       dueDate: dueDate || undefined,
       totalMarks: totalMarks ? Number(totalMarks) : 100,
-      isPublished: isPublished !== undefined ? isPublished === "true" || isPublished === true : true,
-      allowLateSubmission: allowLateSubmission !== undefined ? allowLateSubmission === "true" || allowLateSubmission === true : true,
+      isPublished:
+        isPublished !== undefined ? isPublished === "true" || isPublished === true : true,
+      allowLateSubmission:
+        allowLateSubmission !== undefined
+          ? allowLateSubmission === "true" || allowLateSubmission === true
+          : true,
       attachments: uploadedAttachments,
     });
 
@@ -190,25 +200,40 @@ export const updateAssignment = async (req, res) => {
       return res.status(403).json({ message: "You can only edit assignments in your own courses" });
     }
 
-    const { title, description, dueDate, totalMarks, isPublished, removeAttachments, allowLateSubmission } = req.body;
+    const {
+      title,
+      description,
+      dueDate,
+      totalMarks,
+      isPublished,
+      removeAttachments,
+      allowLateSubmission,
+    } = req.body;
 
     if (title) assignment.title = title.trim();
     if (description !== undefined) assignment.description = description.trim();
     if (dueDate !== undefined) assignment.dueDate = dueDate || undefined;
     if (totalMarks !== undefined) assignment.totalMarks = Number(totalMarks);
-    if (isPublished !== undefined) assignment.isPublished = isPublished === "true" || isPublished === true;
-    if (allowLateSubmission !== undefined) assignment.allowLateSubmission = allowLateSubmission === "true" || allowLateSubmission === true;
+    if (isPublished !== undefined)
+      assignment.isPublished = isPublished === "true" || isPublished === true;
+    if (allowLateSubmission !== undefined)
+      assignment.allowLateSubmission =
+        allowLateSubmission === "true" || allowLateSubmission === true;
 
     // Remove specified attachments
     if (removeAttachments) {
       const toRemove = parseRemovedFiles(removeAttachments);
       // Only this assignment's own files: the list comes from the client
-      for (const { fileUrl } of assignment.attachments.filter((a) => toRemove.includes(a.fileUrl))) {
-        try { await deleteFile(fileUrl); } catch { /* best effort */ }
+      for (const { fileUrl } of assignment.attachments.filter((a) =>
+        toRemove.includes(a.fileUrl),
+      )) {
+        try {
+          await deleteFile(fileUrl);
+        } catch {
+          /* best effort */
+        }
       }
-      assignment.attachments = assignment.attachments.filter(
-        (a) => !toRemove.includes(a.fileUrl)
-      );
+      assignment.attachments = assignment.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
 
     // Upload new attachments
@@ -241,19 +266,29 @@ export const deleteAssignment = async (req, res) => {
 
     const canManage = await canManageCourse(req.user._id, assignment.course, req.user.role);
     if (!canManage) {
-      return res.status(403).json({ message: "You can only delete assignments in your own courses" });
+      return res
+        .status(403)
+        .json({ message: "You can only delete assignments in your own courses" });
     }
 
     // Delete attachment files
     for (const att of assignment.attachments) {
-      try { await deleteFile(att.fileUrl); } catch { /* best effort */ }
+      try {
+        await deleteFile(att.fileUrl);
+      } catch {
+        /* best effort */
+      }
     }
 
     // Delete submission files
     const submissions = await Submission.find({ assignment: assignment._id }).lean();
     for (const sub of submissions) {
       if (sub.fileUrl) {
-        try { await deleteFile(sub.fileUrl); } catch { /* best effort */ }
+        try {
+          await deleteFile(sub.fileUrl);
+        } catch {
+          /* best effort */
+        }
       }
     }
 
@@ -291,13 +326,16 @@ export const publishResult = async (req, res) => {
     if (publish) {
       // Can take a while for a large class, so don't keep the teacher waiting
       syncAssignmentSignals(assignment).catch((error) =>
-        console.error("[Assignments] Could not update mastery:", error.message)
+        console.error("[Assignments] Could not update mastery:", error.message),
       );
     } else {
       await removeAssignmentSignals(assignment);
     }
 
-    res.json({ message: publish ? "Result published" : "Result unpublished", isResultPublished: assignment.isResultPublished });
+    res.json({
+      message: publish ? "Result published" : "Result unpublished",
+      isResultPublished: assignment.isResultPublished,
+    });
 
     // Non-blocking: notify enrolled students when result is published
     if (publish) {

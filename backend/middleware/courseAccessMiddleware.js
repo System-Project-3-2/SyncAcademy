@@ -16,4 +16,7 @@ const guard = (check, message) => async (req, res, next) => {
 export const requireCourseAccess = guard(canAccessCourse, "You do not have access to this course");
 
 /** The course's teachers and admins. */
-export const requireCourseManager = guard(canManageCourse, "You can only do this in your own courses");
+export const requireCourseManager = guard(
+  canManageCourse,
+  "You can only do this in your own courses",
+);

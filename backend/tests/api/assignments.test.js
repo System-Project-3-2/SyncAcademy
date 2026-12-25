@@ -5,7 +5,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { api, as, Assignment, createCourse, createUser, enroll, sentEmails, Submission, waitUntil } from "./setup.js";
+import {
+  api,
+  as,
+  Assignment,
+  createCourse,
+  createUser,
+  enroll,
+  sentEmails,
+  Submission,
+  waitUntil,
+} from "./setup.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "assignment-test-"));
@@ -17,7 +27,7 @@ let teacher, otherTeacher, student, classmate, outsider, course;
 
 before(async () => {
   [teacher, otherTeacher, student, classmate, outsider] = await Promise.all(
-    ["teacher", "teacher", "student", "student", "student"].map((role) => createUser(role))
+    ["teacher", "teacher", "student", "student", "student"].map((role) => createUser(role)),
   );
   course = await createCourse(teacher);
   await enroll(student, course);
@@ -25,15 +35,27 @@ before(async () => {
 });
 
 const create = (fields = {}) =>
-  Assignment.create({ course: course._id, createdBy: teacher._id, title: "Homework", totalMarks: 10, ...fields });
+  Assignment.create({
+    course: course._id,
+    createdBy: teacher._id,
+    title: "Homework",
+    totalMarks: 10,
+    ...fields,
+  });
 const submitFile = (user, assignment, content) =>
-  as(user).post(`/api/assignments/${assignment._id}/submit`).attach("file", Buffer.from(content), "answer.pdf");
+  as(user)
+    .post(`/api/assignments/${assignment._id}/submit`)
+    .attach("file", Buffer.from(content), "answer.pdf");
 const download = async (url) => (await api.get(new URL(url).pathname)).body.toString();
 
 test("a teacher creates, edits and deletes an assignment", async () => {
   const post = (user) =>
-    as(user).post("/api/assignments").field("courseId", String(course._id)).field("title", "Lab 1")
-      .field("totalMarks", "20").attach("attachments", Buffer.from("the task"), "task.pdf");
+    as(user)
+      .post("/api/assignments")
+      .field("courseId", String(course._id))
+      .field("title", "Lab 1")
+      .field("totalMarks", "20")
+      .attach("attachments", Buffer.from("the task"), "task.pdf");
   assert.equal((await post(student)).status, 403);
   assert.equal((await post(otherTeacher)).status, 403);
   assert.equal((await as(teacher).post("/api/assignments", { courseId: course._id })).status, 400);
@@ -42,11 +64,15 @@ test("a teacher creates, edits and deletes an assignment", async () => {
   assert.equal(status, 201);
   assert.equal(body.totalMarks, 20);
   assert.equal(await download(body.attachments[0].fileUrl), "the task");
-  await waitUntil(() => sentEmails.some((mail) => mail.to === student.email && /Lab 1/.test(mail.text)));
+  await waitUntil(() =>
+    sentEmails.some((mail) => mail.to === student.email && /Lab 1/.test(mail.text)),
+  );
 
   const url = `/api/assignments/${body._id}`;
   assert.equal((await as(otherTeacher).put(url, { title: "x" })).status, 403);
-  const edited = (await as(teacher).put(url, { title: "Lab 2", dueDate: "2030-01-01", isPublished: false })).body;
+  const edited = (
+    await as(teacher).put(url, { title: "Lab 2", dueDate: "2030-01-01", isPublished: false })
+  ).body;
   assert.equal(edited.title, "Lab 2");
   assert.equal(edited.totalMarks, 20);
   assert.equal((await as(student).get(url)).status, 404, "drafts are hidden from students");
@@ -62,7 +88,8 @@ test("a teacher creates, edits and deletes an assignment", async () => {
 
 test("only a disallowed file type is refused", async () => {
   const assignment = await create();
-  const res = await as(student).post(`/api/assignments/${assignment._id}/submit`)
+  const res = await as(student)
+    .post(`/api/assignments/${assignment._id}/submit`)
     .attach("file", Buffer.from("x"), "virus.exe");
   assert.equal(res.status, 400);
   assert.match(res.body.message, /allowed/);
@@ -119,13 +146,18 @@ test("grades stay hidden until the result is published", async () => {
   assert.equal((await grade(teacher, { grade: 11 })).status, 400);
   assert.equal((await grade(teacher, { grade: 7, feedback: "Good" })).status, 200);
   assert.deepEqual((await as(teacher).get(`${url}/submissions`)).body.stats, {
-    totalEnrolled: 2, totalSubmitted: 1, totalGraded: 1,
+    totalEnrolled: 2,
+    totalSubmitted: 1,
+    totalGraded: 1,
   });
 
   const seen = async () => ({
-    grades: (await as(student).get("/api/assignments/my-grades")).body.find((s) => s._id === submission._id),
-    listed: (await as(student).get(`/api/assignments/course/${course._id}`)).body.assignments
-      .find((a) => a._id === String(assignment._id)),
+    grades: (await as(student).get("/api/assignments/my-grades")).body.find(
+      (s) => s._id === submission._id,
+    ),
+    listed: (await as(student).get(`/api/assignments/course/${course._id}`)).body.assignments.find(
+      (a) => a._id === String(assignment._id),
+    ),
     dashboard: (await as(student).get("/api/stats/student")).body.performanceAnalytics.byCourse[0],
   });
 
@@ -137,26 +169,34 @@ test("grades stay hidden until the result is published", async () => {
   assert.equal(view.dashboard.gradedAssignments, 0, "the dashboard must not give the grade away");
   assert.notEqual(view.dashboard.assignmentAverage, 70);
 
-  assert.equal((await as(otherTeacher).put(`${url}/publish-result`, { publish: true })).status, 403);
+  assert.equal(
+    (await as(otherTeacher).put(`${url}/publish-result`, { publish: true })).status,
+    403,
+  );
   assert.equal((await as(teacher).put(`${url}/publish-result`, { publish: true })).status, 200);
   view = await seen();
   assert.equal(view.grades.grade, 7);
   assert.equal(view.listed.myGrade, 7);
   assert.equal(view.dashboard.gradedAssignments, 1);
   assert.equal(view.dashboard.assignmentAverage, 70);
-  await waitUntil(() => sentEmails.some((mail) => mail.to === student.email && /Result Published/.test(mail.subject)));
+  await waitUntil(() =>
+    sentEmails.some((mail) => mail.to === student.email && /Result Published/.test(mail.subject)),
+  );
 });
 
 test("a marked script is shown only when the teacher allows it", async () => {
   const assignment = await create();
   const { body: submission } = await submitFile(student, assignment, "answer");
   const url = `/api/assignments/${assignment._id}/submissions/${submission._id}`;
-  const upload = (user) => as(user).put(`${url}/evaluate`).attach("evaluatedFile", Buffer.from("marked"), "m.pdf");
+  const upload = (user) =>
+    as(user).put(`${url}/evaluate`).attach("evaluatedFile", Buffer.from("marked"), "m.pdf");
   assert.equal((await upload(otherTeacher)).status, 403);
   assert.equal((await as(teacher).put(`${url}/evaluate`)).status, 400);
   assert.equal((await upload(teacher)).status, 200);
 
-  const seen = async () => (await as(student).get(`/api/assignments/${assignment._id}/my-submission`)).body.evaluatedFileUrl;
+  const seen = async () =>
+    (await as(student).get(`/api/assignments/${assignment._id}/my-submission`)).body
+      .evaluatedFileUrl;
   assert.equal(await seen(), "");
   assert.equal((await as(otherTeacher).put(`${url}/toggle-evaluated`, { show: true })).status, 403);
   assert.equal((await as(teacher).put(`${url}/toggle-evaluated`, { show: true })).status, 200);
@@ -169,7 +209,9 @@ test("the result sheet is a PDF for the teacher", async () => {
   const assignment = await create({ dueDate: new Date() });
   const { body: submission } = await submitFile(student, assignment, "answer");
   await submitFile(classmate, assignment, "answer");
-  await as(teacher).put(`/api/assignments/${assignment._id}/submissions/${submission._id}/grade`, { grade: 9 });
+  await as(teacher).put(`/api/assignments/${assignment._id}/submissions/${submission._id}/grade`, {
+    grade: 9,
+  });
 
   const url = `/api/assignments/${assignment._id}/result-sheet`;
   assert.equal((await as(student).post(url)).status, 403);

@@ -72,9 +72,7 @@ export const scoreMaterialsAgainstWeakTopics = ({
   limit = DEFAULT_LIMIT,
 }) => {
   const safeLimit = toSafeLimit(limit);
-  const weakByKey = new Map(
-    weakTopics.map((topic) => [normalizeTopicName(topic.topicId), topic])
-  );
+  const weakByKey = new Map(weakTopics.map((topic) => [normalizeTopicName(topic.topicId), topic]));
 
   const candidates = [];
 

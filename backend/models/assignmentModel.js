@@ -52,7 +52,7 @@ const assignmentSchema = new mongoose.Schema(
       default: "",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 assignmentSchema.index({ course: 1, createdAt: -1 });

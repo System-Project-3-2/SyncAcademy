@@ -65,18 +65,16 @@ const weightedAccuracy = (events) => {
 
 const toDate = (value) => new Date(value instanceof Date ? value : String(value));
 
-const daysDiff = (a, b) => Math.max(0, (toDate(a).getTime() - toDate(b).getTime()) / (1000 * 60 * 60 * 24));
+const daysDiff = (a, b) =>
+  Math.max(0, (toDate(a).getTime() - toDate(b).getTime()) / (1000 * 60 * 60 * 24));
 
 export const buildFeatureRows = (events, options = {}) => {
-  const {
-    rollingWindows = [3, 5, 10],
-    includeOnlyQuestionEvents = true,
-  } = options;
+  const { rollingWindows = [3, 5, 10], includeOnlyQuestionEvents = true } = options;
 
   if (!Array.isArray(events) || events.length === 0) return [];
 
   const sorted = [...events].sort(
-    (a, b) => toDate(a.eventTimestamp).getTime() - toDate(b.eventTimestamp).getTime()
+    (a, b) => toDate(a.eventTimestamp).getTime() - toDate(b.eventTimestamp).getTime(),
   );
 
   const filtered = includeOnlyQuestionEvents ? sorted.filter(isQuestionLike) : sorted;
@@ -105,7 +103,12 @@ export const buildFeatureRows = (events, options = {}) => {
       overall_attempts_total_before: history.length,
       overall_acc_total_before: accuracy(history),
       days_since_topic_practice: topicHistory.length
-        ? Number(daysDiff(event.eventTimestamp, topicHistory[topicHistory.length - 1].eventTimestamp).toFixed(4))
+        ? Number(
+            daysDiff(
+              event.eventTimestamp,
+              topicHistory[topicHistory.length - 1].eventTimestamp,
+            ).toFixed(4),
+          )
         : null,
     };
 

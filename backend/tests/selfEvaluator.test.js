@@ -5,7 +5,9 @@ import { runSelfEvaluation } from "../services/selfEvaluator.js";
 
 const { fetch } = globalThis;
 const { log, warn } = console;
-beforeEach(() => { console.log = console.warn = () => {}; });
+beforeEach(() => {
+  console.log = console.warn = () => {};
+});
 afterEach(() => {
   globalThis.fetch = fetch;
   Object.assign(console, { log, warn });
@@ -17,15 +19,29 @@ const evaluate = (reply, options = {}) => {
     return Response.json({ message: { content: reply } });
   };
   return runSelfEvaluation({
-    question: "What is a stack?", answer: "Last in, first out.", retrievedDocs: [{ text: "LIFO" }], ...options,
+    question: "What is a stack?",
+    answer: "Last in, first out.",
+    retrievedDocs: [{ text: "LIFO" }],
+    ...options,
   });
 };
 const scores = (fields = {}) =>
-  JSON.stringify({ faithfulness: 0.9, coverage: 0.8, confidence: 0.7, supported: "YES", ...fields });
+  JSON.stringify({
+    faithfulness: 0.9,
+    coverage: 0.8,
+    confidence: 0.7,
+    supported: "YES",
+    ...fields,
+  });
 
 test("a clean reply is used as it is", async () => {
   assert.deepEqual(await evaluate(scores()), {
-    faithfulness: 0.9, coverage: 0.8, confidence: 0.7, supported: "YES", parse_failed: false, pass: true,
+    faithfulness: 0.9,
+    coverage: 0.8,
+    confidence: 0.7,
+    supported: "YES",
+    parse_failed: false,
+    pass: true,
   });
 });
 
@@ -41,7 +57,11 @@ test("impossible scores are corrected", async () => {
   const strange = await evaluate(scores({ faithfulness: 7, supported: "VERDICT" }));
   assert.equal(strange.faithfulness, 0.5);
   assert.equal(strange.supported, "PARTIAL");
-  assert.equal((await evaluate(scores({ confidence: undefined }))).confidence, 0.8, "missing: uses faithfulness, capped");
+  assert.equal(
+    (await evaluate(scores({ confidence: undefined }))).confidence,
+    0.8,
+    "missing: uses faithfulness, capped",
+  );
 });
 
 test("an unsupported or weak answer does not pass", async () => {

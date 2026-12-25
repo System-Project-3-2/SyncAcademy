@@ -12,7 +12,10 @@ const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}`, import.met
 
 test("chunks end at sentences and respect the size", () => {
   const text = "One two three. Four five six! Seven eight nine? Ten.";
-  assert.deepEqual(chunkText(text, 30), ["One two three. Four five six!", "Seven eight nine? Ten."]);
+  assert.deepEqual(chunkText(text, 30), [
+    "One two three. Four five six!",
+    "Seven eight nine? Ten.",
+  ]);
   assert.deepEqual(chunkText(text, 1000), [text]);
   assert.deepEqual(chunkText("", 30), []);
 });

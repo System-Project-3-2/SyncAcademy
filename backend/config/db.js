@@ -27,12 +27,14 @@ const connectDB = async () => {
     if (mongoUri.startsWith("mongodb+srv://") && SRV_DNS_ERROR.test(error.message)) {
       try {
         const dnsServers = process.env.MONGO_DNS_SERVERS
-          ? process.env.MONGO_DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean)
+          ? process.env.MONGO_DNS_SERVERS.split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
           : ["8.8.8.8", "1.1.1.1"];
 
         dns.setServers(dnsServers);
         console.warn(
-          `[MongoDB] SRV lookup failed, retrying with DNS servers: ${dnsServers.join(", ")}`
+          `[MongoDB] SRV lookup failed, retrying with DNS servers: ${dnsServers.join(", ")}`,
         );
 
         const conn = await mongoose.connect(mongoUri, connectOptions);

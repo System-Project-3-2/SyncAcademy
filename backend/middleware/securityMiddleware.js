@@ -13,7 +13,9 @@ export const allowedOrigins = () => {
     .filter(Boolean);
   if (configured.length) return configured;
 
-  const origins = [(process.env.FRONTEND_URL || "https://syncacademy.onrender.com").replace(/\/+$/, "")];
+  const origins = [
+    (process.env.FRONTEND_URL || "https://syncacademy.onrender.com").replace(/\/+$/, ""),
+  ];
   if (process.env.NODE_ENV !== "production") {
     origins.push("http://localhost:3000", "http://127.0.0.1:3000");
   }
@@ -33,7 +35,7 @@ const hasOperatorKey = (value) => {
 /** Reject database operators such as {"$ne": ""} sent in place of plain values. */
 export const rejectQueryOperators = (req, res, next) => {
   const structuredQuery = Object.values(req.query || {}).some(
-    (value) => value !== null && typeof value === "object"
+    (value) => value !== null && typeof value === "object",
   );
   if (structuredQuery || hasOperatorKey(req.body)) {
     return res.status(400).json({ message: "Invalid request" });
@@ -97,11 +99,30 @@ const SLOW_DOWN = "You're sending requests too quickly. Please wait a moment.";
 
 export const authIpLimiter = limiter({ minutes: 15, limit: 300, key: byIp, message: TOO_MANY });
 export const loginLimiter = limiter({
-  minutes: 15, limit: 10, key: byIpAndEmail, message: TOO_MANY, skipSuccessfulRequests: true,
+  minutes: 15,
+  limit: 10,
+  key: byIpAndEmail,
+  message: TOO_MANY,
+  skipSuccessfulRequests: true,
 });
-export const otpSendLimiter = limiter({ minutes: 60, limit: 5, key: byIpAndEmail, message: TOO_MANY });
-export const otpCheckLimiter = limiter({ minutes: 15, limit: 15, key: byIpAndEmail, message: TOO_MANY });
+export const otpSendLimiter = limiter({
+  minutes: 60,
+  limit: 5,
+  key: byIpAndEmail,
+  message: TOO_MANY,
+});
+export const otpCheckLimiter = limiter({
+  minutes: 15,
+  limit: 15,
+  key: byIpAndEmail,
+  message: TOO_MANY,
+});
 export const accountLimiter = limiter({ minutes: 15, limit: 20, key: byUser, message: TOO_MANY });
 export const chatLimiter = limiter({ minutes: 1, limit: 15, key: byUser, message: SLOW_DOWN });
 export const searchLimiter = limiter({ minutes: 1, limit: 40, key: byUser, message: SLOW_DOWN });
-export const quizGenerationLimiter = limiter({ minutes: 10, limit: 10, key: byUser, message: SLOW_DOWN });
+export const quizGenerationLimiter = limiter({
+  minutes: 10,
+  limit: 10,
+  key: byUser,
+  message: SLOW_DOWN,
+});

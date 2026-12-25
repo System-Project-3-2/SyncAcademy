@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
         message: "ID number must be exactly 7 digits",
       },
     },
-    avatar: { type: String, default: '' },
+    avatar: { type: String, default: "" },
     contribution: { type: Number, default: 0 },
     isVerified: { type: Boolean, default: false },
     // New address waiting to be confirmed; `email` stays in use until then
@@ -34,7 +34,7 @@ const userSchema = new mongoose.Schema(
     otpAttempts: { type: Number, select: false },
     otpSentAt: { type: Date, select: false },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const User = mongoose.model("User", userSchema);

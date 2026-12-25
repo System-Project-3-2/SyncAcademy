@@ -51,5 +51,7 @@ test("a model that hangs is given up on", async () => {
 test("generation stops when the user leaves", async () => {
   reply = (res) => res.write(line("Hello"));
   const leaving = new AbortController();
-  await assert.rejects(ask({ signal: leaving.signal, onToken: () => leaving.abort() }), { name: "AbortError" });
+  await assert.rejects(ask({ signal: leaving.signal, onToken: () => leaving.abort() }), {
+    name: "AbortError",
+  });
 });

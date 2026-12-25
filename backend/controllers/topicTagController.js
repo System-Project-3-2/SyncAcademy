@@ -10,10 +10,7 @@ import {
   buildTopicCoverageReport,
   toTopicSlug,
 } from "../utils/topicTagValidation.js";
-import {
-  inferTopicTagsFromText,
-  mergeTopicTags,
-} from "../services/topicTaggingService.js";
+import { inferTopicTagsFromText, mergeTopicTags } from "../services/topicTaggingService.js";
 
 const sanitizeIncomingTopicTags = (topicTags, userId, source = "manual") =>
   normalizeTopicTags(
@@ -22,19 +19,31 @@ const sanitizeIncomingTopicTags = (topicTags, userId, source = "manual") =>
       source,
       taggedBy: userId,
       taggedAt: new Date(),
-    }))
+    })),
   );
 
 export const createTaxonomyEntry = async (req, res) => {
   try {
-    const { courseId, unitId, unitName, topicId, topicName, slug, subtopicId, subtopicName, description } = req.body;
+    const {
+      courseId,
+      unitId,
+      unitName,
+      topicId,
+      topicName,
+      slug,
+      subtopicId,
+      subtopicName,
+      description,
+    } = req.body;
 
     const normalizedTopicName = String(topicName || "").trim();
     const normalizedSlug = toTopicSlug(slug || topicId || normalizedTopicName);
     const normalizedTopicId = String(topicId || normalizedSlug).trim();
 
     if (!courseId || !unitId || !unitName || !normalizedTopicId || !normalizedTopicName) {
-      return res.status(400).json({ message: "courseId, unitId, unitName, topicId, topicName are required" });
+      return res
+        .status(400)
+        .json({ message: "courseId, unitId, unitName, topicId, topicName are required" });
     }
 
     const allowed = await canManageCourse(req.user._id, courseId, req.user.role);
@@ -54,7 +63,7 @@ export const createTaxonomyEntry = async (req, res) => {
         description: description || "",
         status: "active",
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
     res.status(201).json(entry);
@@ -91,7 +100,11 @@ export const createAlias = async (req, res) => {
     const entry = await TopicAlias.findOneAndUpdate(
       {
         course: courseId || null,
-        normalizedAlias: String(alias).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim(),
+        normalizedAlias: String(alias)
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim(),
         topicId,
         subtopicId: subtopicId || "",
       },
@@ -103,7 +116,7 @@ export const createAlias = async (req, res) => {
         confidence: Number(confidence ?? 0.8),
         source: source || "manual",
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
     res.status(201).json(entry);
@@ -165,7 +178,7 @@ export const autoTagQuiz = async (req, res) => {
 
     for (let i = 0; i < quiz.questions.length; i++) {
       const question = quiz.questions[i];
-      const payloadText = `${question.questionText || ""}\n${(question.explanation || "")}`;
+      const payloadText = `${question.questionText || ""}\n${question.explanation || ""}`;
       const inference = await inferTopicTagsFromText({
         text: payloadText,
         courseId: quiz.course,

@@ -123,7 +123,7 @@ const learningEventSchema = new mongoose.Schema(
       default: {},
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 learningEventSchema.index({ student: 1, topicId: 1, eventTimestamp: -1 });

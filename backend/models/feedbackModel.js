@@ -55,7 +55,7 @@ const feedbackSchema = new mongoose.Schema(
     },
   },
 
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Feedback", feedbackSchema);

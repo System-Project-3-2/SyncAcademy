@@ -30,7 +30,7 @@ const eventMarkSchema = new mongoose.Schema(
       max: 100,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Each student can have only one mark per course per event

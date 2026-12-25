@@ -84,7 +84,7 @@ const announcementSchema = new mongoose.Schema(
     links: [{ type: String, trim: true }],
     comments: [commentSchema],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Index for faster course-based queries sorted by pin + date

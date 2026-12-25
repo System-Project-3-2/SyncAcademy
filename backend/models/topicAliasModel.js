@@ -43,12 +43,12 @@ const topicAliasSchema = new mongoose.Schema(
       default: "manual",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 topicAliasSchema.index(
   { course: 1, normalizedAlias: 1, topicId: 1, subtopicId: 1 },
-  { unique: true }
+  { unique: true },
 );
 
 topicAliasSchema.pre("validate", function () {

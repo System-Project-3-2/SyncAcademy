@@ -13,10 +13,7 @@ export const normalizeTopicName = (value = "") =>
     .trim();
 
 export const toTopicSlug = (value = "") =>
-  normalizeTopicName(value)
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .trim();
+  normalizeTopicName(value).replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 
 export const normalizeTopicTags = (topicTags = []) => {
   if (!Array.isArray(topicTags)) return [];

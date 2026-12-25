@@ -62,13 +62,10 @@ const topicTaxonomySchema = new mongoose.Schema(
       default: {},
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-topicTaxonomySchema.index(
-  { course: 1, unitId: 1, topicId: 1, subtopicId: 1 },
-  { unique: true }
-);
+topicTaxonomySchema.index({ course: 1, unitId: 1, topicId: 1, subtopicId: 1 }, { unique: true });
 topicTaxonomySchema.index({ course: 1, slug: 1 }, { unique: true });
 
 const TopicTaxonomy = mongoose.model("TopicTaxonomy", topicTaxonomySchema);

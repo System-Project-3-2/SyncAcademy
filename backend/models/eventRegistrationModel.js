@@ -14,7 +14,7 @@ const eventRegistrationSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // A student can only register for an event once

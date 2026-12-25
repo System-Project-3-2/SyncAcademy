@@ -7,8 +7,19 @@ import os from "node:os";
 import path from "node:path";
 import mongoose from "mongoose";
 import {
-  api, as, Assignment, createCourse, createMaterial, createUser, enroll, fakeModel, LearningEvent,
-  Material, MaterialChunk, TopicMastery, User,
+  api,
+  as,
+  Assignment,
+  createCourse,
+  createMaterial,
+  createUser,
+  enroll,
+  fakeModel,
+  LearningEvent,
+  Material,
+  MaterialChunk,
+  TopicMastery,
+  User,
 } from "./setup.js";
 import { DEMO_PASSWORD, DEMO_USERS } from "../../demo/demoCourse.js";
 import { seedDemo } from "../../demo/seedDemo.js";
@@ -52,7 +63,8 @@ test("the demo seed gives each role a working login, and search finds the course
 
   const search = await as(users.student).post("/api/search", {
     // The fake embeddings compare words, so this repeats a passage from the notes
-    query: "Separate chaining keeps a linked list of entries in each bucket. A new entry is added to the list of its bucket",
+    query:
+      "Separate chaining keeps a linked list of entries in each bucket. A new entry is added to the list of its bucket",
   });
   assert.equal(search.status, 200);
   assert.equal(search.body[0].title, "Hash Tables");
@@ -61,7 +73,10 @@ test("the demo seed gives each role a working login, and search finds the course
   assert.equal(file.headers["content-type"], "application/pdf");
 
   const sorting = await TopicMastery.findOne({ student: users.student._id, topicId: "sorting" });
-  const lists = await TopicMastery.findOne({ student: users.student._id, topicId: "arrays-and-linked-lists" });
+  const lists = await TopicMastery.findOne({
+    student: users.student._id,
+    topicId: "arrays-and-linked-lists",
+  });
   assert.ok(sorting.masteryScore < 0.5 && lists.masteryScore > 0.5);
   assert.equal(await LearningEvent.countDocuments({ "metadata.demo": { $ne: true } }), 0);
 });
@@ -147,7 +162,8 @@ test("local material files follow the access rules of the material", async () =>
   const expired = `/api/files/1/${signature}/${name}`;
   const other = `/api/files/${expiresAt}/${signature}/${name.replace(/^./, (c) => (c === "a" ? "b" : "a"))}`;
   const outside = `/api/files/${expiresAt}/${signature}/..%2F..%2Fpackage.json`;
-  for (const bad of [longer, expired, other, outside]) assert.equal((await api.get(bad)).status, 403, bad);
+  for (const bad of [longer, expired, other, outside])
+    assert.equal((await api.get(bad)).status, 403, bad);
 
   // The stored address never leaves the server
   for (const url of ["/api/materials", `/api/materials/${material._id}`]) {
@@ -162,7 +178,12 @@ test("text from a user is never turned into a file link", async () => {
   const teacher = await createUser("teacher");
   const course = await createCourse(teacher);
   const fileUrl = await storeFile("secret", ".pdf");
-  await as(teacher).post("/api/announcements", { courseId: course._id, title: "Hi", content: fileUrl, links: [fileUrl] });
+  await as(teacher).post("/api/announcements", {
+    courseId: course._id,
+    title: "Hi",
+    content: fileUrl,
+    links: [fileUrl],
+  });
   const { text } = await as(teacher).get(`/api/announcements/course/${course._id}`);
   assert.ok(text.includes(fileUrl) && !text.includes("/api/files/"));
 });
@@ -179,12 +200,19 @@ test("assignment files can be removed with the link the client was given", async
   const course = await createCourse(teacher);
   const [mine, foreign] = [await storeFile("mine", ".pdf"), await storeFile("foreign", ".pdf")];
   const assignment = await Assignment.create({
-    course: course._id, createdBy: teacher._id, title: "A", totalMarks: 10,
-    attachments: [{ fileName: "a.pdf", fileUrl: mine }], resultSheetUrl: foreign,
+    course: course._id,
+    createdBy: teacher._id,
+    title: "A",
+    totalMarks: 10,
+    attachments: [{ fileName: "a.pdf", fileUrl: mine }],
+    resultSheetUrl: foreign,
   });
   const student = await createUser();
   await enroll(student, course);
-  assert.equal((await as(student).get(`/api/assignments/${assignment._id}`)).body.resultSheetUrl, undefined);
+  assert.equal(
+    (await as(student).get(`/api/assignments/${assignment._id}`)).body.resultSheetUrl,
+    undefined,
+  );
 
   const { body } = await as(teacher).get(`/api/assignments/${assignment._id}`);
   assert.ok(body.resultSheetUrl);
@@ -193,7 +221,10 @@ test("assignment files can be removed with the link the client was given", async
   });
   assert.equal((await Assignment.findById(assignment._id)).attachments.length, 0);
   assert.ok(!fs.existsSync(path.join(folder, mine.slice(8))));
-  assert.ok(fs.existsSync(path.join(folder, foreign.slice(8))), "only the assignment's attachments are deleted");
+  assert.ok(
+    fs.existsSync(path.join(folder, foreign.slice(8))),
+    "only the assignment's attachments are deleted",
+  );
 });
 
 test("old tutor sources lose their link when the student leaves the course", async () => {
@@ -201,22 +232,35 @@ test("old tutor sources lose their link when the student leaves the course", asy
   const course = await createCourse(teacher);
   const student = await createUser();
   const enrollment = await enroll(student, course);
-  await createMaterial(course, teacher, "binary search trees keep smaller keys in the left subtree", {
-    fileUrl: await storeFile("%PDF", ".pdf"),
-  });
+  await createMaterial(
+    course,
+    teacher,
+    "binary search trees keep smaller keys in the left subtree",
+    {
+      fileUrl: await storeFile("%PDF", ".pdf"),
+    },
+  );
 
   fakeModel.isOnline = true;
-  const sent = await as(student).post("/api/chat", { message: "Where do binary search trees keep smaller keys?" });
+  const sent = await as(student).post("/api/chat", {
+    message: "Where do binary search trees keep smaller keys?",
+  });
   assert.equal(sent.status, 200);
   const source = async () =>
-    (await as(student).get(`/api/chat/sessions/${sent.body.sessionId}`)).body.messages[1].sources[0].fileUrl;
+    (await as(student).get(`/api/chat/sessions/${sent.body.sessionId}`)).body.messages[1].sources[0]
+      .fileUrl;
   assert.match(await source(), /\/api\/files\//);
   await enrollment.updateOne({ status: "dropped" });
   assert.equal(await source(), "");
 });
 
 test("without email, sign-up says where the code is", async () => {
-  const signUp = { name: "New", email: "new@stud.kuet.ac.bd", password: "long-enough", idNumber: "1234567" };
+  const signUp = {
+    name: "New",
+    email: "new@stud.kuet.ac.bd",
+    password: "long-enough",
+    idNumber: "1234567",
+  };
   const res = await api.post("/api/auth/register").send(signUp);
   assert.equal(res.status, 201);
   assert.match(res.body.message, /server's log/);

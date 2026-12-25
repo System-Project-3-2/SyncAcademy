@@ -16,7 +16,8 @@ const fakeNetwork = (routes) => {
     requests.push({ url: String(url), body, headers: options.headers });
     const address = Object.keys(routes).find((prefix) => String(url).startsWith(prefix));
     if (address) return routes[address](body);
-    if (String(url).startsWith("https://router.huggingface.co/")) return Response.json(embedding(body.inputs));
+    if (String(url).startsWith("https://router.huggingface.co/"))
+      return Response.json(embedding(body.inputs));
     throw new Error(`Tests must not call ${url}`);
   };
 };
@@ -44,8 +45,18 @@ test("Wikipedia is searched without a key, and only relevant pages are kept", as
       Response.json({
         query: {
           pages: {
-            1: { index: 2, title: "Cooking", fullurl: "https://en.wikipedia.org/wiki/Cooking", extract: "Food." },
-            2: { index: 1, title: "Heap", fullurl: "https://en.wikipedia.org/wiki/Heap", extract: "A heap is a tree." },
+            1: {
+              index: 2,
+              title: "Cooking",
+              fullurl: "https://en.wikipedia.org/wiki/Cooking",
+              extract: "Food.",
+            },
+            2: {
+              index: 1,
+              title: "Heap",
+              fullurl: "https://en.wikipedia.org/wiki/Heap",
+              extract: "A heap is a tree.",
+            },
           },
         },
       }),
@@ -53,7 +64,7 @@ test("Wikipedia is searched without a key, and only relevant pages are kept", as
   const passages = await searchWeb("What is the newest heap?");
   assert.deepEqual(
     passages.map(({ title, url, text }) => ({ title, url, text })),
-    [{ title: "Heap", url: "https://en.wikipedia.org/wiki/Heap", text: "A heap is a tree." }]
+    [{ title: "Heap", url: "https://en.wikipedia.org/wiki/Heap", text: "A heap is a tree." }],
   );
   // Question words are left out of the search
   assert.equal(new URL(requests[0].url).searchParams.get("gsrsearch"), "heap");
@@ -75,14 +86,21 @@ test("Tavily is used when it has a key, and unsafe links are dropped", async () 
       }),
   });
   const passages = await searchWeb("heap news today");
-  assert.deepEqual(passages.map((p) => p.url), ["https://news.test/heap"]);
+  assert.deepEqual(
+    passages.map((p) => p.url),
+    ["https://news.test/heap"],
+  );
   assert.equal(requests[0].headers.Authorization, "Bearer tavily-key");
 });
 
 test("a failed web search gives no passages instead of an error", async () => {
   fakeNetwork({ [WIKIPEDIA]: () => new Response("", { status: 429 }) });
   assert.deepEqual(await searchWeb("heap when limited"), []);
-  fakeNetwork({ [WIKIPEDIA]: () => { throw new TypeError("fetch failed"); } });
+  fakeNetwork({
+    [WIKIPEDIA]: () => {
+      throw new TypeError("fetch failed");
+    },
+  });
   assert.deepEqual(await searchWeb("heap when offline"), []);
 });
 
@@ -93,13 +111,24 @@ const history = [
 
 test("a follow-up is rewritten into a question of its own", async () => {
   fakeNetwork({
-    "http://": () => Response.json({ message: { content: '"What are the uses of a heap?"\nExtra text' } }),
+    "http://": () =>
+      Response.json({ message: { content: '"What are the uses of a heap?"\nExtra text' } }),
   });
-  assert.equal(await rewriteFollowUp("What are its uses?", history), "What are the uses of a heap?");
+  assert.equal(
+    await rewriteFollowUp("What are its uses?", history),
+    "What are the uses of a heap?",
+  );
   assert.match(requests[0].body.messages.at(-1).content, /Student: What is a heap\?/);
 });
 
 test("without the model, a follow-up is searched together with the previous question", async () => {
-  fakeNetwork({ "http://": () => { throw new TypeError("fetch failed"); } });
-  assert.equal(await rewriteFollowUp("What are its uses?", history), "What is a heap? What are its uses?");
+  fakeNetwork({
+    "http://": () => {
+      throw new TypeError("fetch failed");
+    },
+  });
+  assert.equal(
+    await rewriteFollowUp("What are its uses?", history),
+    "What is a heap? What are its uses?",
+  );
 });

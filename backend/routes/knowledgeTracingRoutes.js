@@ -14,10 +14,7 @@ import {
   getMyExplainabilityByCourse,
   runBackfillMasteryForCourse,
 } from "../controllers/knowledgeTracingController.js";
-import {
-  logLearningEvent,
-  logLearningEventsBulk,
-} from "../controllers/learningEventController.js";
+import { logLearningEvent, logLearningEventsBulk } from "../controllers/learningEventController.js";
 
 const router = express.Router();
 
@@ -42,21 +39,41 @@ router.get("/mastery/:courseId", authorize("student"), requireCourseAccess, getM
 router.get("/insights/:courseId", authorize("student"), requireCourseAccess, getMyLearningInsights);
 
 // Explainability payload for mastery, recommendation, and sequence traces.
-router.get("/explainability/:courseId", authorize("student"), requireCourseAccess, getMyExplainabilityByCourse);
+router.get(
+  "/explainability/:courseId",
+  authorize("student"),
+  requireCourseAccess,
+  getMyExplainabilityByCourse,
+);
 
 // Students get weak topics sorted by weakness score.
 router.get("/weak-topics/:courseId", authorize("student"), requireCourseAccess, getMyWeakTopics);
 
 // Students get material suggestions driven by weak topics.
-router.get("/recommendations/:courseId", authorize("student"), requireCourseAccess, getMyMaterialRecommendations);
+router.get(
+  "/recommendations/:courseId",
+  authorize("student"),
+  requireCourseAccess,
+  getMyMaterialRecommendations,
+);
 
 // Convenience endpoint for top-3 recommendation view.
-router.get("/recommendations/:courseId/top3", authorize("student"), requireCourseAccess, getMyMaterialRecommendations);
+router.get(
+  "/recommendations/:courseId/top3",
+  authorize("student"),
+  requireCourseAccess,
+  getMyMaterialRecommendations,
+);
 
 // Compatibility endpoint: explicit userId + courseId while keeping existing endpoints intact.
 router.get("/recommendations/:userId/:courseId", getRecommendationsByUserAndCourse);
 
 // Students can backfill predictions for all observed topics in a course.
-router.post("/backfill/:courseId", authorize("student"), requireCourseAccess, runBackfillMasteryForCourse);
+router.post(
+  "/backfill/:courseId",
+  authorize("student"),
+  requireCourseAccess,
+  runBackfillMasteryForCourse,
+);
 
 export default router;

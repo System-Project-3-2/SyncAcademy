@@ -19,8 +19,10 @@ export const createResultSheet = async (assignment) => {
   }).populate("student", "name email idNumber");
 
   // Get all submissions
-  const submissions = await Submission.find({ assignment: assignment._id })
-    .populate("student", "name email idNumber");
+  const submissions = await Submission.find({ assignment: assignment._id }).populate(
+    "student",
+    "name email idNumber",
+  );
 
   const subMap = {};
   submissions.forEach((s) => {
@@ -46,11 +48,16 @@ export const createResultSheet = async (assignment) => {
 
   // Calculate stats
   const gradedSubmissions = submissions.filter((s) => s.grade !== null && s.grade !== undefined);
-  const highestMark = gradedSubmissions.length > 0 ? Math.max(...gradedSubmissions.map((s) => s.grade)) : 0;
-  const lowestMark = gradedSubmissions.length > 0 ? Math.min(...gradedSubmissions.map((s) => s.grade)) : 0;
-  const avgMark = gradedSubmissions.length > 0
-    ? (gradedSubmissions.reduce((sum, s) => sum + s.grade, 0) / gradedSubmissions.length).toFixed(2)
-    : 0;
+  const highestMark =
+    gradedSubmissions.length > 0 ? Math.max(...gradedSubmissions.map((s) => s.grade)) : 0;
+  const lowestMark =
+    gradedSubmissions.length > 0 ? Math.min(...gradedSubmissions.map((s) => s.grade)) : 0;
+  const avgMark =
+    gradedSubmissions.length > 0
+      ? (gradedSubmissions.reduce((sum, s) => sum + s.grade, 0) / gradedSubmissions.length).toFixed(
+          2,
+        )
+      : 0;
 
   // Generate PDF
   const tmpFile = path.join(os.tmpdir(), `result_${assignment._id}_${Date.now()}.pdf`);
@@ -76,7 +83,12 @@ export const createResultSheet = async (assignment) => {
 
   // ─── Helper: draw horizontal rule ───
   const drawLine = (yPos, color = borderColor) => {
-    doc.moveTo(margin, yPos).lineTo(pageWidth - margin, yPos).strokeColor(color).lineWidth(1).stroke();
+    doc
+      .moveTo(margin, yPos)
+      .lineTo(pageWidth - margin, yPos)
+      .strokeColor(color)
+      .lineWidth(1)
+      .stroke();
   };
 
   // ─── Header Banner ───
@@ -86,9 +98,17 @@ export const createResultSheet = async (assignment) => {
   doc.fontSize(22).font("Helvetica-Bold").fill(headerText);
   doc.text("RESULT SHEET", margin, 25, { align: "center", width: contentWidth });
   doc.fontSize(11).font("Helvetica").fill("#BBDEFB");
-  doc.text("Student Aid — Academic Performance Report", margin, 55, { align: "center", width: contentWidth });
+  doc.text("Student Aid — Academic Performance Report", margin, 55, {
+    align: "center",
+    width: contentWidth,
+  });
   doc.fontSize(9).fill("#90CAF5");
-  doc.text(`Generated: ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}`, margin, 75, { align: "center", width: contentWidth });
+  doc.text(
+    `Generated: ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}`,
+    margin,
+    75,
+    { align: "center", width: contentWidth },
+  );
 
   let y = 120;
 
@@ -97,13 +117,20 @@ export const createResultSheet = async (assignment) => {
   doc.roundedRect(margin, y, contentWidth, 80, 5).strokeColor(borderColor).lineWidth(1).stroke();
 
   doc.fontSize(13).font("Helvetica-Bold").fill(darkColor);
-  doc.text(assignment.course.courseNo + " — " + assignment.course.courseTitle, margin + 15, y + 10, { width: contentWidth - 30 });
+  doc.text(
+    assignment.course.courseNo + " — " + assignment.course.courseTitle,
+    margin + 15,
+    y + 10,
+    { width: contentWidth - 30 },
+  );
   doc.fontSize(10).font("Helvetica").fill(textDark);
   doc.text(`Assignment: ${assignment.title}`, margin + 15, y + 30, { width: contentWidth - 30 });
   const infoLine = [];
   infoLine.push(`Total Marks: ${assignment.totalMarks}`);
   if (assignment.dueDate) {
-    infoLine.push(`Due: ${new Date(assignment.dueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`);
+    infoLine.push(
+      `Due: ${new Date(assignment.dueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`,
+    );
   }
   infoLine.push(`Instructor: ${assignment.createdBy?.name || "N/A"}`);
   doc.fontSize(9).fill(textMuted);
@@ -181,7 +208,10 @@ export const createResultSheet = async (assignment) => {
     if (y > pageHeight - 80) {
       // Footer on current page
       doc.fontSize(7).fill(textMuted);
-      doc.text(`Page ${doc.bufferedPageRange().count}`, margin, pageHeight - 30, { width: contentWidth, align: "center" });
+      doc.text(`Page ${doc.bufferedPageRange().count}`, margin, pageHeight - 30, {
+        width: contentWidth,
+        align: "center",
+      });
       doc.addPage();
       y = 30;
       // Banner stripe on continuation page
@@ -196,7 +226,11 @@ export const createResultSheet = async (assignment) => {
     doc.rect(tableStartX, y, contentWidth, rowHeight).fill(rowBg);
 
     // Row borders
-    doc.rect(tableStartX, y, contentWidth, rowHeight).strokeColor(borderColor).lineWidth(0.5).stroke();
+    doc
+      .rect(tableStartX, y, contentWidth, rowHeight)
+      .strokeColor(borderColor)
+      .lineWidth(0.5)
+      .stroke();
 
     doc.fill(textDark);
     let x = tableStartX + 8;
@@ -210,13 +244,25 @@ export const createResultSheet = async (assignment) => {
     // Mark with color coding
     const markStr = String(row.grade);
     if (row.grade === "Absent") {
-      doc.font("Helvetica-Bold").fill("#D32F2F").text(markStr, x, y + 5, { width: colWidths.mark, align: "center" });
+      doc
+        .font("Helvetica-Bold")
+        .fill("#D32F2F")
+        .text(markStr, x, y + 5, { width: colWidths.mark, align: "center" });
     } else if (row.grade === "Not Graded") {
-      doc.font("Helvetica").fill(textMuted).text(markStr, x, y + 5, { width: colWidths.mark, align: "center" });
+      doc
+        .font("Helvetica")
+        .fill(textMuted)
+        .text(markStr, x, y + 5, { width: colWidths.mark, align: "center" });
     } else {
       const pct = (Number(row.grade) / assignment.totalMarks) * 100;
       const markColor = pct >= 80 ? "#2E7D32" : pct >= 50 ? "#F57F17" : "#D32F2F";
-      doc.font("Helvetica-Bold").fill(markColor).text(`${markStr} / ${assignment.totalMarks}`, x, y + 5, { width: colWidths.mark, align: "center" });
+      doc
+        .font("Helvetica-Bold")
+        .fill(markColor)
+        .text(`${markStr} / ${assignment.totalMarks}`, x, y + 5, {
+          width: colWidths.mark,
+          align: "center",
+        });
     }
 
     doc.font("Helvetica").fill(textDark);
@@ -231,8 +277,13 @@ export const createResultSheet = async (assignment) => {
   doc.rect(0, pageHeight - 40, pageWidth, 40).fill("#F5F5F5");
   doc.rect(0, pageHeight - 40, pageWidth, 1).fill(primaryColor);
   doc.fontSize(7).fill(textMuted);
-  doc.text("This is a system-generated document from Student Aid.", margin, pageHeight - 30, { width: contentWidth / 2 });
-  doc.text(`Page ${doc.bufferedPageRange().count}`, margin, pageHeight - 30, { width: contentWidth, align: "right" });
+  doc.text("This is a system-generated document from Student Aid.", margin, pageHeight - 30, {
+    width: contentWidth / 2,
+  });
+  doc.text(`Page ${doc.bufferedPageRange().count}`, margin, pageHeight - 30, {
+    width: contentWidth,
+    align: "right",
+  });
 
   doc.end();
 

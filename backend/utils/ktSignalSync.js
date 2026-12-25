@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: MIT
 import TopicMastery from "../models/topicMasteryModel.js";
 import { predictTopicMastery } from "../services/ktModelService.js";
-import {
-  applyTemporalSmoothing,
-  deriveWeaknessReasonCodes,
-  clamp01,
-} from "./ktMasteryEngine.js";
+import { applyTemporalSmoothing, deriveWeaknessReasonCodes, clamp01 } from "./ktMasteryEngine.js";
 
 export const refreshTopicMasteryForTopics = async ({ studentId, courseId, topicIds = [] }) => {
-  const uniqueTopicIds = [...new Set(topicIds.map((topicId) => String(topicId || "").trim()).filter(Boolean))];
+  const uniqueTopicIds = [
+    ...new Set(topicIds.map((topicId) => String(topicId || "").trim()).filter(Boolean)),
+  ];
 
   if (!uniqueTopicIds.length) {
     return [];
@@ -68,7 +66,7 @@ export const refreshTopicMasteryForTopics = async ({ studentId, courseId, topicI
           },
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     ).lean();
 
     refreshed.push(record);

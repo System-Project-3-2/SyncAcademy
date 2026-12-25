@@ -38,9 +38,7 @@ export const enrollInCourse = async (req, res) => {
 
     if (existing) {
       if (existing.status === "active") {
-        return res
-          .status(400)
-          .json({ message: "You are already enrolled in this course" });
+        return res.status(400).json({ message: "You are already enrolled in this course" });
       }
       // Re-activate a previously dropped enrollment
       existing.status = "active";
@@ -51,9 +49,7 @@ export const enrollInCourse = async (req, res) => {
         .populate("course", "-courseCode")
         .populate("student", "name email");
 
-      return res
-        .status(200)
-        .json({ message: "Re-enrolled successfully", enrollment: populated });
+      return res.status(200).json({ message: "Re-enrolled successfully", enrollment: populated });
     }
 
     // Create new enrollment
@@ -66,15 +62,11 @@ export const enrollInCourse = async (req, res) => {
       .populate("course", "-courseCode")
       .populate("student", "name email");
 
-    res
-      .status(201)
-      .json({ message: "Enrolled successfully", enrollment: populated });
+    res.status(201).json({ message: "Enrolled successfully", enrollment: populated });
   } catch (error) {
     // Handle duplicate key error (race condition)
     if (error.code === 11000) {
-      return res
-        .status(400)
-        .json({ message: "You are already enrolled in this course" });
+      return res.status(400).json({ message: "You are already enrolled in this course" });
     }
     res.status(500).json({ message: error.message });
   }
@@ -97,9 +89,7 @@ export const unenrollFromCourse = async (req, res) => {
     });
 
     if (!enrollment) {
-      return res
-        .status(404)
-        .json({ message: "You are not enrolled in this course" });
+      return res.status(404).json({ message: "You are not enrolled in this course" });
     }
 
     enrollment.status = "dropped";
@@ -141,9 +131,7 @@ export const getMyEnrolledCourses = async (req, res) => {
     // Optional search filter
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
-      courses = courses.filter(
-        (c) => regex.test(c.courseNo) || regex.test(c.courseTitle)
-      );
+      courses = courses.filter((c) => regex.test(c.courseNo) || regex.test(c.courseTitle));
     }
 
     // Add material count for each course
@@ -153,7 +141,7 @@ export const getMyEnrolledCourses = async (req, res) => {
           courseNo: course.courseNo,
         });
         return { ...course, materialCount };
-      })
+      }),
     );
 
     res.status(200).json(coursesWithCounts);
@@ -186,9 +174,7 @@ export const getCourseStudents = async (req, res) => {
       course.createdBy._id.toString() !== req.user._id.toString() &&
       !(course.coTeachers || []).some((t) => t._id.toString() === req.user._id.toString())
     ) {
-      return res
-        .status(403)
-        .json({ message: "You can only view students in your own courses" });
+      return res.status(403).json({ message: "You can only view students in your own courses" });
     }
 
     const enrollments = await Enrollment.find({
@@ -211,9 +197,7 @@ export const getCourseStudents = async (req, res) => {
     // Optional search filter
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
-      students = students.filter(
-        (s) => regex.test(s.name) || regex.test(s.email)
-      );
+      students = students.filter((s) => regex.test(s.name) || regex.test(s.email));
     }
 
     res.status(200).json({
@@ -251,15 +235,10 @@ export const removeStudent = async (req, res) => {
     }
 
     // For teachers, only allow removing from their own courses
-    if (
-      req.user.role === "teacher" &&
-      course.createdBy.toString() !== req.user._id.toString()
-    ) {
-      return res
-        .status(403)
-        .json({
-          message: "You can only remove students from your own courses",
-        });
+    if (req.user.role === "teacher" && course.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You can only remove students from your own courses",
+      });
     }
 
     const enrollment = await Enrollment.findOne({
@@ -269,9 +248,7 @@ export const removeStudent = async (req, res) => {
     });
 
     if (!enrollment) {
-      return res
-        .status(404)
-        .json({ message: "Student is not enrolled in this course" });
+      return res.status(404).json({ message: "Student is not enrolled in this course" });
     }
 
     enrollment.status = "dropped";

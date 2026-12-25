@@ -31,7 +31,9 @@ export const createAnnouncement = async (req, res) => {
 
     const canManage = await canManageCourse(req.user._id, courseId, req.user.role);
     if (!canManage) {
-      return res.status(403).json({ message: "You can only post announcements in your own courses" });
+      return res
+        .status(403)
+        .json({ message: "You can only post announcements in your own courses" });
     }
 
     const uploadedAttachments = await uploadAttachments(req.files || []);
@@ -79,7 +81,9 @@ export const getAnnouncementsByCourse = async (req, res) => {
 
     const access = await canAccessCourse(req.user._id, courseId, req.user.role);
     if (!access) {
-      return res.status(403).json({ message: "Access denied. You must be enrolled in this course." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You must be enrolled in this course." });
     }
 
     const total = await Announcement.countDocuments({ course: courseId });
@@ -137,11 +141,7 @@ export const getAnnouncement = async (req, res) => {
       return res.status(404).json({ message: "Announcement not found" });
     }
 
-    const access = await canAccessCourse(
-      req.user._id,
-      announcement.course._id,
-      req.user.role
-    );
+    const access = await canAccessCourse(req.user._id, announcement.course._id, req.user.role);
     if (!access) {
       return res.status(403).json({ message: "Access denied." });
     }
@@ -179,7 +179,9 @@ export const updateAnnouncement = async (req, res) => {
     announcement.links = links.filter(Boolean);
     if (removeAttachments) {
       const toRemove = parseRemovedFiles(removeAttachments);
-      announcement.attachments = announcement.attachments.filter((a) => !toRemove.includes(a.fileUrl));
+      announcement.attachments = announcement.attachments.filter(
+        (a) => !toRemove.includes(a.fileUrl),
+      );
     }
     const newAttachments = await uploadAttachments(req.files || []);
     announcement.attachments = [...announcement.attachments, ...newAttachments];
@@ -232,13 +234,11 @@ export const pinAnnouncement = async (req, res) => {
       return res.status(404).json({ message: "Announcement not found" });
     }
 
-    const canManage = await canManageCourse(
-      req.user._id,
-      announcement.course._id,
-      req.user.role
-    );
+    const canManage = await canManageCourse(req.user._id, announcement.course._id, req.user.role);
     if (!canManage) {
-      return res.status(403).json({ message: "Only the course teacher or admin can pin announcements" });
+      return res
+        .status(403)
+        .json({ message: "Only the course teacher or admin can pin announcements" });
     }
 
     announcement.isPinned = !announcement.isPinned;
@@ -270,13 +270,11 @@ export const addComment = async (req, res) => {
       return res.status(404).json({ message: "Announcement not found" });
     }
 
-    const access = await canAccessCourse(
-      req.user._id,
-      announcement.course._id,
-      req.user.role
-    );
+    const access = await canAccessCourse(req.user._id, announcement.course._id, req.user.role);
     if (!access) {
-      return res.status(403).json({ message: "Access denied. You must be enrolled in this course." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You must be enrolled in this course." });
     }
 
     announcement.comments.push({
@@ -370,9 +368,7 @@ export const deleteComment = async (req, res) => {
     }
 
     // Remove comment using subdocument remove
-    announcement.comments = announcement.comments.filter(
-      (c) => c._id.toString() !== commentId
-    );
+    announcement.comments = announcement.comments.filter((c) => c._id.toString() !== commentId);
     await announcement.save();
 
     const populated = await Announcement.findById(announcement._id)

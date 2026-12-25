@@ -3,18 +3,37 @@
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import {
-  api, as, Course, createCourse, createMaterial, createUser, enroll, Enrollment, LearningEvent, Material, PASSWORD, Quiz,
-  TopicMastery, User,
+  api,
+  as,
+  Course,
+  createCourse,
+  createMaterial,
+  createUser,
+  enroll,
+  Enrollment,
+  LearningEvent,
+  Material,
+  PASSWORD,
+  Quiz,
+  TopicMastery,
+  User,
 } from "./setup.js";
 
 let admin, teacher, student;
 
 before(async () => {
-  [admin, teacher, student] = await Promise.all(["admin", "teacher", "student"].map((role) => createUser(role)));
+  [admin, teacher, student] = await Promise.all(
+    ["admin", "teacher", "student"].map((role) => createUser(role)),
+  );
 });
 
 test("admin pages are for admins", async () => {
-  for (const [user, status] of [[null, 401], [student, 403], [teacher, 403], [admin, 200]]) {
+  for (const [user, status] of [
+    [null, 401],
+    [student, 403],
+    [teacher, 403],
+    [admin, 200],
+  ]) {
     assert.equal((await as(user).get("/api/admin/users")).status, status);
     assert.equal((await as(user).get("/api/admin/users/stats")).status, status);
   }
@@ -24,7 +43,13 @@ test("admin pages are for admins", async () => {
 });
 
 test("an admin creates, changes and deletes accounts", async () => {
-  const fields = { name: "New", email: "made@stud.kuet.ac.bd", password: "made-by-admin", role: "student", idNumber: "2107001" };
+  const fields = {
+    name: "New",
+    email: "made@stud.kuet.ac.bd",
+    password: "made-by-admin",
+    role: "student",
+    idNumber: "2107001",
+  };
   const create = (extra) => as(admin).post("/api/admin/users", { ...fields, ...extra });
   for (const extra of [{ name: "" }, { role: "owner" }, { idNumber: "12" }]) {
     assert.equal((await create(extra)).status, 400, JSON.stringify(extra));
@@ -33,7 +58,11 @@ test("an admin creates, changes and deletes accounts", async () => {
   assert.equal(status, 201);
   assert.equal(body.user.password, undefined);
   assert.equal((await create({ idNumber: "2107002" })).status, 400, "the email is taken");
-  assert.equal((await create({ email: "other@stud.kuet.ac.bd" })).status, 400, "the ID number is taken");
+  assert.equal(
+    (await create({ email: "other@stud.kuet.ac.bd" })).status,
+    400,
+    "the ID number is taken",
+  );
 
   const login = (password) => api.post("/api/auth/login").send({ email: fields.email, password });
   assert.equal((await login(fields.password)).status, 200);
@@ -43,7 +72,8 @@ test("an admin creates, changes and deletes accounts", async () => {
   assert.equal((await update({ email: student.email })).status, 400);
   assert.equal((await update({ role: "owner" })).status, 400);
   assert.equal((await update({ idNumber: "x" })).status, 400);
-  const changed = (await update({ name: "Renamed", password: "another-one", idNumber: "" })).body.user;
+  const changed = (await update({ name: "Renamed", password: "another-one", idNumber: "" })).body
+    .user;
   assert.deepEqual([changed.name, changed.idNumber, changed.role], ["Renamed", "", "student"]);
   assert.equal((await login(fields.password)).status, 400);
   assert.equal((await login("another-one")).status, 200);
@@ -53,12 +83,17 @@ test("an admin creates, changes and deletes accounts", async () => {
   assert.equal((await as(admin).get(url)).status, 404);
   assert.equal((await as(admin).delete(url)).status, 404);
   assert.equal((await update({ name: "x" })).status, 404);
-  assert.equal((await as(admin).delete(`/api/admin/users/${admin._id}`)).status, 400, "not your own account");
+  assert.equal(
+    (await as(admin).delete(`/api/admin/users/${admin._id}`)).status,
+    400,
+    "not your own account",
+  );
 });
 
 test("the user list is filtered, searched and paged", async () => {
   await createUser("student", { name: "Zubair", isVerified: false });
-  const names = async (query) => (await as(admin).get(`/api/admin/users?${query}`)).body.map((u) => u.name);
+  const names = async (query) =>
+    (await as(admin).get(`/api/admin/users?${query}`)).body.map((u) => u.name);
   assert.deepEqual(await names("search=zubair"), ["Zubair"]);
   assert.deepEqual(await names("isVerified=false"), ["Zubair"]);
   assert.ok(!(await names("role=teacher")).includes("Zubair"));
@@ -101,32 +136,56 @@ test("a user changes their own profile and password", async () => {
   assert.equal((await change("wrong-password", "brand-new-one")).status, 400);
   assert.equal((await change(PASSWORD, "x")).status, 400);
   assert.equal((await change(PASSWORD, "brand-new-one")).status, 200);
-  assert.equal((await api.post("/api/auth/login").send({ email: user.email, password: "brand-new-one" })).status, 200);
+  assert.equal(
+    (await api.post("/api/auth/login").send({ email: user.email, password: "brand-new-one" }))
+      .status,
+    200,
+  );
 
-  const avatar = (name) => as(user).put("/api/users/avatar").attach("avatar", Buffer.from("image"), name);
+  const avatar = (name) =>
+    as(user).put("/api/users/avatar").attach("avatar", Buffer.from("image"), name);
   assert.equal((await avatar("me.html")).status, 400);
   assert.equal((await avatar("me.png")).status, 200);
   assert.match((await User.findById(user._id)).avatar, /^https:/);
 });
 
 const SMALL = {
-  teachers: 1, students: 5, coursesPerTeacher: 1, materialsPerCourse: 3, quizzesPerCourse: 1, eventsPerEnrollment: 5,
+  teachers: 1,
+  students: 5,
+  coursesPerTeacher: 1,
+  materialsPerCourse: 3,
+  quizzesPerCourse: 1,
+  eventsPerEnrollment: 5,
   enrollmentsPerStudent: 1,
 };
 
 test("synthetic data is created and removed without touching real data", async () => {
-  const real = async () => [await User.countDocuments(), await Course.countDocuments(), await Material.countDocuments()];
+  const real = async () => [
+    await User.countDocuments(),
+    await Course.countDocuments(),
+    await Material.countDocuments(),
+  ];
   const before = await real();
-  const generate = (body) => as(admin).post("/api/admin/synthetic-data/generate", { ...SMALL, ...body });
+  const generate = (body) =>
+    as(admin).post("/api/admin/synthetic-data/generate", { ...SMALL, ...body });
 
   const { status, body } = await generate({ namespace: "Demo A", realFileMode: true });
   assert.equal(status, 201, JSON.stringify(body));
   assert.equal(body.namespace, "demo-a");
   assert.deepEqual(body.summary, {
-    teachers: 1, students: 5, courses: 1, materials: 3, quizzes: 1, enrollments: 5, learningEvents: 25,
+    teachers: 1,
+    students: 5,
+    courses: 1,
+    materials: 3,
+    quizzes: 1,
+    enrollments: 5,
+    learningEvents: 25,
     topicMasteryRecords: await TopicMastery.countDocuments(),
   });
-  const { email, password } = { email: body.sampleAccounts.student, password: body.sampleAccounts.password };
+  const { email, password } = {
+    email: body.sampleAccounts.student,
+    password: body.sampleAccounts.password,
+  };
   assert.equal((await api.post("/api/auth/login").send({ email, password })).status, 200);
   assert.equal((await generate({ namespace: "demo-a" })).status, 400, "the name is taken");
 
@@ -137,7 +196,8 @@ test("synthetic data is created and removed without touching real data", async (
   assert.equal(cleaned.status, 200);
   assert.equal(cleaned.body.summary.users, 6);
   assert.deepEqual(await real(), before);
-  for (const model of [LearningEvent, TopicMastery, Quiz]) assert.equal(await model.countDocuments(), 0);
+  for (const model of [LearningEvent, TopicMastery, Quiz])
+    assert.equal(await model.countDocuments(), 0);
   assert.equal(await Enrollment.countDocuments(), 1);
 });
 

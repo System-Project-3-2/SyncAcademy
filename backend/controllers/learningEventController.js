@@ -20,7 +20,8 @@ const CLIENT_EVENT_SOURCES = {
 const MAX_EVENTS_PER_REQUEST = 100;
 const MAX_TIME_SPENT_SEC = 24 * 60 * 60;
 
-const shortText = (value, max = 120) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const shortText = (value, max = 120) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
 
 const validateClientEvent = (body) => {
   if (!body || typeof body !== "object") return "Each event must be an object";
@@ -116,7 +117,9 @@ export const logLearningEventsBulk = async (req, res) => {
       return res.status(400).json({ message: "events array is required" });
     }
     if (events.length > MAX_EVENTS_PER_REQUEST) {
-      return res.status(400).json({ message: `Send at most ${MAX_EVENTS_PER_REQUEST} events at a time` });
+      return res
+        .status(400)
+        .json({ message: `Send at most ${MAX_EVENTS_PER_REQUEST} events at a time` });
     }
 
     const { accepted, rejected } = await checkClientEvents(events, req.user);

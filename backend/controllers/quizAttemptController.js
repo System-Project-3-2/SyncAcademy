@@ -44,7 +44,9 @@ export const submitAttempt = async (req, res) => {
       student: req.user._id,
     });
     if (existingAttempt) {
-      return res.status(400).json({ message: "You have already attempted this quiz", attempt: existingAttempt });
+      return res
+        .status(400)
+        .json({ message: "You have already attempted this quiz", attempt: existingAttempt });
     }
 
     // Enforce schedule window
@@ -71,14 +73,18 @@ export const submitAttempt = async (req, res) => {
       isPermutation(questionOrder, totalMarks) &&
       Array.isArray(optionOrders) &&
       optionOrders.length === totalMarks &&
-      questionOrder.every((q, i) => isPermutation(optionOrders[i], quiz.questions[q].options.length));
+      questionOrder.every((q, i) =>
+        isPermutation(optionOrders[i], quiz.questions[q].options.length),
+      );
     if (hasRandomization && !isValidOrder) {
       return res.status(400).json({ message: "Invalid question order" });
     }
 
     // One answer per question; repeats would otherwise be scored again
     const positions = answers.map((a) => Number(a?.questionIndex));
-    const areValidPositions = positions.every((p) => Number.isInteger(p) && p >= 0 && p < totalMarks);
+    const areValidPositions = positions.every(
+      (p) => Number.isInteger(p) && p >= 0 && p < totalMarks,
+    );
     if (!areValidPositions || new Set(positions).size !== positions.length) {
       return res.status(400).json({ message: "Each question can be answered once" });
     }
@@ -94,7 +100,10 @@ export const submitAttempt = async (req, res) => {
           const question = quiz.questions[origQIdx];
           if (question && question.correctAnswer === origOptIdx) score++;
         }
-        return { questionIndex: origQIdx ?? shuffledPos, selectedAnswer: origOptIdx ?? shuffledOpt };
+        return {
+          questionIndex: origQIdx ?? shuffledPos,
+          selectedAnswer: origOptIdx ?? shuffledOpt,
+        };
       });
     } else {
       gradedAnswers = answers.map((a) => {
@@ -125,7 +134,10 @@ export const submitAttempt = async (req, res) => {
       optionOrders: hasRandomization ? optionOrders : [],
     });
 
-    const secondsPerQuestion = Math.max(1, Math.round(timeTaken / Math.max(1, gradedAnswers.length)));
+    const secondsPerQuestion = Math.max(
+      1,
+      Math.round(timeTaken / Math.max(1, gradedAnswers.length)),
+    );
     const learningEvents = [];
 
     for (const answer of gradedAnswers) {

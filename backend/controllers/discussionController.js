@@ -54,7 +54,9 @@ export const getDiscussionsByCourse = async (req, res) => {
       { $project: { replyCount: { $size: "$replies" } } },
     ]);
     const countMap = {};
-    replyCounts.forEach((r) => { countMap[r._id.toString()] = r.replyCount; });
+    replyCounts.forEach((r) => {
+      countMap[r._id.toString()] = r.replyCount;
+    });
     const final = withCount.map((d) => ({ ...d, replyCount: countMap[d._id.toString()] || 0 }));
 
     res.status(200).json({
@@ -116,7 +118,8 @@ export const createDiscussion = async (req, res) => {
     }
 
     const access = await canAccessCourse(req.user._id, courseId, req.user.role);
-    if (!access) return res.status(403).json({ message: "You must be enrolled in this course to post." });
+    if (!access)
+      return res.status(403).json({ message: "You must be enrolled in this course to post." });
 
     const uploadedAttachments = await uploadAttachments(req.files || []);
 
@@ -130,8 +133,10 @@ export const createDiscussion = async (req, res) => {
       tags: tags.filter(Boolean),
     });
 
-    const populated = await Discussion.findById(discussion._id)
-      .populate("author", "name email avatar role contribution");
+    const populated = await Discussion.findById(discussion._id).populate(
+      "author",
+      "name email avatar role contribution",
+    );
 
     res.status(201).json(populated);
   } catch (error) {
@@ -195,7 +200,10 @@ export const deleteDiscussion = async (req, res) => {
 
     const isAuthor = discussion.author.toString() === req.user._id.toString();
     const course = await Course.findById(discussion.course).lean();
-    const isTeacher = course && (course.createdBy.toString() === req.user._id.toString() || (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
+    const isTeacher =
+      course &&
+      (course.createdBy.toString() === req.user._id.toString() ||
+        (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
     if (!isAuthor && !isTeacher && req.user.role !== "admin") {
       return res.status(403).json({ message: "Access denied." });
     }
@@ -219,9 +227,14 @@ export const toggleDiscussionStatus = async (req, res) => {
 
     const isAuthor = discussion.author.toString() === req.user._id.toString();
     const course = await Course.findById(discussion.course).lean();
-    const isTeacher = course && (course.createdBy.toString() === req.user._id.toString() || (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
+    const isTeacher =
+      course &&
+      (course.createdBy.toString() === req.user._id.toString() ||
+        (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
     if (!isAuthor && !isTeacher && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the poster, teacher, or admin can change status." });
+      return res
+        .status(403)
+        .json({ message: "Only the poster, teacher, or admin can change status." });
     }
 
     discussion.status = discussion.status === "open" ? "solved" : "open";
@@ -242,7 +255,8 @@ export const toggleDiscussionStatus = async (req, res) => {
 export const addReply = async (req, res) => {
   try {
     const { content } = req.body;
-    if (!content || !content.trim()) return res.status(400).json({ message: "Reply content is required" });
+    if (!content || !content.trim())
+      return res.status(400).json({ message: "Reply content is required" });
 
     const discussion = await Discussion.findById(req.params.id);
     if (!discussion) return res.status(404).json({ message: "Discussion not found" });
@@ -295,7 +309,8 @@ export const editReply = async (req, res) => {
   try {
     const { id, replyId } = req.params;
     const { content } = req.body;
-    if (!content || !content.trim()) return res.status(400).json({ message: "Reply content is required" });
+    if (!content || !content.trim())
+      return res.status(400).json({ message: "Reply content is required" });
 
     const discussion = await Discussion.findById(id);
     if (!discussion) return res.status(404).json({ message: "Discussion not found" });
@@ -340,7 +355,10 @@ export const deleteReply = async (req, res) => {
 
     const isOwner = reply.user.toString() === req.user._id.toString();
     const course = await Course.findById(discussion.course).lean();
-    const isTeacher = course && (course.createdBy.toString() === req.user._id.toString() || (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
+    const isTeacher =
+      course &&
+      (course.createdBy.toString() === req.user._id.toString() ||
+        (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
     if (!isOwner && !isTeacher && req.user.role !== "admin") {
       return res.status(403).json({ message: "Access denied." });
     }
@@ -373,9 +391,14 @@ export const acceptReply = async (req, res) => {
 
     const isAuthor = discussion.author.toString() === req.user._id.toString();
     const course = await Course.findById(discussion.course).lean();
-    const isTeacher = course && (course.createdBy.toString() === req.user._id.toString() || (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
+    const isTeacher =
+      course &&
+      (course.createdBy.toString() === req.user._id.toString() ||
+        (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
     if (!isAuthor && !isTeacher && req.user.role !== "admin") {
-      return res.status(403).json({ message: "Only the poster, teacher, or admin can accept a reply." });
+      return res
+        .status(403)
+        .json({ message: "Only the poster, teacher, or admin can accept a reply." });
     }
 
     const reply = discussion.replies.id(replyId);
@@ -383,7 +406,9 @@ export const acceptReply = async (req, res) => {
 
     // Toggle accept on this reply, un-accept all others
     const wasAccepted = reply.isAccepted;
-    discussion.replies.forEach((r) => { r.isAccepted = false; });
+    discussion.replies.forEach((r) => {
+      r.isAccepted = false;
+    });
     reply.isAccepted = !wasAccepted;
 
     // Auto-mark discussion as solved when accepting a reply
@@ -437,7 +462,9 @@ export const voteDiscussion = async (req, res) => {
     // Update the discussion author's contribution
     const contributionDelta = (value !== 0 ? value : 0) - oldValue;
     if (contributionDelta !== 0 && discussion.author.toString() !== userId) {
-      await User.findByIdAndUpdate(discussion.author, { $inc: { contribution: contributionDelta } });
+      await User.findByIdAndUpdate(discussion.author, {
+        $inc: { contribution: contributionDelta },
+      });
     }
 
     const populated = await Discussion.findById(discussion._id)
@@ -528,7 +555,8 @@ export const addSubReply = async (req, res) => {
   try {
     const { id, replyId } = req.params;
     const { content } = req.body;
-    if (!content || !content.trim()) return res.status(400).json({ message: "Content is required" });
+    if (!content || !content.trim())
+      return res.status(400).json({ message: "Content is required" });
 
     const discussion = await Discussion.findById(id);
     if (!discussion) return res.status(404).json({ message: "Discussion not found" });
@@ -557,7 +585,8 @@ export const editSubReply = async (req, res) => {
   try {
     const { id, replyId, subReplyId } = req.params;
     const { content } = req.body;
-    if (!content || !content.trim()) return res.status(400).json({ message: "Content is required" });
+    if (!content || !content.trim())
+      return res.status(400).json({ message: "Content is required" });
 
     const discussion = await Discussion.findById(id);
     if (!discussion) return res.status(404).json({ message: "Discussion not found" });
@@ -602,7 +631,10 @@ export const deleteSubReply = async (req, res) => {
 
     const isOwner = subReply.user.toString() === req.user._id.toString();
     const course = await Course.findById(discussion.course).lean();
-    const isTeacher = course && (course.createdBy.toString() === req.user._id.toString() || (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
+    const isTeacher =
+      course &&
+      (course.createdBy.toString() === req.user._id.toString() ||
+        (course.coTeachers || []).some((id) => id.toString() === req.user._id.toString()));
     if (!isOwner && !isTeacher && req.user.role !== "admin") {
       return res.status(403).json({ message: "Access denied." });
     }
@@ -620,4 +652,3 @@ export const deleteSubReply = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-

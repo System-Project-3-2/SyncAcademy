@@ -65,7 +65,8 @@ globalThis.fetch = async (url, options = {}) => {
     return Response.json(fakeEmbedding(body.inputs.replace(/^Represent this sentence[^:]*: /, "")));
   }
   if (target.startsWith(process.env.OLLAMA_BASE_URL)) {
-    if (!fakeModel.isOnline) throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
+    if (!fakeModel.isOnline)
+      throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
     if (target.endsWith("/api/tags")) return Response.json({ models: [{ name: "llama3.1" }] });
     modelPrompts.push(body.messages.map((m) => m.content).join("\n"));
     // The tutor streams its answers; the quiz generator asks for one JSON reply
@@ -96,7 +97,7 @@ const startDatabase = async () => {
   if (!process.env.MONGOMS_SYSTEM_BINARY && process.env.MONGO_TEST_DOWNLOAD !== "true") {
     throw new Error(
       "API tests need a MongoDB server. Set MONGO_TEST_URI (for example mongodb://127.0.0.1:27017), " +
-        "or MONGOMS_SYSTEM_BINARY (path to mongod), or MONGO_TEST_DOWNLOAD=true to download one."
+        "or MONGOMS_SYSTEM_BINARY (path to mongod), or MONGO_TEST_DOWNLOAD=true to download one.",
     );
   }
   const { MongoMemoryServer } = await import("mongodb-memory-server-core");
@@ -109,7 +110,9 @@ let database;
 before(async () => {
   database = await startDatabase();
   // A new, randomly named database, so nothing that exists is changed or dropped
-  await mongoose.connect(database.uri, { dbName: `syncacademy_test_${crypto.randomUUID().slice(0, 8)}` });
+  await mongoose.connect(database.uri, {
+    dbName: `syncacademy_test_${crypto.randomUUID().slice(0, 8)}`,
+  });
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 
@@ -201,7 +204,10 @@ export const createMaterial = async (course, teacher, text, fields = {}) => {
 
 /** The code in the newest email to this address. */
 export const lastCodeFor = (email) =>
-  sentEmails.filter((mail) => mail.to === email).at(-1)?.text.match(/\b\d{6}\b/)?.[0];
+  sentEmails
+    .filter((mail) => mail.to === email)
+    .at(-1)
+    ?.text.match(/\b\d{6}\b/)?.[0];
 
 /** Let another code be requested without waiting a minute. */
 export const skipResendWait = (user) =>

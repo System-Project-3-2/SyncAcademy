@@ -42,7 +42,9 @@ export const sendInvitation = async (req, res) => {
 
     // Already a co-teacher?
     if (course.coTeachers.map((id) => id.toString()).includes(toTeacherId)) {
-      return res.status(400).json({ message: "This teacher is already a co-teacher of this course" });
+      return res
+        .status(400)
+        .json({ message: "This teacher is already a co-teacher of this course" });
     }
 
     // Upsert: if a declined invitation exists, reset it to pending
@@ -54,7 +56,9 @@ export const sendInvitation = async (req, res) => {
 
     if (invitation) {
       if (invitation.status === "pending") {
-        return res.status(400).json({ message: "An invitation is already pending for this teacher" });
+        return res
+          .status(400)
+          .json({ message: "An invitation is already pending for this teacher" });
       }
       invitation.status = "pending";
       invitation.message = message || "";
@@ -83,13 +87,15 @@ export const sendInvitation = async (req, res) => {
       toTeacher.email,
       "Course Co-Teacher Invitation",
       `${req.user.name} has invited you to co-teach "${course.courseTitle}". Log in to accept or decline.`,
-      { name: toTeacher.name, link: "/teacher/invitations" }
+      { name: toTeacher.name, link: "/teacher/invitations" },
     ).catch(() => {});
 
     res.status(201).json({ message: "Invitation sent", invitation });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(400).json({ message: "An invitation already exists for this teacher and course" });
+      return res
+        .status(400)
+        .json({ message: "An invitation already exists for this teacher and course" });
     }
     res.status(500).json({ message: error.message });
   }
@@ -187,7 +193,10 @@ export const respondToInvitation = async (req, res) => {
  */
 export const getAllTeachers = async (req, res) => {
   try {
-    const teachers = await User.find({ role: "teacher", _id: { $ne: req.user._id } }, "name email").sort("name");
+    const teachers = await User.find(
+      { role: "teacher", _id: { $ne: req.user._id } },
+      "name email",
+    ).sort("name");
     res.status(200).json(teachers);
   } catch (error) {
     res.status(500).json({ message: error.message });

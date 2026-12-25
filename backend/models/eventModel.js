@@ -64,7 +64,7 @@ const eventSchema = new mongoose.Schema(
       default: "upcoming",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Event = mongoose.model("Event", eventSchema);

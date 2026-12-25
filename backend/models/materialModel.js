@@ -18,7 +18,7 @@ const topicTagSchema = new mongoose.Schema(
     },
     taggedAt: { type: Date, default: Date.now },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const materialSchema = new mongoose.Schema(
@@ -41,7 +41,7 @@ const materialSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 materialSchema.index({ courseNo: 1 });

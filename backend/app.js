@@ -42,7 +42,7 @@ app.set("json replacer", signFileFields);
 // Behind a hosting proxy, the visitor's real address is needed for rate limits
 app.set(
   "trust proxy",
-  Number(process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === "production" ? 1 : 0))
+  Number(process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === "production" ? 1 : 0)),
 );
 
 app.use(helmet());

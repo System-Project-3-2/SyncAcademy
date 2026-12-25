@@ -44,7 +44,7 @@ const getScheduleStatus = (quiz) => {
 const stripQuestionTopicTags = (quizObj = {}) => {
   if (!Array.isArray(quizObj.questions)) return quizObj;
   quizObj.questions = quizObj.questions.map((q) => {
-    if (!q || typeof q !== 'object') return q;
+    if (!q || typeof q !== "object") return q;
     const { topicTags, ...rest } = q;
     return rest;
   });
@@ -60,7 +60,8 @@ const stripQuestionTopicTags = (quizObj = {}) => {
  */
 export const generateQuiz = async (req, res) => {
   try {
-    const { courseId, title, description, numQuestions, difficulty, timeLimit, materialId } = req.body;
+    const { courseId, title, description, numQuestions, difficulty, timeLimit, materialId } =
+      req.body;
 
     if (!courseId || !title) {
       return res.status(400).json({ message: "courseId and title are required" });
@@ -68,7 +69,9 @@ export const generateQuiz = async (req, res) => {
 
     const canManage = await canManageCourse(req.user._id, courseId, req.user.role);
     if (!canManage) {
-      return res.status(403).json({ message: "You can only generate quizzes for your own courses" });
+      return res
+        .status(403)
+        .json({ message: "You can only generate quizzes for your own courses" });
     }
 
     // Get course to find courseNo
@@ -81,12 +84,18 @@ export const generateQuiz = async (req, res) => {
     const diff = ["easy", "medium", "hard"].includes(difficulty) ? difficulty : "medium";
 
     // Generate questions using AI
-    const questions = await generateQuizFromMaterials(course.courseNo, count, diff, materialId || null);
+    const questions = await generateQuizFromMaterials(
+      course.courseNo,
+      count,
+      diff,
+      materialId || null,
+    );
 
     const sanitizedQuestions = (questions || []).map((q, index) => {
-      const safeOptions = Array.isArray(q.options) && q.options.length === 4
-        ? q.options.map((option) => String(option || "").trim())
-        : ["Option A", "Option B", "Option C", "Option D"];
+      const safeOptions =
+        Array.isArray(q.options) && q.options.length === 4
+          ? q.options.map((option) => String(option || "").trim())
+          : ["Option A", "Option B", "Option C", "Option D"];
       const normalizedCorrectAnswer = Number(q.correctAnswer);
 
       return {
@@ -171,7 +180,9 @@ export const createManualQuiz = async (req, res) => {
       }
       const ca = Number(q.correctAnswer);
       if (isNaN(ca) || ca < 0 || ca > 3) {
-        return res.status(400).json({ message: `Question ${i + 1} must have a valid correct answer (0-3)` });
+        return res
+          .status(400)
+          .json({ message: `Question ${i + 1} must have a valid correct answer (0-3)` });
       }
     }
 
@@ -239,11 +250,17 @@ export const getMyCreatedQuizzes = async (req, res) => {
       { $group: { _id: "$quiz", count: { $sum: 1 } } },
     ]);
     const countMap = {};
-    attemptCounts.forEach((a) => { countMap[a._id.toString()] = a.count; });
-    quizzes.forEach((q) => { q.attemptCount = countMap[q._id.toString()] || 0; });
+    attemptCounts.forEach((a) => {
+      countMap[a._id.toString()] = a.count;
+    });
+    quizzes.forEach((q) => {
+      q.attemptCount = countMap[q._id.toString()] || 0;
+    });
 
     // Add scheduleStatus for dashboard display
-    quizzes.forEach((q) => { q.scheduleStatus = getScheduleStatus(q); });
+    quizzes.forEach((q) => {
+      q.scheduleStatus = getScheduleStatus(q);
+    });
 
     res.json(quizzes);
   } catch (error) {
@@ -437,7 +454,8 @@ export const updateQuiz = async (req, res) => {
     if (description !== undefined) quiz.description = description.trim();
     if (timeLimit !== undefined) quiz.timeLimit = timeLimit ? Number(timeLimit) : null;
     if (scheduledAt !== undefined) quiz.scheduledAt = scheduledAt ? new Date(scheduledAt) : null;
-    if (availableUntil !== undefined) quiz.availableUntil = availableUntil ? new Date(availableUntil) : null;
+    if (availableUntil !== undefined)
+      quiz.availableUntil = availableUntil ? new Date(availableUntil) : null;
     if (questions && Array.isArray(questions)) {
       quiz.questions = questions.map((q) => ({
         ...q,
@@ -478,7 +496,8 @@ export const publishQuiz = async (req, res) => {
     }
 
     const wasPublished = quiz.isPublished;
-    const requestedPublish = req.body.publish !== undefined ? Boolean(req.body.publish) : !quiz.isPublished;
+    const requestedPublish =
+      req.body.publish !== undefined ? Boolean(req.body.publish) : !quiz.isPublished;
     let validationWarning = null;
 
     if (requestedPublish) {
@@ -540,7 +559,8 @@ export const scheduleQuiz = async (req, res) => {
     if (!quiz) return res.status(404).json({ message: "Quiz not found" });
 
     const canManage = await canManageCourse(req.user._id, quiz.course._id, req.user.role);
-    if (!canManage) return res.status(403).json({ message: "You can only schedule your own quizzes" });
+    if (!canManage)
+      return res.status(403).json({ message: "You can only schedule your own quizzes" });
 
     const { scheduledAt, availableUntil } = req.body;
 

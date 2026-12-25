@@ -71,7 +71,7 @@ const topicMasterySchema = new mongoose.Schema(
       default: {},
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 topicMasterySchema.index({ student: 1, course: 1, topicId: 1 }, { unique: true });

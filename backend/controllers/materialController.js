@@ -86,7 +86,8 @@ const findManagedCourse = async (user, courseNo) => {
   return course && (await canManageCourse(user._id, course._id, user.role)) ? course : null;
 };
 
-const NOT_YOUR_COURSE = "You can only add materials to a course you teach. Create the course first if it doesn't exist.";
+const NOT_YOUR_COURSE =
+  "You can only add materials to a course you teach. Create the course first if it doesn't exist.";
 
 const buildTopicTagsFromSelection = async ({ req, course, userId }) => {
   const selectedTopicIds = parseJsonArray(req.body.selectedTopicIds)
@@ -105,8 +106,10 @@ const buildTopicTagsFromSelection = async ({ req, course, userId }) => {
   for (const item of newTopicsInput) {
     if (!item) continue;
     const topicName = typeof item === "string" ? item : item.topicName || item.name;
-    const unitName = typeof item === "object" && item.unitName ? String(item.unitName).trim() : "Custom Topics";
-    const unitId = typeof item === "object" && item.unitId ? toTopicSlug(item.unitId) : "custom-topics";
+    const unitName =
+      typeof item === "object" && item.unitName ? String(item.unitName).trim() : "Custom Topics";
+    const unitId =
+      typeof item === "object" && item.unitId ? toTopicSlug(item.unitId) : "custom-topics";
     const slug = toTopicSlug(topicName);
     if (!slug) continue;
 
@@ -124,7 +127,7 @@ const buildTopicTagsFromSelection = async ({ req, course, userId }) => {
         description: "",
         status: "active",
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
     newTopicSlugs.push(slug);
@@ -201,7 +204,7 @@ export const uploadMaterial = async (req, res) => {
 
     const newMaterial = await Material.create(material);
     await MaterialChunk.insertMany(
-      embeddedChunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk }))
+      embeddedChunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk })),
     );
     clearChunkCache();
 
@@ -315,7 +318,9 @@ export const updateMaterial = async (req, res) => {
 
     // Teachers can only update their own materials
     if (role === "teacher" && material.uploadedBy.toString() !== _id.toString()) {
-      return res.status(403).json({ message: "Access denied. You can only update your own materials." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You can only update your own materials." });
     }
 
     // Update only provided fields
@@ -354,7 +359,9 @@ export const deleteMaterial = async (req, res) => {
 
     // Teachers can only delete their own materials
     if (role === "teacher" && material.uploadedBy.toString() !== _id.toString()) {
-      return res.status(403).json({ message: "Access denied. You can only delete your own materials." });
+      return res
+        .status(403)
+        .json({ message: "Access denied. You can only delete your own materials." });
     }
 
     // Delete from database first, then attempt to remove the file
@@ -435,11 +442,11 @@ export const getMaterialSignedUrl = async (req, res) => {
     // The common breakage case is PDFs uploaded under /raw/upload/... returning 401.
     // We use Cloudinary Admin API to discover the actual delivery type, then create a signed URL.
     const candidateTypes = [parsed.deliveryType, "authenticated", "private", "upload"].filter(
-      (v, i, a) => v && a.indexOf(v) === i
+      (v, i, a) => v && a.indexOf(v) === i,
     );
 
     const candidatePublicIds = [parsed.publicId, parsed.publicIdWithExt].filter(
-      (v, i, a) => v && a.indexOf(v) === i
+      (v, i, a) => v && a.indexOf(v) === i,
     );
 
     let resource;
@@ -471,7 +478,8 @@ export const getMaterialSignedUrl = async (req, res) => {
     }
 
     const accessMode = resource.access_mode;
-    const shouldSign = resolvedType !== "upload" || accessMode === "authenticated" || accessMode === "private";
+    const shouldSign =
+      resolvedType !== "upload" || accessMode === "authenticated" || accessMode === "private";
 
     if (!shouldSign && resource.secure_url) {
       return res.status(200).json({ url: resource.secure_url, signed: false });
@@ -481,7 +489,11 @@ export const getMaterialSignedUrl = async (req, res) => {
 
     // If Cloudinary marks it as authenticated/private, the delivery type must match.
     const deliveryTypeForUrl =
-      accessMode === "authenticated" ? "authenticated" : accessMode === "private" ? "private" : resolvedType;
+      accessMode === "authenticated"
+        ? "authenticated"
+        : accessMode === "private"
+          ? "private"
+          : resolvedType;
 
     // Prefer the canonical public_id Cloudinary returns.
     const publicIdForUrl = resource.public_id || resolvedPublicId;

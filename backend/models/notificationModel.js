@@ -35,7 +35,7 @@ const notificationSchema = new mongoose.Schema(
     isRead: { type: Boolean, default: false },
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Compound index for efficient queries

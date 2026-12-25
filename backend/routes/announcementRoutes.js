@@ -21,7 +21,13 @@ import attachmentUpload from "../middleware/attachmentUploadMiddleware.js";
 const router = express.Router();
 
 // Create announcement (with optional file attachments)
-router.post("/", protect, authorize("teacher", "admin"), attachmentUpload.array("attachments", 5), createAnnouncement);
+router.post(
+  "/",
+  protect,
+  authorize("teacher", "admin"),
+  attachmentUpload.array("attachments", 5),
+  createAnnouncement,
+);
 
 // Get all announcements for a course (any enrolled user, teacher, or admin)
 router.get("/course/:courseId", protect, getAnnouncementsByCourse);
@@ -30,7 +36,13 @@ router.get("/course/:courseId", protect, getAnnouncementsByCourse);
 router.get("/:id", protect, getAnnouncement);
 
 // Update announcement (with optional new file attachments)
-router.put("/:id", protect, authorize("teacher", "admin"), attachmentUpload.array("attachments", 5), updateAnnouncement);
+router.put(
+  "/:id",
+  protect,
+  authorize("teacher", "admin"),
+  attachmentUpload.array("attachments", 5),
+  updateAnnouncement,
+);
 
 // Delete announcement
 router.delete("/:id", protect, deleteAnnouncement);

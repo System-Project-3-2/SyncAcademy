@@ -5,7 +5,11 @@ import Material from "../models/materialModel.js";
 import Course from "../models/courseModel.js";
 import mongoose from "mongoose";
 import { buildFeatureRows, summarizeFeatureRows } from "../utils/ktFeaturePipeline.js";
-import { deriveWeaknessReasonCodes, buildMaterialRecommendation, rankTopRecommendations } from "../utils/ktMasteryEngine.js";
+import {
+  deriveWeaknessReasonCodes,
+  buildMaterialRecommendation,
+  rankTopRecommendations,
+} from "../utils/ktMasteryEngine.js";
 import {
   buildTabularGlobalExplanation,
   buildTabularLocalExplanation,
@@ -64,7 +68,13 @@ const enrichWeakTopics = (items) =>
     }),
   }));
 
-const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, perTopic = 3, topN = 3 }) => {
+const buildRecommendationsForCourse = ({
+  materials,
+  weakTopics,
+  topicLimit = 3,
+  perTopic = 3,
+  topN = 3,
+}) => {
   const seenMaterialIds = new Set();
   const recommendations = [];
 
@@ -75,7 +85,7 @@ const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, 
           material: m,
           topic,
           seenMaterialIds,
-        })
+        }),
       )
       .sort((a, b) => b.score - a.score)
       .slice(0, perTopic)
@@ -95,7 +105,11 @@ const buildRecommendationsForCourse = ({ materials, weakTopics, topicLimit = 3, 
 
 /** Topics this student has events for in the course. */
 const findObservedTopics = (studentId, courseId) =>
-  LearningEvent.distinct("topicId", { student: studentId, course: courseId, topicId: { $nin: [null, ""] } });
+  LearningEvent.distinct("topicId", {
+    student: studentId,
+    course: courseId,
+    topicId: { $nin: [null, ""] },
+  });
 
 /** Score topics that have events but no mastery record yet. */
 const ensureMasteryFromObservedEvents = async ({ studentId, courseId }) => {
@@ -146,7 +160,11 @@ export const predictMyTopicMastery = async (req, res) => {
       return res.status(400).json({ message: "courseId and topicId are required" });
     }
 
-    const [record] = await refreshTopicMasteryForTopics({ studentId: req.user._id, courseId, topicIds: [topicId] });
+    const [record] = await refreshTopicMasteryForTopics({
+      studentId: req.user._id,
+      courseId,
+      topicIds: [topicId],
+    });
     res.json(record);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -234,7 +252,8 @@ export const getMyMaterialRecommendations = async (req, res) => {
       return res.json({
         weakTopics: [],
         recommendations: [],
-        message: "No mastery records found yet. Complete a quiz or submit an assignment with topic tags to generate recommendations.",
+        message:
+          "No mastery records found yet. Complete a quiz or submit an assignment with topic tags to generate recommendations.",
         signalSummary: {
           topicsDiscovered: syncSummary.topicsDiscovered,
           masteryUpdated: syncSummary.masteryUpdated,
@@ -313,7 +332,11 @@ export const runBackfillMasteryForCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
     const topicIds = await findObservedTopics(req.user._id, courseId);
-    const items = await refreshTopicMasteryForTopics({ studentId: req.user._id, courseId, topicIds });
+    const items = await refreshTopicMasteryForTopics({
+      studentId: req.user._id,
+      courseId,
+      topicIds,
+    });
     res.json({ courseId, totalTopics: topicIds.length, updated: items.length, items });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -326,7 +349,10 @@ export const getMyLearningInsights = async (req, res) => {
     const weakLimit = Math.max(1, Math.min(Number(req.query.weakLimit || 5), 20));
     const recommendationTopN = Math.max(1, Math.min(Number(req.query.topN || 3), 20));
     const recommendationPage = Math.max(1, Number(req.query.page || 1));
-    const recommendationLimit = Math.max(1, Math.min(Number(req.query.limit || recommendationTopN), 20));
+    const recommendationLimit = Math.max(
+      1,
+      Math.min(Number(req.query.limit || recommendationTopN), 20),
+    );
     const perTopic = Math.max(1, Math.min(Number(req.query.perTopic || 3), 5));
 
     const [course, allTopics] = await Promise.all([
@@ -345,11 +371,12 @@ export const getMyLearningInsights = async (req, res) => {
       courseId,
     });
 
-    const refreshedTopics = syncSummary.masteryUpdated > 0
-      ? await TopicMastery.find({ student: req.user._id, course: courseId })
-          .sort({ weaknessScore: -1, confidence: -1 })
-          .lean()
-      : allTopics;
+    const refreshedTopics =
+      syncSummary.masteryUpdated > 0
+        ? await TopicMastery.find({ student: req.user._id, course: courseId })
+            .sort({ weaknessScore: -1, confidence: -1 })
+            .lean()
+        : allTopics;
 
     const weakTopics = enrichWeakTopics(refreshedTopics.slice(0, weakLimit));
 
@@ -364,13 +391,19 @@ export const getMyLearningInsights = async (req, res) => {
       perTopic,
       topN: recommendationTopN,
     });
-    const pagedRecommendations = paginateItems(allRecommendations, recommendationPage, recommendationLimit);
+    const pagedRecommendations = paginateItems(
+      allRecommendations,
+      recommendationPage,
+      recommendationLimit,
+    );
 
     const avgMastery = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.masteryScore || 0), 0) / refreshedTopics.length
+      ? refreshedTopics.reduce((acc, row) => acc + Number(row.masteryScore || 0), 0) /
+        refreshedTopics.length
       : 0;
     const avgConfidence = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.confidence || 0), 0) / refreshedTopics.length
+      ? refreshedTopics.reduce((acc, row) => acc + Number(row.confidence || 0), 0) /
+        refreshedTopics.length
       : 0;
 
     const payload = {
@@ -385,7 +418,8 @@ export const getMyLearningInsights = async (req, res) => {
         overallMastery: Number(avgMastery.toFixed(4)),
         overallWeakness: Number((1 - avgMastery).toFixed(4)),
         averageConfidence: Number(avgConfidence.toFixed(4)),
-        highRiskTopics: refreshedTopics.filter((row) => Number(row.weaknessScore || 0) >= 0.65).length,
+        highRiskTopics: refreshedTopics.filter((row) => Number(row.weaknessScore || 0) >= 0.65)
+          .length,
       },
       confidenceBands: buildConfidenceBands(refreshedTopics),
       signalSummary: {
@@ -467,7 +501,7 @@ export const getMyExplainabilityByCourse = async (req, res) => {
         events: chronologicalEvents,
         topicId: topic.topicId,
         limit: traceLimit,
-      })
+      }),
     );
 
     const localTabular = weakTopics.map((row) => buildTabularLocalExplanation(row));

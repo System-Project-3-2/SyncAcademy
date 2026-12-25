@@ -14,7 +14,7 @@ const answerSchema = new mongoose.Schema(
       max: 3,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const quizAttemptSchema = new mongoose.Schema(
@@ -63,7 +63,7 @@ const quizAttemptSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 quizAttemptSchema.index({ quiz: 1, student: 1 }, { unique: true });

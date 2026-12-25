@@ -25,9 +25,20 @@ const storage = multer.diskStorage({
 
 const ALLOWED_EXTENSIONS = new Set([
   // Images
-  ".jpg", ".jpeg", ".png", ".gif", ".webp",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".webp",
   // Documents
-  ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".txt",
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".ppt",
+  ".pptx",
+  ".xls",
+  ".xlsx",
+  ".txt",
 ]);
 
 const fileFilter = (req, file, cb) => {
@@ -35,7 +46,11 @@ const fileFilter = (req, file, cb) => {
   if (ALLOWED_EXTENSIONS.has(ext)) {
     cb(null, true);
   } else {
-    cb(new Error("Only images (jpg/png/gif/webp) and documents (pdf/doc/docx/ppt/pptx/xls/xlsx/txt) are allowed"));
+    cb(
+      new Error(
+        "Only images (jpg/png/gif/webp) and documents (pdf/doc/docx/ppt/pptx/xls/xlsx/txt) are allowed",
+      ),
+    );
   }
 };
 
@@ -44,7 +59,7 @@ const attachmentUpload = multer({
   fileFilter,
   limits: {
     fileSize: 20 * 1024 * 1024, // 20 MB per file
-    files: 5,                   // max 5 files
+    files: 5, // max 5 files
   },
 });
 

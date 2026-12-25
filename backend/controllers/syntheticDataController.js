@@ -90,7 +90,9 @@ const writePptxFile = async ({ filePath, title, lines }) => {
 
   const slide2 = pptx.addSlide();
   slide2.addText("Key Notes", { x: 0.6, y: 0.4, w: 12, h: 0.7, fontSize: 22, bold: true });
-  const bulletLines = lines.slice(0, 6).map((l) => ({ text: l, options: { bullet: { indent: 18 } } }));
+  const bulletLines = lines
+    .slice(0, 6)
+    .map((l) => ({ text: l, options: { bullet: { indent: 18 } } }));
   slide2.addText(bulletLines, { x: 0.8, y: 1.2, w: 11.5, h: 4.5, fontSize: 16 });
 
   await pptx.writeFile({ fileName: filePath });
@@ -139,7 +141,11 @@ const buildMaterialArtifact = async ({ ns, courseNo, topic, index, realFileMode 
   } else if (ext === ".pptx") {
     await writePptxFile({ filePath: tempPath, title, lines: contentLines });
   } else {
-    await fs.writeFile(tempPath, `${title}\n\n${contentLines.map((l) => `- ${l}`).join("\n")}\n`, "utf8");
+    await fs.writeFile(
+      tempPath,
+      `${title}\n\n${contentLines.map((l) => `- ${l}`).join("\n")}\n`,
+      "utf8",
+    );
   }
 
   const fileUrl = await saveFile(tempPath);
@@ -214,7 +220,9 @@ export const generateSyntheticData = async (req, res) => {
       enrollmentsPerStudent: Math.max(1, Math.min(Number(enrollmentsPerStudent), 8)),
     };
 
-    const ns = String(namespace || `synth-${Date.now()}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const ns = String(namespace || `synth-${Date.now()}`)
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "-");
 
     const existingNamespaceUser = await User.findOne({
       email: { $regex: `^${ns}-`, $options: "i" },
@@ -388,7 +396,11 @@ export const generateSyntheticData = async (req, res) => {
         const pCorrect = clamp01(studentSkill - diffPenalty - (hintUsed ? 0.05 : 0));
         const isCorrect = Math.random() < pCorrect;
         const normalizedScore = clamp01((isCorrect ? 0.7 : 0.35) + (Math.random() - 0.5) * 0.2);
-        const eventTimestamp = new Date(now - (safe.eventsPerEnrollment - i) * 36 * 60 * 60 * 1000 + Math.floor(Math.random() * 1000000));
+        const eventTimestamp = new Date(
+          now -
+            (safe.eventsPerEnrollment - i) * 36 * 60 * 60 * 1000 +
+            Math.floor(Math.random() * 1000000),
+        );
         const pickedMaterial = mats.length ? randomPick(mats) : null;
 
         events.push({
@@ -500,11 +512,11 @@ export const generateSyntheticData = async (req, res) => {
     try {
       for (const url of uploadedFileUrls) {
         if (!url) continue;
-          try {
-            await deleteFile(url);
-          } catch {
-            // ignore individual cloud cleanup errors
-          }
+        try {
+          await deleteFile(url);
+        } catch {
+          // ignore individual cloud cleanup errors
+        }
       }
     } catch {
       // ignore cleanup wrapper errors
@@ -535,13 +547,13 @@ export const cleanupSyntheticData = async (req, res) => {
       return res.status(400).json({ message: "Cleanup requires explicit confirmation" });
     }
 
-      const { result, usedTransaction } = await withOptionalTransaction(async (session) => {
+    const { result, usedTransaction } = await withOptionalTransaction(async (session) => {
       const sessionOpt = session ? { session } : {};
 
       const syntheticUsers = await User.find(
         { email: { $regex: `^${ns}-(teacher|student)-`, $options: "i" } },
         "_id role",
-        sessionOpt
+        sessionOpt,
       ).lean();
 
       const userIds = syntheticUsers.map((u) => u._id);
@@ -554,36 +566,36 @@ export const cleanupSyntheticData = async (req, res) => {
           description: { $regex: "^Auto-generated synthetic course", $options: "i" },
         },
         "_id courseNo",
-        sessionOpt
+        sessionOpt,
       ).lean();
 
       const courseIds = syntheticCourses.map((c) => c._id);
       const courseNos = syntheticCourses.map((c) => c.courseNo);
 
-        const syntheticMaterials = await Material.find(
-          {
-            $or: [
-              { uploadedBy: { $in: teacherIds.length ? teacherIds : [null] } },
-              { courseNo: { $in: courseNos.length ? courseNos : ["__none__"] } },
-              { fileUrl: { $regex: `/${ns}/`, $options: "i" } },
-            ],
-          },
-          "_id fileUrl",
-          sessionOpt
-        ).lean();
+      const syntheticMaterials = await Material.find(
+        {
+          $or: [
+            { uploadedBy: { $in: teacherIds.length ? teacherIds : [null] } },
+            { courseNo: { $in: courseNos.length ? courseNos : ["__none__"] } },
+            { fileUrl: { $regex: `/${ns}/`, $options: "i" } },
+          ],
+        },
+        "_id fileUrl",
+        sessionOpt,
+      ).lean();
 
-        const materialIds = syntheticMaterials.map((m) => m._id);
-        const materialUrls = syntheticMaterials.map((m) => m.fileUrl).filter(Boolean);
+      const materialIds = syntheticMaterials.map((m) => m._id);
+      const materialUrls = syntheticMaterials.map((m) => m.fileUrl).filter(Boolean);
 
-        const materialsRes = await Material.deleteMany(
-          { _id: { $in: materialIds.length ? materialIds : [null] } },
-          sessionOpt
-        );
+      const materialsRes = await Material.deleteMany(
+        { _id: { $in: materialIds.length ? materialIds : [null] } },
+        sessionOpt,
+      );
 
-        const chunksRes = await MaterialChunk.deleteMany(
-          { materialId: { $in: materialIds.length ? materialIds : [null] } },
-          sessionOpt
-        );
+      const chunksRes = await MaterialChunk.deleteMany(
+        { materialId: { $in: materialIds.length ? materialIds : [null] } },
+        sessionOpt,
+      );
 
       const quizzesRes = await Quiz.deleteMany(
         {
@@ -592,7 +604,7 @@ export const cleanupSyntheticData = async (req, res) => {
             { course: { $in: courseIds.length ? courseIds : [null] } },
           ],
         },
-        sessionOpt
+        sessionOpt,
       );
 
       const enrollmentsRes = await Enrollment.deleteMany(
@@ -602,7 +614,7 @@ export const cleanupSyntheticData = async (req, res) => {
             { course: { $in: courseIds.length ? courseIds : [null] } },
           ],
         },
-        sessionOpt
+        sessionOpt,
       );
 
       const learningEventsRes = await LearningEvent.deleteMany(
@@ -613,7 +625,7 @@ export const cleanupSyntheticData = async (req, res) => {
             { course: { $in: courseIds.length ? courseIds : [null] } },
           ],
         },
-        sessionOpt
+        sessionOpt,
       );
 
       const topicMasteryRes = await TopicMastery.deleteMany(
@@ -624,50 +636,50 @@ export const cleanupSyntheticData = async (req, res) => {
             { course: { $in: courseIds.length ? courseIds : [null] } },
           ],
         },
-        sessionOpt
+        sessionOpt,
       );
 
       const coursesRes = await Course.deleteMany(
         { _id: { $in: courseIds.length ? courseIds : [null] } },
-        sessionOpt
+        sessionOpt,
       );
 
       const usersRes = await User.deleteMany(
         { _id: { $in: userIds.length ? userIds : [null] } },
-        sessionOpt
+        sessionOpt,
       );
 
-        return {
-          summary: {
-            users: usersRes.deletedCount || 0,
-            courses: coursesRes.deletedCount || 0,
-            materials: materialsRes.deletedCount || 0,
-            materialChunks: chunksRes.deletedCount || 0,
-            quizzes: quizzesRes.deletedCount || 0,
-            enrollments: enrollmentsRes.deletedCount || 0,
-            learningEvents: learningEventsRes.deletedCount || 0,
-            topicMasteryRecords: topicMasteryRes.deletedCount || 0,
-          },
-          materialUrls,
+      return {
+        summary: {
+          users: usersRes.deletedCount || 0,
+          courses: coursesRes.deletedCount || 0,
+          materials: materialsRes.deletedCount || 0,
+          materialChunks: chunksRes.deletedCount || 0,
+          quizzes: quizzesRes.deletedCount || 0,
+          enrollments: enrollmentsRes.deletedCount || 0,
+          learningEvents: learningEventsRes.deletedCount || 0,
+          topicMasteryRecords: topicMasteryRes.deletedCount || 0,
+        },
+        materialUrls,
       };
     });
 
-      const summary = result.summary || {};
-      const uniqueUrls = [...new Set(result.materialUrls || [])];
+    const summary = result.summary || {};
+    const uniqueUrls = [...new Set(result.materialUrls || [])];
 
-      let cloudinaryAssetsDeleted = 0;
-      let cloudinaryAssetsDeleteFailed = 0;
-      for (const fileUrl of uniqueUrls) {
-        try {
-          await deleteFile(fileUrl);
-          cloudinaryAssetsDeleted += 1;
-        } catch {
-          cloudinaryAssetsDeleteFailed += 1;
-        }
+    let cloudinaryAssetsDeleted = 0;
+    let cloudinaryAssetsDeleteFailed = 0;
+    for (const fileUrl of uniqueUrls) {
+      try {
+        await deleteFile(fileUrl);
+        cloudinaryAssetsDeleted += 1;
+      } catch {
+        cloudinaryAssetsDeleteFailed += 1;
       }
+    }
 
-      summary.cloudinaryAssetsDeleted = cloudinaryAssetsDeleted;
-      summary.cloudinaryAssetsDeleteFailed = cloudinaryAssetsDeleteFailed;
+    summary.cloudinaryAssetsDeleted = cloudinaryAssetsDeleted;
+    summary.cloudinaryAssetsDeleteFailed = cloudinaryAssetsDeleteFailed;
 
     return res.status(200).json({
       message: `Synthetic data cleaned for namespace '${ns}'`,
