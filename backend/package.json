@@ -8,6 +8,7 @@
     "topic-tags:backfill": "node scripts/backfillTopicTags.js",
     "topic-tags:seed": "node scripts/seedTopicTaxonomy.js",
     "topic-tags:report": "node scripts/generateTopicTagReport.js",
+    "kt:remove-unpublished-grades": "node scripts/removeUnpublishedGradeSignals.js",
     "kt:features:daily": "node scripts/buildDailyKTFeatures.js",
     "kt:dq:report": "node scripts/ktDataQualityReport.js",
     "kt:dataset:export": "node scripts/exportKTTrainingDataset.js",
@@ -17,7 +18,8 @@
     "kt:sequence:train": "python ml/train_sequence_models.py",
     "kt:sequence:smoke": "python ml/train_sequence_models.py --smoke-test --epochs 2 --batch-size 32",
     "kt:sequence:evaluate": "python ml/evaluate_sequence_ablation.py",
-    "test:kt": "node --test tests/*.test.js"
+    "test:kt": "node --test tests/*.test.js",
+    "test": "node --test tests/*.test.js tests/api/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -25,6 +27,8 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
     "mammoth": "^1.11.0",
     "mongoose": "^9.0.2",
@@ -36,5 +40,9 @@
     "pdfjs-dist": "^5.4.530",
     "pdfkit": "^0.17.2",
     "pptxgenjs": "^4.0.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.1.0",
+    "supertest": "^7.3.2"
   }
 }

@@ -1,36 +1,26 @@
-import jwt from "jsonwebtoken";
 import User from "../models/userModel.js";
+import { verifyToken } from "../utils/token.js";
 
 export const protect = async (req, res, next) => {
-  let token;
-
-  // Check for token in Authorization header
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
-    token = req.headers.authorization.split(" ")[1];
-  }
-  
-  // Also check for token in query params (for proxy downloads)
-  if (!token && req.query.token) {
-    token = req.query.token;
-  }
-
-  if (!token) {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
+  if (scheme !== "Bearer" || !token) {
     return res.status(401).json({ message: "Not authorized" });
   }
 
+  let userId;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = await User.findById(decoded.id).select("-password");
-    
-    if (!req.user) {
-      return res.status(401).json({ message: "User not found" });
-    }
-    
-    next();
+    userId = verifyToken(token).id;
   } catch {
-    res.status(401).json({ message: "Token invalid" });
+    return res.status(401).json({ message: "Token invalid" });
   }
+
+  try {
+    req.user = await User.findById(userId).select("-password");
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+  if (!req.user) {
+    return res.status(401).json({ message: "User not found" });
+  }
+  next();
 };

@@ -39,8 +39,8 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 
 | Phase | Title | Owner | Depends on | Status |
 |---|---|---|---|---|
-| 0 | Decisions and prerequisites | Both | none | Not started |
-| 1 | Security and access control | **Jony** | 0 (0.1 only) | Not started |
+| 0 | Decisions and prerequisites | Both | none | In progress (0.1 done; the rest needs people) |
+| 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
 | 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Not started |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Not started |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
@@ -124,11 +124,11 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 
 | # | Gap | Evidence | Phase |
 |---|---|---|---|
-| G1 | Tutor retrieval is not limited to a student's enrolled courses | `chatController.js`, `adaptiveRetriever.js` | 1 |
-| G2 | Fetching a material or its signed URL by ID does not check enrolment | `materialController.js` | 1 |
-| G3 | Students can post learning events without validation of enrolment or outcome | `knowledgeTracingController.js` | 1 |
-| G4 | No rate limits, security headers or CORS allow-list | `server.js` | 1 |
-| G5 | User text goes into regular expressions unescaped | search, course, material, admin, enrolment controllers | 1 |
+| G1 | **Fixed in Phase 1.** Tutor retrieval is not limited to a student's enrolled courses | `chatController.js`, `adaptiveRetriever.js` | 1 |
+| G2 | **Fixed in Phase 1.** Fetching a material or its signed URL by ID does not check enrolment | `materialController.js` | 1 |
+| G3 | **Fixed in Phase 1.** Students can post learning events without validation of enrolment or outcome | `knowledgeTracingController.js` | 1 |
+| G4 | **Fixed in Phase 1.** No rate limits, security headers or CORS allow-list | `server.js` | 1 |
+| G5 | **Fixed in Phase 1.** User text goes into regular expressions unescaped | search, course, material, admin, enrolment controllers | 1 |
 | G6 | `engines` and the README say Node 18, but Mongoose 9 needs 20.19 or later | `backend/package.json` | 2 |
 | G7 | No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
 | G8 | No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
@@ -189,13 +189,13 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 
 **Owner:** Both. These need people. Claude can prepare drafts.
 
-- [ ] **0.1 Sync.** Both pull the latest `main`. Jony's local copy was one commit behind on 2026-12-25.
+- [x] **0.1 Sync.** Both pull the latest `main`. Jony's local copy was one commit behind on 2026-12-25.
 - [ ] **0.2 Licence.** Choose one; MIT is the simplest. Every contributor must agree in writing. Git history shows a third contributor (`CodingABoveHEAd`, 4 commits) besides Jony and Niloy. Check university rules on student work.
 - [ ] **0.3 Supervisor.** Agree on the venue, authorship, author order and corresponding author.
 - [ ] **0.4 Read the current [Guide for Authors](https://www.sciencedirect.com/journal/softwarex/publish/guide-for-authors) in a browser**, since it blocks automated access. Record here: word limit (sources disagree between 3,000 and 4,000), figure limit, approved licences, AI-use declaration, publishing charge. Download the original-publication template.
 - [ ] **0.5 Fee.** Confirm the waiver. Bangladesh was listed in [Research4Life Group A](https://research4life.org/access/eligibility/), for which [Elsevier](https://www.elsevier.com/openaccesspricing) waives fees in fully open access journals. Mixed-country author teams may be treated differently.
 - [ ] **0.6 Overlap.** Confirm that no other paper based on this work is published or under review.
-- [ ] **0.7 Database.** The Atlas host in Jony's `.env` no longer existed on 2026-12-25. Restore it or create a new one. Development should use a separate database from the live site.
+- [ ] **0.7 Database.** The Atlas host in Jony's `.env` did not resolve at first on 2026-12-25, but did later that day. Confirm that it works. Development should use a separate database from the live site.
 - [ ] **0.8 Deployed site.** Redeploy with the login fix and `NODE_ENV=production`. Review the admin accounts and remove any that nobody recognises. Rotate `JWT_SECRET`, which signs everyone out.
 - [ ] **0.9 Evaluation corpus.** Choose lecture material we may redistribute, such as openly licensed textbooks or our own slides. Teachers' slides need written permission.
 - [ ] **0.10 Pilot.** Decide whether to run Phase 10, and ask early what approval KUET requires.
@@ -209,21 +209,21 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 **Owner:** Jony. **Branch:** `phase-1-security`
 **Main files:** `server.js`, new `app.js`, `middleware/`, auth, OTP, user, chat, material and knowledge-tracing controllers, `services/adaptiveRetriever.js` (scoping only), `utils/courseAccess.js`
 
-- [ ] **1.1 Split `app.js` from `server.js`** so tests can load the API without opening a port, connecting to a database or starting cron jobs.
-- [ ] **1.2 Minimal API test setup** with a throwaway MongoDB. Support an existing database through `MONGO_TEST_URI`, so nobody is forced to download a binary. Refuse to run if the URI equals `MONGO_URI`.
-- [ ] **1.3 Tutor scoping.** Students retrieve only from actively enrolled courses, teachers from courses they manage, admins from all. Client filters can narrow this scope but never widen it.
-- [ ] **1.4 Material access.** Apply the same rule to material-by-ID, signed URLs and search suggestions. Co-teachers should have access to their course's materials.
-- [ ] **1.5 Learning events.** Check enrolment. Clients may report only views, downloads and hints. The server alone records correctness and scores.
-- [ ] **1.6 Course checks** on taxonomy listing, enrolment counts and per-course mastery endpoints.
-- [ ] **1.7 Development accounts.** Require an explicit opt-in such as `ALLOW_TEST_EMAILS=true`, instead of relying on `NODE_ENV` being set.
-- [ ] **1.8 OTP hardening.** Store OTPs hashed, limit attempts, add a resend endpoint, and keep signup and reset OTPs separate. Add "resend code" to the frontend.
-- [ ] **1.9 Email change** must be verified before it takes effect, and must not lock the user out or change the implied role.
-- [ ] **1.10 Rate limits** on auth, OTP, chat, search and quiz generation. Add `helmet`, a configurable CORS allow-list and request size limits.
-- [ ] **1.11 Input safety.** Escape text used in regular expressions, enforce string types on auth input, and cap pagination limits.
-- [ ] **1.12 Tokens.** One configurable lifetime (login uses 1 hour, OTP verification 7 days). Stop accepting login tokens in query strings, or restrict that to short-lived download tokens.
-- [ ] **1.13 Errors.** Return generic messages for server errors, and log the details.
-- [ ] **1.14 Assignment signals.** Do not let recommendations reveal a grade before its result is published.
-- [ ] **1.15 Dependencies.** Fix `npm audit` findings that do not need breaking upgrades. List the rest with a reason.
+- [x] **1.1 Split `app.js` from `server.js`** so tests can load the API without opening a port, connecting to a database or starting cron jobs.
+- [x] **1.2 Minimal API test setup** with a throwaway MongoDB. Support an existing database through `MONGO_TEST_URI`, so nobody is forced to download a binary. Refuse to run if the URI equals `MONGO_URI`.
+- [x] **1.3 Tutor scoping.** Students retrieve only from actively enrolled courses, teachers from courses they manage, admins from all. Client filters can narrow this scope but never widen it.
+- [x] **1.4 Material access.** Apply the same rule to material-by-ID, signed URLs and search suggestions. Co-teachers should have access to their course's materials.
+- [x] **1.5 Learning events.** Check enrolment. Clients may report only views, downloads and hints. The server alone records correctness and scores.
+- [x] **1.6 Course checks** on taxonomy listing, enrolment counts and per-course mastery endpoints.
+- [x] **1.7 Development accounts.** Require an explicit opt-in such as `ALLOW_TEST_EMAILS=true`, instead of relying on `NODE_ENV` being set.
+- [x] **1.8 OTP hardening.** Store OTPs hashed, limit attempts, add a resend endpoint, and keep signup and reset OTPs separate. Add "resend code" to the frontend.
+- [x] **1.9 Email change** must be verified before it takes effect, and must not lock the user out or change the implied role.
+- [x] **1.10 Rate limits** on auth, OTP, chat, search and quiz generation. Add `helmet`, a configurable CORS allow-list and request size limits.
+- [x] **1.11 Input safety.** Escape text used in regular expressions, enforce string types on auth input, and cap pagination limits.
+- [x] **1.12 Tokens.** One configurable lifetime (login uses 1 hour, OTP verification 7 days). Stop accepting login tokens in query strings, or restrict that to short-lived download tokens.
+- [x] **1.13 Errors.** Return generic messages for server errors, and log the details.
+- [x] **1.14 Assignment signals.** Do not let recommendations reveal a grade before its result is published.
+- [x] **1.15 Dependencies.** Fix `npm audit` findings that do not need breaking upgrades. List the rest with a reason.
 
 **Acceptance**
 
@@ -517,3 +517,34 @@ The target is a reviewer with Docker and no accounts who has the system running 
 |---|---|---|
 | 2026-12-25 | Plan created from an audit of `07b06d7` | Claude |
 | 2026-12-25 | All work needing a running Ollama model goes to Niloy | Jony |
+| 2026-12-25 | Phase 1 done. 38 new API tests in `backend/tests/api` run against a throwaway MongoDB with email, embeddings, Ollama and Cloudinary faked | Claude |
+| 2026-12-25 | Joining a course needs its secret code. The course number also worked before, but every student can see it, so any student could reach any course's materials | Claude |
+| 2026-12-25 | A teacher can add materials only to an existing course they teach. Co-teachers can read all of that course's materials, but edit only their own | Claude |
+| 2026-12-25 | Assignment grades reach mastery and recommendations only while the result is published. Unpublishing removes them again | Claude |
+| 2026-12-25 | Quiz submissions with repeated questions or an invalid order are refused, because they could inflate a score. The quiz page no longer sends its own copy of each result, which counted every answer twice | Claude |
+| 2026-12-25 | `helmet` stays on version 8, because version 9 needs Node 22 | Claude |
+
+### Follow-up from Phase 1
+
+**Niloy, with Ollama running:**
+
+- [ ] Ask the tutor questions as a student, a teacher and an admin. Sources must come only from courses that account can open.
+- [ ] Generate a quiz for a whole course, and one from a single chosen material.
+- [ ] Stop Ollama and repeat. Both should say that the AI model is offline.
+
+**Before or right after the next deployment:**
+
+- [ ] Set `NODE_ENV=production`, and make sure `FRONTEND_URL` or `CORS_ORIGINS` names the live site. Browsers on any other address are now blocked.
+- [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
+- [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
+- [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+
+**Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
+
+| Package | Severity | Why it stays for now |
+|---|---|---|
+| `nodemailer` 6 (backend) | High | Fixed only in version 11. Most findings need unusual addresses or options we don't use, and sign-up now accepts plain addresses only. Upgrade once sending real email can be tested |
+| `pptxgenjs` → `image-size` (backend) | High | The offered fix is an older version. It affects parsing of image files, and we only create slides with it |
+| `officeparser` → `file-type` (backend) | Moderate | Fixed only in version 8, which changes the API. Only teachers and admins can upload files. Upgrade with Phase 4's file handling |
+| `react-scripts` and its tools (frontend, 1 critical) | Critical | Used to build and to run the development server, not shipped to users. No fix without replacing Create React App |
+| `react-router-dom` 6 (frontend) | Moderate | Fixed only in version 7, a breaking upgrade |

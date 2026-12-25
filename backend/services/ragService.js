@@ -179,14 +179,14 @@ const extractSources = (chunks) => {
  *
  * @param {string} question    - The user's message
  * @param {Array}  chatHistory - Previous messages [{role, content}, …] (context window)
- * @param {object} [filters]   - Optional {courseNo, type}
+ * @param {object} materialScope - Material query from buildMaterialScope(): what this user may read
  * @returns {{
  *   answer   : string,
  *   sources  : Array,
  *   metadata : object   // query analysis + eval scores — useful for research logging
  * }}
  */
-export const ragChat = async (question, chatHistory = [], filters = {}) => {
+export const ragChat = async (question, chatHistory, materialScope) => {
 
   // ── STAGE 1: Query Analysis ──────────────────────────────────────────────────
   const { queryType, complexity, initialConfidence, expandedQueries } =
@@ -211,7 +211,7 @@ export const ragChat = async (question, chatHistory = [], filters = {}) => {
     const { topChunks, bestScore, config } = await adaptiveRetrieve(
       currentQueries,
       complexity,
-      filters
+      materialScope
     );
 
     console.log(

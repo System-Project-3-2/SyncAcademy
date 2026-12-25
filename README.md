@@ -459,6 +459,11 @@ ollama pull llama3.1
 | `MONGO_URI` | Yes | `mongodb+srv://...` | Database connection |
 | `JWT_SECRET` | Yes | `long-random-secret` | JWT signing |
 | `PORT` | No | `5000` | API port |
+| `JWT_EXPIRES_IN` | No | `1h` | How long a login lasts |
+| `CORS_ORIGINS` | No | `https://a.example,https://b.example` | Websites allowed to call the API. Default: `FRONTEND_URL`, plus `http://localhost:3000` outside production |
+| `JSON_BODY_LIMIT` | No | `1mb` | Largest JSON request accepted |
+| `TRUST_PROXY_HOPS` | No | `1` | Proxies in front of the server, so rate limits see real addresses. Default: `1` in production, otherwise `0` |
+| `ALLOW_TEST_EMAILS` | No | `false` | Development only: lets `student@test.com`, `teacher@test.com` and `admin@test.com` register |
 | `OLLAMA_BASE_URL` | For RAG | `http://localhost:11434` | Ollama runtime URL |
 | `OLLAMA_MODEL` | For RAG | `llama3.1` | Active model |
 | `CLOUDINARY_CLOUD_NAME` | Optional | `value` | File/media integration |
@@ -467,7 +472,7 @@ ollama pull llama3.1
 | `OPENAI_API_KEY` | Optional | `value` | AI provider integration |
 | `EMAIL_USER` | Optional | `value` | Email sender |
 | `EMAIL_PASS` | Optional | `value` | Email auth |
-| `FRONTEND_URL` | Recommended | `https://syncacademy.onrender.com` | Link generation in emails |
+| `FRONTEND_URL` | Recommended | `https://syncacademy.onrender.com` | Links in emails, and the default allowed website |
 | `EMBEDDING_PROVIDER` | Optional | `huggingface` | Embedding provider |
 | `HUGGINGFACE_API_KEY` | Optional | `value` | Embedding auth |
 
@@ -488,8 +493,17 @@ ollama pull llama3.1
 # Backend
 cd backend
 npm start
-npm run test:kt
+npm test          # everything; the API tests need a MongoDB server (below)
+npm run test:kt   # calculation tests only, no database needed
 ```
+
+The API tests use a temporary database and never use the settings in `backend/.env`. Tell them where to find MongoDB with **one** of these:
+
+| Variable | Value |
+|---|---|
+| `MONGO_TEST_URI` | A running server, for example `mongodb://127.0.0.1:27017`. A new, randomly named database is created there and removed afterwards |
+| `MONGOMS_SYSTEM_BINARY` | Path to a `mongod` program |
+| `MONGO_TEST_DOWNLOAD` | `true` downloads MongoDB automatically. This can be several hundred MB |
 
 ```bash
 # Frontend

@@ -6,13 +6,14 @@ import {
   getSearchSuggestions,
 } from "../controllers/searchController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { searchLimiter } from "../middleware/securityMiddleware.js";
 
 const router = express.Router();
 
 router.use(protect);
 
 // Semantic search
-router.post("/", semanticSearch);
+router.post("/", searchLimiter, semanticSearch);
 
 // Search history
 router.get("/history", getSearchHistory);

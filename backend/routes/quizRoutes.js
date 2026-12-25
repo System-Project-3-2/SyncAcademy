@@ -15,6 +15,7 @@ import {
 } from "../controllers/quizController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorize } from "../middleware/roleMiddleware.js";
+import { quizGenerationLimiter } from "../middleware/securityMiddleware.js";
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ router.get("/my-attempts", authorize("student"), getMyAttempts);
 router.get("/my-created", authorize("teacher", "admin"), getMyCreatedQuizzes);
 
 // AI generate quiz (teacher/admin)
-router.post("/generate", authorize("teacher", "admin"), generateQuiz);
+router.post("/generate", authorize("teacher", "admin"), quizGenerationLimiter, generateQuiz);
 
 // Manual quiz creation (teacher/admin)
 router.post("/manual", authorize("teacher", "admin"), createManualQuiz);

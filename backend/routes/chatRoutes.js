@@ -8,6 +8,7 @@ import {
   healthCheck,
 } from "../controllers/chatController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { chatLimiter } from "../middleware/securityMiddleware.js";
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.use(protect);
 router.get("/health", healthCheck);
 
 // Send a message (creates session if needed)
-router.post("/", sendMessage);
+router.post("/", chatLimiter, sendMessage);
 
 // Chat session CRUD
 router.get("/sessions", getSessions);
