@@ -630,7 +630,7 @@ The tests need no internet connection or accounts. The AI model, embeddings, Clo
 | `backend/tests` | Calculations, text extraction, search helpers and settings |
 | `frontend/src/*.test.js` | Signing in, protected pages, search, taking a quiz, the AI Tutor and course lists, with a fake API |
 
-GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of this for every pull request and every change to `main`, on Node 20, 22 and 24. It also builds the Docker setup and signs in with each demo account. Backend line coverage must stay at 70% or more. It counts the code of the running application, not the scripts in `backend/scripts` and `backend/ml`.
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of this for every pull request and every push to `main` or a `phase-*` branch, on Node 20, 22 and 24. It also builds the Docker setup and signs in with each demo account. Backend line coverage must stay at 70% or more. It counts the code of the running application, not the scripts in `backend/scripts` and `backend/ml`.
 
 ---
 
