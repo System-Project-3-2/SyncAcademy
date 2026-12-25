@@ -100,7 +100,7 @@ Many academic systems fragment core capabilities across disconnected tools (cont
 - Profile and dashboard experiences for each role
 
 ### Unique Engineering Features
-- RAG-based chatbot with runtime health endpoint
+- AI Tutor that streams answers from uploaded materials first, then general knowledge or web search, and labels which was used
 - AI quiz generation workflow for instructors
 - Spider/radar-style analytics in dashboards
 - Adaptive recommendation and knowledge-tracing related flows
@@ -448,6 +448,8 @@ npm start
 ```bash
 ollama serve
 ollama pull llama3.1
+# Search embeddings (used when EMBEDDING_PROVIDER=ollama)
+ollama pull hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16
 ```
 
 ### Environment Variable Template Tables
@@ -468,7 +470,9 @@ ollama pull llama3.1
 | `EMAIL_USER` | Optional | `value` | Email sender |
 | `EMAIL_PASS` | Optional | `value` | Email auth |
 | `FRONTEND_URL` | Recommended | `https://syncacademy.onrender.com` | Link generation in emails |
-| `EMBEDDING_PROVIDER` | Optional | `huggingface` | Embedding provider |
+| `EMBEDDING_PROVIDER` | Optional | `ollama` | Embedding provider: `ollama` (free, local) or `huggingface` (default) |
+| `WEB_SEARCH_API_KEY` | Optional | `tvly-...` | Tavily key for AI Tutor web search; Wikipedia is used without it |
+| `RAG_STRONG_SCORE`, `RAG_PARTIAL_SCORE` | Optional | `0.7`, `0.65` | AI Tutor relevance thresholds; test with `npm run chat:tune` |
 | `HUGGINGFACE_API_KEY` | Optional | `value` | Embedding auth |
 
 #### Frontend
@@ -638,7 +642,7 @@ Update README in the same PR whenever:
 ## FAQ
 
 **Q: Does SyncAcademy support AI chat?**  
-Yes. It includes a RAG-based chatbot pipeline and a health endpoint for runtime checks.
+Yes. The AI Tutor searches the uploaded materials first. If they only partly cover a question it adds general knowledge, and it uses web search for current facts. Every answer is labelled with where it came from.
 
 **Q: Which roles are supported?**  
 Student, teacher, and admin with role-based route and API permissions.

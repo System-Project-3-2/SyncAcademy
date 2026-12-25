@@ -1,148 +1,95 @@
 /**
- * Adaptive Retrieval Controller
+ * Finds the material chunks most similar to a question.
  *
- * Maps query analysis output (type + complexity) to the right retrieval
- * parameters, then executes multi-query retrieval with deduplication.
- *
- * Key ideas:
- *  - "Simple" queries → tight threshold, small top-K  (precision > recall)
- *  - "Complex" queries → relaxed threshold, large top-K (recall > precision)
- *  - Multi-query expansion → embed ALL sub-queries, merge results by best score
+ * Chunks are kept in memory because reading them from the database takes
+ * seconds. Uploading, editing or deleting a material clears that copy.
  */
+import MaterialChunk from "../models/materialChunkModel.js";
+import "../models/materialModel.js"; // needed by populate()
+import { embedQuery } from "./embeddingServices.js";
+import { cosineSimilarity } from "../utils/cosineSimilarity.js";
+import { ROUTING } from "./answerRouter.js";
 
-import MaterialChunk from '../models/materialChunkModel.js';
-import { embedText }  from './embeddingServices.js';
-import { cosineSimilarity } from '../utils/cosineSimilarity.js';
+const MAX_CHUNKS = Number(process.env.RAG_MAX_CHUNKS) || 3;
+const MAX_SCORE_GAP = 0.08; // drop chunks far behind the best one
+const MIN_WORDS = 8; // skips slide footers such as "Thank You"
+const CACHE_MS = 5 * 60 * 1000;
 
-// ── Retrieval Config Table ─────────────────────────────────────────────────────
-// Each complexity level maps to a different operating point on the
-// precision/recall trade-off curve.
-//
-//  topK              – max chunks passed to LLM   (more = richer context, longer prompt)
-//  threshold         – minimum similarity to keep a chunk
-//  noContextThreshold– if best score < this, abort (no relevant material at all)
-//
-const RETRIEVAL_CONFIG = {
-  simple:   { topK: 4, threshold: 0.46, noContextThreshold: 0.39 },
-  moderate: { topK: 6, threshold: 0.39, noContextThreshold: 0.34 },
-  complex:  { topK: 8, threshold: 0.35, noContextThreshold: 0.30 },
+// ── Chunk cache ───────────────────────────────────────────────────────────────
+
+let cache = null; // { at, chunks: Promise<Array> }
+
+export const clearChunkCache = () => {
+  cache = null;
 };
 
-const loadCandidateChunks = async (filters = {}) => {
-  const materialFilter = {};
-  if (filters.courseNo) materialFilter.courseNo = filters.courseNo;
-  if (filters.type) materialFilter.type = filters.type;
-
+const readChunks = async () => {
   const chunks = await MaterialChunk.find()
-    .populate({
-      path: 'materialId',
-      match: Object.keys(materialFilter).length > 0 ? materialFilter : undefined,
-      select: 'courseTitle courseNo type fileUrl',
-    })
-    .select('materialId chunkText embedding')
+    .populate({ path: "materialId", select: "title courseTitle courseNo type fileUrl" })
+    .select("materialId chunkText embedding")
     .lean();
 
-  return chunks.filter((c) => c.materialId);
+  return chunks
+    .filter((c) => c.materialId && (c.chunkText.match(/\p{L}{2,}/gu) || []).length >= MIN_WORDS)
+    .map((c) => ({
+      materialId: c.materialId._id.toString(),
+      title: c.materialId.title,
+      courseTitle: c.materialId.courseTitle,
+      courseNo: c.materialId.courseNo,
+      type: c.materialId.type,
+      fileUrl: c.materialId.fileUrl,
+      text: c.chunkText,
+      embedding: c.embedding,
+    }));
 };
 
-// ── Low-Level Retriever ────────────────────────────────────────────────────────
+const loadChunks = async ({ courseNo, type } = {}) => {
+  if (!cache || Date.now() - cache.at > CACHE_MS) {
+    const entry = { at: Date.now(), chunks: readChunks() };
+    cache = entry;
+    // Do not keep a failed read.
+    entry.chunks.catch(() => {
+      if (cache === entry) cache = null;
+    });
+  }
+  const chunks = await cache.chunks;
+  return chunks.filter((c) => (!courseNo || c.courseNo === courseNo) && (!type || c.type === type));
+};
+
+// ── Search ────────────────────────────────────────────────────────────────────
 
 /**
- * Score all candidate chunks against one embeddings vector.
- * Applies optional material-level filters (courseNo, type).
- *
- * @param   {number[]} queryEmbedding
- * @param   {object}   filters         - optional {courseNo, type}
- * @returns {Array}    scored chunk objects, unsorted
+ * @param {string[]} queries - the question plus any sub-questions
+ * @param {{courseNo?: string, type?: string}} [filters]
+ * @returns {Promise<{chunks: Array, bestScore: number}>} chunks relevant enough to use, best first
  */
-const scoreAllChunks = (queryEmbedding, candidates) => {
-  return candidates.map((chunk) => ({
-    materialId: chunk.materialId._id.toString(),
-    courseTitle: chunk.materialId.courseTitle,
-    courseNo: chunk.materialId.courseNo,
-    type: chunk.materialId.type,
-    fileUrl: chunk.materialId.fileUrl,
-    text: chunk.chunkText,
-    score: cosineSimilarity(queryEmbedding, chunk.embedding),
+export const retrieveChunks = async (queries, filters) => {
+  const [candidates, embeddings] = await Promise.all([
+    loadChunks(filters),
+    Promise.all(queries.map(embedQuery)),
+  ]);
+
+  const seen = new Set();
+  const ranked = candidates
+    .map(({ embedding, ...chunk }) => ({
+      ...chunk,
+      score: Math.max(...embeddings.map((query) => cosineSimilarity(query, embedding))),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .filter((chunk) => !seen.has(chunk.text) && seen.add(chunk.text));
+
+  const bestScore = ranked[0]?.score ?? 0;
+  const minScore = Math.max(ROUTING.partialScore, bestScore - MAX_SCORE_GAP);
+  return { chunks: ranked.filter((c) => c.score >= minScore).slice(0, MAX_CHUNKS), bestScore };
+};
+
+/** One entry per material, for questions about what has been uploaded. */
+export const listMaterials = async (filters) => {
+  const materials = new Map((await loadChunks(filters)).map((c) => [c.materialId, c]));
+  return [...materials.values()].map(({ courseNo, courseTitle, title, type }) => ({
+    courseNo,
+    courseTitle,
+    title,
+    type,
   }));
-};
-
-// ── Multi-Query Merge ──────────────────────────────────────────────────────────
-
-/**
- * Merge scored-chunk arrays from multiple sub-queries.
- * Deduplication key = first 80 chars of chunk text.
- * Keeps the highest score if the same chunk appears in multiple query results.
- *
- * @param   {Array[]} scoredArrays - array-of-arrays from each sub-query
- * @returns {Array}   deduplicated, merged list
- */
-const mergeAndDeduplicate = (scoredArrays) => {
-  const chunkMap = new Map();
-
-  for (const scored of scoredArrays) {
-    for (const chunk of scored) {
-      const key = chunk.text.substring(0, 80); // dedup fingerprint
-      const existing = chunkMap.get(key);
-      if (!existing || existing.score < chunk.score) {
-        chunkMap.set(key, chunk);
-      }
-    }
-  }
-
-  return Array.from(chunkMap.values());
-};
-
-// ── Main Export ────────────────────────────────────────────────────────────────
-
-/**
- * Adaptive Retrieve — the single entry point for all retrieval.
- *
- * 1. Looks up the config for the given complexity level.
- * 2. Embeds each sub-query in parallel (Promise.all).
- * 3. Scores all DB chunks against every embedding.
- * 4. Merges + deduplicates results across sub-queries.
- * 5. Applies threshold filter and top-K cap.
- *
- * @param   {string[]} queries    - Sub-queries from queryAnalyzer (len >= 1)
- * @param   {string}   complexity - 'simple' | 'moderate' | 'complex'
- * @param   {object}   filters    - optional {courseNo, type}
- * @returns {{
- *   topChunks : Array,    // final chunks passed to LLM
- *   bestScore : number,   // highest similarity score found (pre-threshold)
- *   config    : object    // the retrieval config that was used
- * }}
- */
-export const adaptiveRetrieve = async (queries, complexity, filters = {}) => {
-  const config = RETRIEVAL_CONFIG[complexity] ?? RETRIEVAL_CONFIG.moderate;
-  const candidates = await loadCandidateChunks(filters);
-
-  if (candidates.length === 0) {
-    return { topChunks: [], bestScore: 0, config };
-  }
-
-  // Step 1 — embed all sub-queries concurrently
-  const embeddings = await Promise.all(queries.map((q) => embedText(q)));
-
-  // Step 2 — score chunks against each embedding concurrently
-  //           Note: candidates are already loaded once from DB.
-  const scoredArrays = await Promise.all(
-    embeddings.map((emb) => scoreAllChunks(emb, candidates))
-  );
-
-  // Step 3 — merge and deduplicate across sub-queries
-  const merged = mergeAndDeduplicate(scoredArrays);
-
-  // Step 4 — sort descending by score
-  merged.sort((a, b) => b.score - a.score);
-
-  // Step 5 — record the best raw score (before any threshold filtering)
-  const bestScore = merged.length > 0 ? merged[0].score : 0;
-
-  // Step 6 — apply threshold + top-K cap
-  const topChunks = merged
-    .filter((c) => c.score >= config.threshold)
-    .slice(0, config.topK);
-
-  return { topChunks, bestScore, config };
 };

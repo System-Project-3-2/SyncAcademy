@@ -1,6 +1,6 @@
 /**
  * AI Tutor Chat Page
- * RAG-powered chatbot that helps students learn from uploaded materials
+ * Answers from uploaded materials first, then general knowledge or web search
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -81,6 +81,7 @@ const AITutor = () => {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const activeRequestRef = useRef(0);
   const healthFailureCountRef = useRef(0);
   const processedPrefillPromptRef = useRef('');
 
@@ -108,6 +109,7 @@ const AITutor = () => {
 
   // Load sessions on mount
   useEffect(() => {
+    chatService.warmUp();
     const loadSessions = async () => {
       try {
         const sessionsData = await chatService.getSessions();
@@ -228,6 +230,7 @@ const AITutor = () => {
 
   // Load a specific session
   const loadSession = async (id) => {
+    stopShowingCurrentAnswer();
     try {
       const session = await chatService.getSession(id);
       setSessionId(session._id);
@@ -241,6 +244,7 @@ const AITutor = () => {
 
   // Start new chat
   const newChat = () => {
+    stopShowingCurrentAnswer();
     setSessionId(null);
     setMessages([]);
     setError(null);
@@ -248,36 +252,60 @@ const AITutor = () => {
     inputRef.current?.focus();
   };
 
+  // An answer still being written belongs to the chat it was asked in. After
+  // switching chats it finishes in the background and is saved to that chat.
+  const stopShowingCurrentAnswer = () => {
+    activeRequestRef.current += 1;
+    setIsLoading(false);
+  };
+
   // Send message
   const handleSend = async (overrideMessage) => {
     const text = overrideMessage || input.trim();
     if (!text || isLoading) return;
 
+    const requestId = activeRequestRef.current + 1;
+    activeRequestRef.current = requestId;
+    const isActive = () => activeRequestRef.current === requestId;
+
     setInput('');
     setError(null);
-
-    // Optimistically add user message
-    const userMsg = { role: 'user', content: text, timestamp: new Date().toISOString() };
-    setMessages((prev) => [...prev, userMsg]);
     setIsLoading(true);
 
-    try {
-      const response = await chatService.sendMessage(text, sessionId);
+    // Show the user's message now; the answer is added once its text starts arriving
+    const userMsg = { role: 'user', content: text, timestamp: new Date().toISOString() };
+    const previousMessages = messages;
+    const answer = { role: 'assistant', content: '', ragMetadata: {}, isStreaming: true };
+    setMessages([...previousMessages, userMsg]);
 
-      setSessionId(response.sessionId);
-      setMessages((prev) => [...prev, response.message]);
+    const handleEvent = (event) => {
+      if (event.type === 'route') answer.ragMetadata = { route: event.route };
+      if (event.type === 'token') answer.content += event.text;
+      if (event.type === 'reset') answer.content = '';
+      if (isActive()) {
+        setMessages([...previousMessages, userMsg, ...(answer.content ? [{ ...answer }] : [])]);
+      }
+    };
+
+    try {
+      const response = await chatService.streamMessage(text, sessionId, handleEvent);
+      if (isActive()) {
+        setSessionId(response.sessionId);
+        setMessages([...previousMessages, userMsg, response.message]);
+      }
 
       // Refresh sessions list
       const updated = await chatService.getSessions();
       setSessions(updated);
     } catch (err) {
-      const errMsg =
-        err.response?.data?.message || 'Failed to get a response. Is the AI model running?';
-      setError(errMsg);
-      // Remove optimistic user message on error
-      setMessages((prev) => prev.slice(0, -1));
+      if (isActive()) {
+        setError(err.response?.data?.message || err.message || 'Failed to get a response. Is the AI model running?');
+        // Remove the unanswered message and give the text back for another try
+        setMessages(previousMessages);
+        setInput(text);
+      }
     } finally {
-      setIsLoading(false);
+      if (isActive()) setIsLoading(false);
     }
   };
 
@@ -597,7 +625,7 @@ const AITutor = () => {
               {messages.map((msg, i) => (
                 <MessageBubble key={i} message={msg} theme={theme} />
               ))}
-              {isLoading && <TypingIndicator theme={theme} />}
+              {isLoading && !messages[messages.length - 1]?.isStreaming && <TypingIndicator theme={theme} />}
               <div ref={messagesEndRef} />
             </>
           )}
@@ -627,7 +655,7 @@ const AITutor = () => {
               fullWidth
               multiline
               maxRows={4}
-              placeholder="Ask me anything about your course materials..."
+              placeholder="Ask me anything..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -659,7 +687,7 @@ const AITutor = () => {
             </IconButton>
           </Box>
           <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', mt: 1 }}>
-            AI Tutor uses RAG to answer from your uploaded materials. Responses may not always be accurate.
+            AI Tutor checks your materials first, then uses general knowledge or web search. Responses may not always be accurate.
           </Typography>
         </Paper>
       </Box>
