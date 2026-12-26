@@ -25,8 +25,7 @@ import QuizAttempt from "../models/quizAttemptModel.js";
 import Submission from "../models/submissionModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
 import User from "../models/userModel.js";
-import { embedText } from "../services/embeddingServices.js";
-import { chunkText } from "../utils/chunkText.js";
+import { createChunks, readMaterialFile } from "../services/materialChunks.js";
 import { deleteFile, saveFile } from "../utils/fileStorage.js";
 import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
 import {
@@ -39,7 +38,6 @@ import {
 } from "./demoCourse.js";
 
 const MARKER = "demoseed";
-const CHUNK_SIZE = 600; // same as an uploaded material
 const DAY = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY);
 
@@ -97,7 +95,8 @@ const readNotes = (file) => {
   return { title: heading.replace(/^#\s*/, "").trim(), text: body.join("\n").trim() };
 };
 
-const savePdf = async ({ title, text }) => {
+/** Make the PDF of a topic, and read it back the way an uploaded file is read. */
+const createPdf = async ({ title, text }) => {
   const tempPath = path.join(os.tmpdir(), `demo-${crypto.randomUUID()}.pdf`);
   const doc = new PDFDocument({ margin: 60, info: { Title: title } });
   const output = doc.pipe(fs.createWriteStream(tempPath));
@@ -105,17 +104,15 @@ const savePdf = async ({ title, text }) => {
   doc.font("Helvetica").fontSize(12).text(text, { lineGap: 3 });
   doc.end();
   await finished(output);
-  return saveFile(tempPath);
+  return { tempPath, document: await readMaterialFile(tempPath, ".pdf") };
 };
 
 /** Embed every chunk, or explain why that isn't possible right now. */
 const embedNotes = async (notes) => {
   const chunks = [];
   try {
-    for (const { topicId, title, text } of notes) {
-      for (const chunk of chunkText(text, CHUNK_SIZE)) {
-        chunks.push({ topicId, chunkText: chunk, embedding: await embedText(chunk) });
-      }
+    for (const { topicId, title, document } of notes) {
+      for (const chunk of await createChunks(document)) chunks.push({ topicId, ...chunk });
       console.log(`  Prepared for search: ${title}`);
     }
     return { chunks, searchProblem: null };
@@ -193,7 +190,11 @@ export const seedDemo = async () => {
   await requireSafeDatabase(db);
 
   // Slow or unreliable work comes first, so a failure can't leave half a demo
-  const notes = DEMO_TOPICS.map((topic) => ({ ...topic, ...readNotes(topic.file) }));
+  const notes = [];
+  for (const topic of DEMO_TOPICS) {
+    const note = readNotes(topic.file);
+    notes.push({ ...topic, title: note.title, ...(await createPdf(note)) });
+  }
   const { chunks, searchProblem } = await embedNotes(notes);
   const password = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -235,9 +236,9 @@ export const seedDemo = async () => {
       courseTitle: course.courseTitle,
       courseNo: course.courseNo,
       type: "Lecture Notes",
-      fileUrl: await savePdf(note),
+      fileUrl: await saveFile(note.tempPath),
       originalFileName: `${note.topicId}.pdf`,
-      textContent: note.text,
+      textContent: note.document.pages.join("\n").trim(),
       topicTags: [{ topicId: note.topicId, confidence: 1, source: "seed", taggedBy: teacher._id }],
       uploadedBy: teacher._id,
     });

@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: MIT
 import Material from "../models/materialModel.js";
-import extractPdfText from "../utils/pdfParser.js";
-import extractDocText from "../utils/docParser.js";
-import extractPptx from "../utils/pptxParser.js";
 import { deleteFile, isLocalFile, saveFile, signLocalFile } from "../utils/fileStorage.js";
 
 import MaterialChunk from "../models/materialChunkModel.js";
-import { chunkText } from "../utils/chunkText.js";
-import { embedText } from "../services/embeddingServices.js";
-import { clearChunkCache } from "../services/adaptiveRetriever.js";
+import { createChunks, isSupportedFile, readMaterialFile } from "../services/materialChunks.js";
+import { forgetMaterial } from "../services/retrieval/index.js";
 
 import cloudinary from "../config/cloudinary.js";
 import Course from "../models/courseModel.js";
@@ -162,24 +158,15 @@ export const uploadMaterial = async (req, res) => {
     const { courseNo } = course;
     const courseTitle = req.body.courseTitle || course.courseTitle;
 
-    let textContent = "";
-    const ext = path.extname(file.originalname).toLowerCase();
-
-    if (ext === ".pdf") {
-      textContent = await extractPdfText(file.path);
-    } else if (ext === ".docx") {
-      textContent = await extractDocText(file.path);
-    } else if (ext === ".pptx") {
-      textContent = await extractPptx(file.path);
-    } else {
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (!isSupportedFile(extension)) {
+      fs.rmSync(file.path, { force: true });
       return res.status(400).json({ message: "Unsupported file type" });
     }
+    const document = await readMaterialFile(file.path, extension);
 
     // Embed before saving anything, so a failure can't leave an unsearchable material
-    const embeddedChunks = [];
-    for (const chunk of chunkText(textContent, 600)) {
-      embeddedChunks.push({ chunkText: chunk, embedding: await embedText(chunk) });
-    }
+    const chunks = await createChunks(document);
 
     const fileUrl = await saveFile(file.path);
 
@@ -197,16 +184,16 @@ export const uploadMaterial = async (req, res) => {
       type,
       fileUrl,
       originalFileName: file.originalname,
-      textContent,
+      textContent: document.pages.join("\n").trim(),
       topicTags: normalizeTopicTags([...explicitTopicTags, ...selectedOrCreatedTopicTags]),
       uploadedBy: req.user._id,
     };
 
     const newMaterial = await Material.create(material);
     await MaterialChunk.insertMany(
-      embeddedChunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk })),
+      chunks.map((chunk) => ({ materialId: newMaterial._id, ...chunk })),
     );
-    clearChunkCache();
+    forgetMaterial(newMaterial._id); // a search during the upload may have seen only some chunks
 
     res.status(201).json(newMaterial);
 
@@ -337,7 +324,6 @@ export const updateMaterial = async (req, res) => {
     }
 
     const updatedMaterial = await material.save();
-    clearChunkCache();
 
     res.status(200).json(updatedMaterial);
   } catch (error) {
@@ -367,7 +353,7 @@ export const deleteMaterial = async (req, res) => {
     // Delete from database first, then attempt to remove the file
     await Material.findByIdAndDelete(id);
     await MaterialChunk.deleteMany({ materialId: id });
-    clearChunkCache();
+    forgetMaterial(id);
 
     // Attempt to delete the file, but don't fail the request if it errors
     try {

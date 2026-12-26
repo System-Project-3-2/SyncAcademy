@@ -18,6 +18,17 @@ const ORIGIN_LABELS = {
   web: { label: 'Web search', color: 'info' },
 };
 
+/** "p. 3", "pp. 3-4", "slide 7", or "" when the place in the material is unknown */
+const describeLocation = ({ page, pageEnd, pageType }) => {
+  if (!page || !pageType) return '';
+  const isRange = pageEnd > page;
+  const unit = pageType === 'slide' ? (isRange ? 'slides' : 'slide') : isRange ? 'pp.' : 'p.';
+  return `${unit} ${isRange ? `${page}-${pageEnd}` : page}`;
+};
+
+/** Browsers open a PDF at the page named after the # */
+const withPage = (url, { page, pageType }) => (page && pageType === 'page' ? `${url}#page=${page}` : url);
+
 // ── Message Bubble ───────────────────────────────────────
 const MessageBubble = ({ message, theme }) => {
   const isUser = message.role === 'user';
@@ -133,7 +144,8 @@ const MessageBubble = ({ message, theme }) => {
               const sourceName = isWeb
                 ? src.title
                 : [src?.courseNo, src?.title || src?.courseTitle].filter(Boolean).join(' - ');
-              const sourceLabel = `[${i + 1}] ${sourceName || 'Source material'}`;
+              const location = isWeb ? '' : describeLocation(src || {});
+              const sourceLabel = `[${i + 1}] ${sourceName || 'Source material'}${location && `, ${location}`}`;
               return (
                 <Tooltip
                   key={i}
@@ -142,7 +154,7 @@ const MessageBubble = ({ message, theme }) => {
                   <span>
                     <Chip
                       component={isLink ? 'a' : 'div'}
-                      href={isLink ? sourceUrl : undefined}
+                      href={isLink ? (isWeb ? sourceUrl : withPage(sourceUrl, src)) : undefined}
                       target={isLink ? '_blank' : undefined}
                       rel={isLink ? 'noopener noreferrer' : undefined}
                       clickable={isLink}

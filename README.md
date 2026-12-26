@@ -335,7 +335,7 @@ gantt
 | **Backend** | Node.js 24 (20.19+ and 22.13+ also supported), Express, Mongoose, JWT + bcryptjs |
 | **Database** | MongoDB |
 | **AI/ML** | Ollama (llama3.1), embeddings from Ollama, Hugging Face or OpenAI, Python KT/training scripts |
-| **File Processing** | Local disk or Cloudinary, mammoth, officeparser, pdfjs-dist |
+| **File Processing** | Local disk or Cloudinary, mammoth, JSZip, pdfjs-dist |
 | **Tooling** | Nodemon, Node test runner, React scripts |
 | **Deployment** | Render (frontend + backend) |
 
@@ -535,10 +535,12 @@ Without `EMAIL_USER` and `EMAIL_PASS`, no email is sent. The demo accounts are a
 | `HUGGINGFACE_API_KEY`, `OPENAI_API_KEY` | For that provider | `value` | Provider account |
 | `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama address |
 | `OLLAMA_MODEL` | No | `llama3.1` | Model for the tutor and quiz generator |
+| `SEARCH_RETRIEVAL_STRATEGY`, `RAG_RETRIEVAL_STRATEGY` | No | `gated`, `dense` | How search and the tutor rank text: `bm25`, `dense`, `gated` or `fusion`. See [docs/RETRIEVAL.md](docs/RETRIEVAL.md) |
+| `RAG_ANSWER_SCOPE` | No | `open` | `materials` limits the AI Tutor to the course materials |
 | `WEB_SEARCH_API_KEY` | No | `tvly-...` | Tavily key for AI Tutor web search. Wikipedia is used without it |
 | `RAG_STRONG_SCORE`, `RAG_PARTIAL_SCORE` | No | `0.7`, `0.65` | AI Tutor relevance thresholds. Test changes with `npm run chat:tune` |
 
-After changing the embedding provider or model, upload the materials again. Vectors from different models can't be compared.
+After changing the embedding provider or model, run `npm run chunks:reembed` in `backend/`. Vectors from different models can't be compared.
 
 #### Frontend
 

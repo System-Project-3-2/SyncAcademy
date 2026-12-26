@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
+import { DEFAULT_CHAT_MODEL, GENERATION } from "../config/aiConfig.js";
 import { UserFacingError } from "../utils/aiErrors.js";
 
 const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "llama3.1";
+export const OLLAMA_MODEL = process.env.OLLAMA_MODEL || DEFAULT_CHAT_MODEL;
 
 const OLLAMA_TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS || 180_000);
 // How long the model stays in memory after a question; reloading it is slow.
@@ -48,7 +49,10 @@ const toModelError = async (response, model) => {
   const detail = await response.text().catch(() => "");
   console.error(`Ollama error (${response.status}):`, detail.slice(0, 300));
   if (response.status === 404) {
-    return new ModelError(`The AI model is not installed. Run 'ollama pull ${model}' and try again.`, 503);
+    return new ModelError(
+      `The AI model is not installed. Run 'ollama pull ${model}' and try again.`,
+      503,
+    );
   }
   if (response.status === 429 || response.status === 503) {
     return new ModelError("The AI model is busy. Please try again in a moment.", 503);
@@ -56,7 +60,7 @@ const toModelError = async (response, model) => {
   if (/terminated|memory|failed to allocate/i.test(detail)) {
     return new ModelError(
       "The AI model could not start, usually because the computer is low on memory. Close other apps and try again.",
-      503
+      503,
     );
   }
   return new ModelError("The AI model returned an error. Please try again.", 502);
@@ -99,11 +103,11 @@ export const streamChat = async (messages, options = {}) => {
         stream: true,
         keep_alive: OLLAMA_KEEP_ALIVE,
         options: {
-          temperature: options.temperature ?? 0.2,
-          top_p: options.top_p ?? 0.9,
+          temperature: options.temperature ?? GENERATION.temperature,
+          top_p: options.top_p ?? GENERATION.topP,
           num_predict: options.maxTokens ?? 384,
-          num_ctx: 2048, // same for every call: changing it makes Ollama reload the model
-          repeat_penalty: 1.1,
+          num_ctx: GENERATION.contextTokens,
+          repeat_penalty: GENERATION.repeatPenalty,
         },
       }),
     });
@@ -111,7 +115,8 @@ export const streamChat = async (messages, options = {}) => {
 
     let reply = "";
     for await (const part of readJsonLines(response.body)) {
-      if (part.error) throw new ModelError("The AI model stopped unexpectedly. Please try again.", 502);
+      if (part.error)
+        throw new ModelError("The AI model stopped unexpectedly. Please try again.", 502);
       const text = part.message?.content;
       if (!text) continue;
       reply += text;
@@ -121,12 +126,14 @@ export const streamChat = async (messages, options = {}) => {
   } catch (error) {
     if (error instanceof ModelError || options.signal?.aborted) throw error;
     if (timeout.aborted) {
-      throw new ModelError("The AI model took too long to answer. Please try again.", 504, { cause: error });
+      throw new ModelError("The AI model took too long to answer. Please try again.", 504, {
+        cause: error,
+      });
     }
     throw new ModelError(
       "The AI model is offline. Start Ollama (or run 'ollama serve') and try again.",
       503,
-      { cause: error }
+      { cause: error },
     );
   }
 };
@@ -155,17 +162,17 @@ export const generateChatJSON = async (systemPrompt, userPrompt, options = {}) =
       signal: controller.signal,
       body: JSON.stringify({
         model,
-        format: "json",   // ← enforces JSON-only output at the Ollama level
+        format: "json", // ← enforces JSON-only output at the Ollama level
         stream: false,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user",   content: userPrompt   },
+          { role: "user", content: userPrompt },
         ],
         options: {
-          temperature:    options.temperature    ?? 0.0,
-          top_p:          options.top_p          ?? 0.9,
-          num_predict:    options.max_tokens     ?? 200,
-          num_ctx:        options.num_ctx        ?? 2048,
+          temperature: options.temperature ?? 0.0,
+          top_p: options.top_p ?? 0.9,
+          num_predict: options.max_tokens ?? 200,
+          num_ctx: options.num_ctx ?? 2048,
           repeat_penalty: 1.1,
         },
       }),

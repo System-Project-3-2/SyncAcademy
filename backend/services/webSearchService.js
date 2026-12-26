@@ -43,7 +43,10 @@ const searchTavily = async (query) => {
 // Wikipedia matches article text, so question words only pull in the wrong pages.
 const toWikipediaQuery = (question) =>
   question
-    .replace(/\b(?:who|what|when|where|which|how|many|much|is|are|was|were|did|does|do|won|the|a|an|of|in|latest|current|currently|newest|today|now)\b|[?!]/gi, " ")
+    .replace(
+      /\b(?:who|what|when|where|which|how|many|much|is|are|was|were|did|does|do|won|the|a|an|of|in|latest|current|currently|newest|today|now)\b|[?!]/gi,
+      " ",
+    )
     .replace(/\s+/g, " ")
     .trim() || question;
 
@@ -76,14 +79,14 @@ const pickPassages = async (query, pages) => {
     .flatMap((page) =>
       chunkText(page.text.replace(/\s+/g, " ").trim(), PASSAGE_CHARS)
         .slice(0, MAX_PASSAGES_PER_PAGE)
-        .map((text) => ({ title: page.title, url: page.url, text }))
+        .map((text) => ({ title: page.title, url: page.url, text })),
     );
   const queryEmbedding = await embedQuery(query);
   const scored = await Promise.all(
     passages.map(async (p) => ({
       ...p,
       score: cosineSimilarity(queryEmbedding, await embedText(`${p.title}: ${p.text}`)),
-    }))
+    })),
   );
   return scored
     .filter((p) => p.score >= MIN_PASSAGE_SCORE)

@@ -43,7 +43,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
 | 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
-| 4 | Search and AI tutor core | **Niloy** | 1, 2 | Not started |
+| 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Not started |
 | 7 | Recommendation evaluation | **Jony** | 5 | Not started |
@@ -133,8 +133,8 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G7 | **Fixed in Phase 2.** No licence, and `.gitignore` excludes every `.txt` file | repository root | 2 |
 | G8 | **Fixed in Phase 2.** No container setup or demo data. Running it needs Atlas, Cloudinary and Hugging Face accounts | repository | 2 |
 | G9 | **Fixed in Phase 3.** Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
-| G10 | Tutor receives chat history but never uses it | `ragService.js` | 4 |
-| G11 | Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
+| G10 | **Fixed in Phase 4.** Tutor receives chat history but never uses it | `ragService.js` | 4 |
+| G11 | **Fixed in Phase 4.** Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
 | G12 | Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
 | G13 | Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
 | G14 | The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
@@ -158,10 +158,10 @@ A paper that describes something the code does not do can be rejected for that a
 | Materials are auto-tagged on upload | Teacher tags or calls a separate endpoint | Build it (5) |
 | Topic scores use exponential recency weights | No such weighting | Build it (5) |
 | Recommendation rank is the mean of (1 - score) over a material's tags | Service sums over matching weak topics; the KT endpoint uses a different weighted formula | Use one formula everywhere (5) |
-| Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | 4 at 0.46, 6 at 0.39, 8 at 0.35 | Generate the table from code (4, 9) |
+| Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | No such table since the tutor rewrite: up to 3 chunks, similarity at least 0.65 and within 0.08 of the best | Drop the table. Describe `config/aiConfig.js` instead (9) |
 | Simple queries produce 2 sub-queries | Simple queries produce 1 | Correct the text (9) |
 | Quiz questions inherit topic tags from the source material | Not inherited. An untagged question is saved as `unknown_topic` unless its text contains an explicit topic label (`inferTopicIdFromQuestion` in `quizController.js`) | Build it (5) |
-| "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | Define precisely, and compare variants (4, 6) |
+| "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | Defined in `docs/RETRIEVAL.md` (4). Compare variants (6) |
 | Precision@5 0.74, grounded 87%, quiz 83%, MRR 0.68 | Not reproducible from the repository | **Do not reuse. Replace with new results** (6, 7) |
 
 ---
@@ -286,17 +286,17 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Owner:** Niloy. **Branch:** `phase-4-retrieval`
 **Main files:** `services/ragService.js`, `services/adaptiveRetriever.js`, `services/queryAnalyzer.js`, `controllers/searchController.js`, `controllers/chatController.js`, `models/materialChunkModel.js`
 
-- [ ] **4.1 One retrieval module** used by search, the tutor and the evaluation scripts, so the paper evaluates the code that users run.
-- [ ] **4.2 Selectable strategies:** BM25, dense, dense with lexical gate (current behaviour), and rank fusion. Choose the default from Phase 6 results.
-- [ ] **4.3 Filter before loading.** Find permitted materials first, then load only their chunks. Add an index on `materialId`.
-- [ ] **4.4 Chunk metadata.** Store the embedding model, dimension, position and page or slide number when available. Provide a re-embedding script. Refuse to compare vectors from different models.
-- [ ] **4.5 Vector backend interface** with the in-process search as default, so a vector database can be added later.
-- [ ] **4.6 Conversation memory.** Use recent messages to rewrite a follow-up into a standalone question before retrieval. Keep the context-only rule for the answer.
-- [ ] **4.7 Citations** that identify the material and location.
-- [ ] **4.8 Prompt injection.** Treat uploaded text as data, and add tests with hostile documents.
-- [ ] **4.9 Central configuration.** Keep thresholds, prompts and models in one versioned file. Save the settings used with each answer.
-- [ ] **4.10 Self-evaluation.** Retries never happen by default, because `RAG_MAX_RETRIES` is 1. Fix the default, and decide from Phase 6 results whether to enable it.
-- [ ] **4.11 Accuracy of messages:** the timeout text says 2 minutes but the limit is 3.
+- [x] **4.1 One retrieval module** used by search, the tutor and the evaluation scripts, so the paper evaluates the code that users run.
+- [x] **4.2 Selectable strategies:** BM25, dense, dense with lexical gate (current behaviour), and rank fusion. Choose the default from Phase 6 results.
+- [x] **4.3 Filter before loading.** Find permitted materials first, then load only their chunks. Add an index on `materialId`.
+- [x] **4.4 Chunk metadata.** Store the embedding model, dimension, position and page or slide number when available. Provide a re-embedding script. Refuse to compare vectors from different models.
+- [x] **4.5 Vector backend interface** with the in-process search as default, so a vector database can be added later.
+- [x] **4.6 Conversation memory.** Use recent messages to rewrite a follow-up into a standalone question before retrieval. Keep the context-only rule for the answer.
+- [x] **4.7 Citations** that identify the material and location.
+- [x] **4.8 Prompt injection.** Treat uploaded text as data, and add tests with hostile documents.
+- [x] **4.9 Central configuration.** Keep thresholds, prompts and models in one versioned file. Save the settings used with each answer.
+- [x] **4.10 Self-evaluation.** Retries never happen by default, because `RAG_MAX_RETRIES` is 1. Fix the default, and decide from Phase 6 results whether to enable it.
+- [x] **4.11 Accuracy of messages:** the timeout text says 2 minutes but the limit is 3.
 
 **Acceptance**
 
@@ -537,6 +537,16 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 3.8: submissions, quiz attempts and learning events have their own controllers. Three copies of the mastery update now use `utils/ktSignalSync.js`, so Phase 5 changes the formula's use in one place | Claude |
 | 2026-12-26 | Prettier formats the backend except the search and tutor files that Phase 4 rewrites (listed in `backend/.prettierignore`), to avoid merge conflicts. The frontend is linted but not reformatted | Claude |
 | 2026-12-26 | The repository is now called `SyncAcademy` on GitHub. The old address still redirects | Claude |
+| 2026-12-26 | Phase 4 done. Search and the tutor use one function, `retrieve()`. `docs/RETRIEVAL.md` describes the strategies, settings and speed | Claude |
+| 2026-12-26 | 4.2: the defaults keep the earlier behaviour: `gated` for search and `dense` for the tutor. Phase 6 decides whether to change them | Claude |
+| 2026-12-26 | 4.2: search now embeds a question the way the tutor already did, with the instruction that the bge model expects. Similarity scores shift slightly | Claude |
+| 2026-12-26 | 4.4: chunks saved before Phase 4 have no recorded model. They are used while their vector length fits, so the live site keeps working. `npm run chunks:reembed` labels them. Page numbers exist only for files uploaded from now on | Claude |
+| 2026-12-26 | 4.4: the Ollama and Hugging Face copies of `bge-small-en-v1.5` count as the same model, because they are the same published weights. This was not measured. Phase 6 should use only one of them | Claude |
+| 2026-12-26 | 4.6: follow-ups were already rewritten by the tutor rewrite that Niloy merged on 2026-12-26. That rewrite also lets the tutor use general knowledge and the web, labelled as such, so the context-only rule no longer holds by default. `RAG_ANSWER_SCOPE=materials` restores it. Phase 6.4 needs it to measure refusals, and the paper must describe the mode that was evaluated | Claude |
+| 2026-12-26 | 4.9: quiz generation keeps its prompt and settings in `quizGeneratorService.js`, because Phase 6 evaluates it separately | Claude |
+| 2026-12-26 | 4.10: retries no longer exist since the tutor rewrite, so there is no `RAG_MAX_RETRIES` to fix. Self-evaluation is off by default and only records scores. Phase 6 decides whether to use it | Claude |
+| 2026-12-26 | 4.11: the message with the wrong time was already gone. The tutor now says that the model took too long, without a number | Claude |
+| 2026-12-26 | PowerPoint files are read slide by slide with JSZip and xmldom, which `mammoth` already used. `officeparser` could not report slides, and removing it also removes its open security finding | Claude |
 
 ### Follow-up from Phase 1
 
@@ -555,8 +565,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 ### Follow-up from Phase 3
 
-- [ ] **Niloy, when Phase 4 is merged:** remove the Phase 4 files from `backend/.prettierignore` and run `npm run format`.
+- [x] **Niloy, when Phase 4 is merged:** remove the Phase 4 files from `backend/.prettierignore` and run `npm run format`.
 - [ ] **On GitHub (repository admin):** require the CI checks before merging into `main`.
+
+### Follow-up from Phase 4
+
+- [ ] After deploying: back up the database, then run `npm run chunks:reembed` once in `backend/`. It records the embedding model of older chunks. The site works without it.
+- [ ] Phase 5: create chunks for synthetic materials with `createChunks()` from `services/materialChunks.js`, so they carry the same details as uploads.
 
 ### Follow-up from Phase 2
 
@@ -569,6 +584,5 @@ The target is a reviewer with Docker and no accounts who has the system running 
 |---|---|---|
 | `nodemailer` 6 (backend) | High | Fixed only in version 11. Most findings need unusual addresses or options we don't use, and sign-up now accepts plain addresses only. Upgrade once sending real email can be tested |
 | `pptxgenjs` → `image-size` (backend) | High | The offered fix is an older version. It affects parsing of image files, and we only create slides with it |
-| `officeparser` → `file-type` (backend) | Moderate | Fixed only in version 8, which changes the API. Only teachers and admins can upload files. Upgrade with Phase 4's file handling |
 | `react-scripts` and its tools (frontend, 1 critical) | Critical | Used to build and to run the development server, not shipped to users. No fix without replacing Create React App |
 | `react-router-dom` 6 (frontend) | Moderate | Fixed only in version 7, a breaking upgrade |

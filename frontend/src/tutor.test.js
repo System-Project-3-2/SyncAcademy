@@ -52,6 +52,27 @@ test('the question is sent and the finished answer is shown', async () => {
   expect(JSON.parse(options.body)).toEqual({ message: 'What is a heap?', sessionId: null });
 });
 
+test('sources name the page and open the file there', async () => {
+  const source = { courseNo: 'CSE-1', title: 'Heaps', fileUrl: 'https://files.example/a.pdf' };
+  const message = {
+    role: 'assistant',
+    content: 'A heap is a tree [1].',
+    sources: [
+      { ...source, page: 3, pageEnd: 3, pageType: 'page' },
+      { ...source, page: 7, pageEnd: 8, pageType: 'slide' },
+      source,
+      { kind: 'web', title: 'Heap', url: 'https://web.example/heap' },
+    ],
+  };
+  fetch.mockResolvedValue(streamed([{ type: 'done', sessionId: 's1', message }]));
+  await ask('What is a heap?');
+  const link = async (name) => (await screen.findByRole('link', { name })).getAttribute('href');
+  expect(await link('[1] CSE-1 - Heaps, p. 3')).toBe('https://files.example/a.pdf#page=3');
+  expect(await link('[2] CSE-1 - Heaps, slides 7-8')).toBe('https://files.example/a.pdf');
+  expect(await link('[3] CSE-1 - Heaps')).toBe('https://files.example/a.pdf');
+  expect(await link('[4] Heap')).toBe('https://web.example/heap');
+});
+
 test.each([
   ['the model stops during an answer', () => streamed([
     { type: 'token', text: 'A he' },

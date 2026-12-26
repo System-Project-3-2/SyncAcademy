@@ -25,7 +25,9 @@ const readChatRequest = async (req, res) => {
     return null;
   }
   if (question.length > MAX_MESSAGE_CHARS) {
-    res.status(400).json({ message: `Message is too long. The limit is ${MAX_MESSAGE_CHARS} characters.` });
+    res
+      .status(400)
+      .json({ message: `Message is too long. The limit is ${MAX_MESSAGE_CHARS} characters.` });
     return null;
   }
 
@@ -48,7 +50,12 @@ const answerAndSave = async ({ question, session, materialScope }, options = {})
     .slice(-HISTORY_MESSAGES)
     .map(({ role, content }) => ({ role, content }));
 
-  const { answer, sources, metadata } = await answerQuestion({ question, history, materialScope, ...options });
+  const { answer, sources, metadata } = await answerQuestion({
+    question,
+    history,
+    materialScope,
+    ...options,
+  });
 
   // The session title is set from the first message by the model's save hook.
   session.messages.push({ role: "user", content: question });
@@ -130,9 +137,13 @@ export const streamMessage = async (req, res) => {
  * POST /api/chat/warm-up
  * Prepare the AI model while the user is still typing the first question
  */
-export const warmUpModel = (req, res) => {
+export const warmUpModel = async (req, res) => {
   res.status(202).json({ message: "Warming up" });
-  warmUp();
+  try {
+    await warmUp(await buildMaterialScope(req.user));
+  } catch (error) {
+    console.warn("[Chat] Warm-up failed:", error.message);
+  }
 };
 
 /**
@@ -152,9 +163,7 @@ export const getSessions = async (req, res) => {
       title: s.title,
       messageCount: s.messages.length,
       lastMessage:
-        s.messages.length > 0
-          ? s.messages[s.messages.length - 1].content.substring(0, 80)
-          : "",
+        s.messages.length > 0 ? s.messages[s.messages.length - 1].content.substring(0, 80) : "",
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,
     }));

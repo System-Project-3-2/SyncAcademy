@@ -11,8 +11,9 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
-import { retrieveChunks } from "../services/adaptiveRetriever.js";
-import { ROUTING, chooseRoute } from "../services/answerRouter.js";
+import { aiSettings } from "../config/aiConfig.js";
+import { chooseRoute } from "../services/answerRouter.js";
+import { findChunks } from "../services/ragService.js";
 import { analyzeQuery } from "../services/queryAnalyzer.js";
 
 const SAMPLES = {
@@ -67,20 +68,25 @@ const SAMPLES = {
   ],
 };
 
+const settings = aiSettings();
 await connectDB();
-console.log("Settings:", JSON.stringify(ROUTING));
+console.log("Settings:", JSON.stringify(settings.tutor));
 
 let correct = 0;
 let total = 0;
 for (const [expected, questions] of Object.entries(SAMPLES)) {
   console.log(`\nExpected: ${expected}`);
   for (const question of questions) {
-    const { chunks, bestScore } = await retrieveChunks(analyzeQuery(question).expandedQueries, {});
+    const { chunks, bestScore } = await findChunks(
+      analyzeQuery(question).expandedQueries,
+      {},
+      settings,
+    );
     const { match, coverage } = chooseRoute({ question, chunks, bestScore });
     total += 1;
     if (match === expected) correct += 1;
     console.log(
-      `${match === expected ? "  ok  " : "  MISS"} ${match.padEnd(7)} score=${bestScore.toFixed(3)} ` +
+      `${match === expected ? "  ok  " : "  MISS"} ${match.padEnd(7)} score=${bestScore?.toFixed(3) ?? "none"} ` +
         `terms=${coverage.toFixed(2)}  ${question}`,
     );
   }

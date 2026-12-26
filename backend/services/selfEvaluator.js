@@ -27,60 +27,34 @@
  *   All failure paths degrade gracefully to SAFE_DEFAULT.
  */
 
-import { generateChatJSON } from './ollamaService.js';
+import { JUDGE_PROMPT } from "../config/aiConfig.js";
+import { withoutMarkers } from "../utils/untrustedText.js";
+import { generateChatJSON } from "./ollamaService.js";
 
 // ── Constants ────────────────────────────────────────────────────────────────
-const MAX_EVAL_CHUNKS     = 2;    // top-2 only — keeps prompt short for small models
-const MAX_CHARS_PER_CHUNK = 400;  // truncation limit per chunk
-const DEFAULT_THRESHOLD   = 0.50; // used when caller omits threshold
+const MAX_EVAL_CHUNKS = 2; // top-2 only — keeps prompt short for small models
+const MAX_CHARS_PER_CHUNK = 400; // truncation limit per chunk
+const DEFAULT_THRESHOLD = 0.5; // used when caller omits threshold
 
 // ── Safe Default ─────────────────────────────────────────────────────────────
 // All fields at 0.5 → confidence(0.5) >= DEFAULT_THRESHOLD(0.50) only if supported is not 'NO'
-// — when parse fails, the pipeline triggers a retry before accepting.
+// `parse_failed` tells them apart from real scores.
 const SAFE_DEFAULT = Object.freeze({
   faithfulness: 0.5,
-  coverage:     0.5,
-  confidence:   0.5,
-  supported:    'PARTIAL',
+  coverage: 0.5,
+  confidence: 0.5,
+  supported: "PARTIAL",
   parse_failed: true,
 });
 
-const SUPPORTED_VALUES = new Set(['YES', 'PARTIAL', 'NO']);
+const SUPPORTED_VALUES = new Set(["YES", "PARTIAL", "NO"]);
 
 // ── Judge Prompt ─────────────────────────────────────────────────────────────
-// DESIGN: minimal prompt suited for small local models such as Llama 3.1.
-//
-//  • No reasoning field — small models under format:"json" produce unreliable
-//    free-text reasoning; omitting it keeps output short and reliably parseable.
-//  • No concrete number examples — prevents "schema anchoring" where the model
-//    copies a literal 0.0 or 1.0 from the prompt template without evaluating.
-//  • SCORE / VERDICT placeholders cannot be literally copied as valid decimals.
-//  • Calibration post-processing below corrects residual overconfidence.
-
-// BUG FIX — "VERDICT" literal echo:
-//   Previous format had `"supported":"VERDICT"`. A quoted string is already valid
-//   JSON, so the model copies "VERDICT" verbatim rather than replacing it.
-//   Unquoted SCORE placeholders are NOT valid JSON, forcing the model to substitute.
-//   Fix: use "?" for supported (clearly not a real answer, forces substitution)
-//   and list the exact accepted values on a separate line.
-
-const JUDGE_SYSTEM = `You are a JSON scorer. Output ONLY valid JSON — no text before or after.
-
-Output format:
-{"faithfulness":SCORE,"coverage":SCORE,"confidence":SCORE,"supported":"?"}
-
-Rules:
-- Replace each SCORE with a decimal between 0.0 and 1.0
-- Replace "?" with exactly one of: "YES", "PARTIAL", "NO" — nothing else
-
-faithfulness : what fraction of claims in the ANSWER are explicitly stated in the CONTEXT?
-coverage     : what fraction of the QUESTION is answered using the CONTEXT?
-confidence   : how certain are you in your faithfulness and coverage scores?
-supported    : "YES" if well grounded, "PARTIAL" if partly grounded, "NO" if not grounded.`;
-
 const buildJudgePrompt = (question, answer, contextText) =>
-`CONTEXT:
-${contextText}
+  `CONTEXT:
+<materials>
+${withoutMarkers(contextText)}
+</materials>
 
 QUESTION: ${question}
 
@@ -89,8 +63,7 @@ ANSWER: ${answer}
 Score the ANSWER against the CONTEXT using the required JSON format.`;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const clamp = (v, fallback = 0.5) =>
-  (Number.isFinite(v) && v >= 0 && v <= 1) ? v : fallback;
+const clamp = (v, fallback = 0.5) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback);
 
 /**
  * Apply defensive calibration to raw model scores.
@@ -104,21 +77,20 @@ const clamp = (v, fallback = 0.5) =>
  */
 const calibrate = (raw) => {
   const faithfulness = clamp(parseFloat(raw.faithfulness));
-  const coverage     = clamp(parseFloat(raw.coverage));
+  const coverage = clamp(parseFloat(raw.coverage));
 
   // When the judge omits `confidence` entirely, parseFloat returns NaN.
   // Fall back to faithfulness as a proxy rather than clamping to the hard-coded
   // 0.5 default — this prevents good answers from always failing the pass gate.
   const rawConf = parseFloat(raw.confidence);
-  let confidence = (Number.isFinite(rawConf) && rawConf >= 0 && rawConf <= 1)
-    ? rawConf
-    : faithfulness;
+  let confidence =
+    Number.isFinite(rawConf) && rawConf >= 0 && rawConf <= 1 ? rawConf : faithfulness;
 
   // Rule 1: cap confidence at coverage
   if (confidence > coverage) confidence = coverage;
 
-  const rawS      = (typeof raw.supported === 'string' ? raw.supported : '').toUpperCase().trim();
-  const supported = SUPPORTED_VALUES.has(rawS) ? rawS : 'PARTIAL';
+  const rawS = (typeof raw.supported === "string" ? raw.supported : "").toUpperCase().trim();
+  const supported = SUPPORTED_VALUES.has(rawS) ? rawS : "PARTIAL";
 
   return { faithfulness, coverage, confidence, supported, parse_failed: false };
 };
@@ -133,40 +105,44 @@ const calibrate = (raw) => {
 //   that a misbehaving model may wrap around the JSON object.
 //
 // Tier 3 ─ Safe default
-//   Returns SAFE_DEFAULT with confidence < threshold → pipeline retries.
+//   Returns SAFE_DEFAULT, marked with parse_failed.
 //   Guarantees the pipeline never receives undefined or throws.
 
 const parseEvaluation = (raw) => {
   // Tier 1 ─ direct parse
   try {
     const parsed = JSON.parse(raw.trim());
-    if (parsed && typeof parsed === 'object' && 'faithfulness' in parsed) {
-      console.log('[SelfEval] ✅ Tier 1: direct JSON parse succeeded');
+    if (parsed && typeof parsed === "object" && "faithfulness" in parsed) {
+      console.log("[SelfEval] ✅ Tier 1: direct JSON parse succeeded");
       return calibrate(parsed);
     }
-  } catch { /* fall through */ }
+  } catch {
+    /* fall through */
+  }
 
   // Tier 2 ─ strip noise and extract first JSON object
   try {
     const cleaned = raw
-      .replace(/```(?:json)?/gi, '')    // remove code fences
+      .replace(/```(?:json)?/gi, "") // remove code fences
       // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001f]/g, ' ') // strip control characters
+      .replace(/[\u0000-\u001f]/g, " ") // strip control characters
       .trim();
     // Match outermost {...} including simple nested braces
     const match = cleaned.match(/\{(?:[^{}]|\{[^{}]*\})*\}/);
     if (match) {
       const parsed = JSON.parse(match[0]);
-      if (parsed && typeof parsed === 'object') {
-        console.log('[SelfEval] ⚠️ Tier 2: regex extraction succeeded');
+      if (parsed && typeof parsed === "object") {
+        console.log("[SelfEval] ⚠️ Tier 2: regex extraction succeeded");
         return calibrate(parsed);
       }
     }
-  } catch { /* fall through */ }
+  } catch {
+    /* fall through */
+  }
 
   // Tier 3 ─ safe default
-  console.warn('[SelfEval] ❌ Tier 3: all parsing failed — safe defaults applied');
-  console.warn('[SelfEval] Raw response (first 300 chars):', raw?.substring(0, 300));
+  console.warn("[SelfEval] ❌ Tier 3: all parsing failed — safe defaults applied");
+  console.warn("[SelfEval] Raw response (first 300 chars):", raw?.substring(0, 300));
   return { ...SAFE_DEFAULT };
 };
 
@@ -179,7 +155,7 @@ const parseEvaluation = (raw) => {
  * @param {string}  params.question      - The user's original question
  * @param {string}  params.answer        - The LLM-generated answer to evaluate
  * @param {Array}   params.retrievedDocs - Retrieved chunk objects (text/chunkText fields)
- * @param {number} [params.threshold]    - Minimum confidence to pass (default 0.60)
+ * @param {number} [params.threshold]    - Minimum confidence to pass (default 0.50)
  *
  * @returns {Promise<{
  *   faithfulness : number,
@@ -198,64 +174,62 @@ export const runSelfEvaluation = async ({
   retrievedDocs,
   threshold = DEFAULT_THRESHOLD,
 }) => {
-
   // ── Preprocess: top-2 chunks, 400 chars each ──────────────────────────────
-  const topChunks  = (Array.isArray(retrievedDocs) ? retrievedDocs : [])
-    .slice(0, MAX_EVAL_CHUNKS);
+  const topChunks = (Array.isArray(retrievedDocs) ? retrievedDocs : []).slice(0, MAX_EVAL_CHUNKS);
 
   const contextText = topChunks
     .map((doc, i) => {
-      const text    = (doc.text || doc.chunkText || String(doc)).trim();
-      const snippet = text.length > MAX_CHARS_PER_CHUNK
-        ? text.substring(0, MAX_CHARS_PER_CHUNK) + '...'
-        : text;
-      const label   = doc.courseNo ? `[${i + 1}] ${doc.courseNo}` : `[${i + 1}]`;
+      const text = (doc.text || doc.chunkText || String(doc)).trim();
+      const snippet =
+        text.length > MAX_CHARS_PER_CHUNK ? text.substring(0, MAX_CHARS_PER_CHUNK) + "..." : text;
+      const label = doc.courseNo ? `[${i + 1}] ${doc.courseNo}` : `[${i + 1}]`;
       return `${label}: ${snippet}`;
     })
-    .join('\n\n');
+    .join("\n\n");
 
   const userPrompt = buildJudgePrompt(question, answer, contextText);
 
   // ── Call judge LLM ────────────────────────────────────────────────────────
   let raw;
   try {
-    raw = await generateChatJSON(JUDGE_SYSTEM, userPrompt, {
-      temperature: 0.1,  // slight randomness avoids max-likelihood anchoring to 1.0
-      max_tokens:  120,  // 4-field JSON ~80 tokens; 120 gives headroom without bloat
-      num_ctx:     2048,
+    raw = await generateChatJSON(JUDGE_PROMPT, userPrompt, {
+      temperature: 0.1, // slight randomness avoids max-likelihood anchoring to 1.0
+      max_tokens: 120, // 4-field JSON ~80 tokens; 120 gives headroom without bloat
+      num_ctx: 2048,
     });
   } catch (err) {
-    console.warn('[SelfEval] ❌ Judge LLM call failed:', err.message);
-    // Mark pass=true so the pipeline does not loop on a transient outage
+    console.warn("[SelfEval] ❌ Judge LLM call failed:", err.message);
+    // An outage says nothing about the answer, so it does not fail it
     const fallback = { ...SAFE_DEFAULT, pass: true };
-    console.log('[SelfEval] Research log — LLM error fallback:', fallback);
+    console.log("[SelfEval] Research log — LLM error fallback:", fallback);
     return fallback;
   }
 
   // ── Research log: raw response ────────────────────────────────────────────
-  console.log('[SelfEval] Research log — raw judge response:', raw);
+  console.log("[SelfEval] Research log — raw judge response:", raw);
 
   // ── Parse + calibrate ─────────────────────────────────────────────────────
   const evaluation = parseEvaluation(raw);
 
   // ── Research log: parse status ────────────────────────────────────────────
   if (evaluation.parse_failed) {
-    console.warn('[SelfEval] Research log — parse_failed: true (safe defaults in use)');
+    console.warn("[SelfEval] Research log — parse_failed: true (safe defaults in use)");
   } else {
-    console.log('[SelfEval] Research log — parse_failed: false');
+    console.log("[SelfEval] Research log — parse_failed: false");
   }
 
   // ── Pass gate ─────────────────────────────────────────────────────────────
   // Accept if EITHER calibrated confidence OR raw faithfulness clears the
   // threshold — guarding against judge models that omit the confidence field
   // or assign it inconsistently while still scoring faithfulness correctly.
-  const pass = (evaluation.confidence >= threshold || evaluation.faithfulness >= threshold)
-            && evaluation.supported !== 'NO';
+  const pass =
+    (evaluation.confidence >= threshold || evaluation.faithfulness >= threshold) &&
+    evaluation.supported !== "NO";
 
   const result = { ...evaluation, pass };
 
   // ── Research log: final evaluation ───────────────────────────────────────
-  console.log('[SelfEval] Research log — final evaluation:', JSON.stringify(result));
+  console.log("[SelfEval] Research log — final evaluation:", JSON.stringify(result));
 
   return result;
 };

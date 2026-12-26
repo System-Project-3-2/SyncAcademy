@@ -4,6 +4,7 @@
  * reported by name instead of failing later inside a request.
  */
 import { EMBEDDING_PROVIDERS } from "../services/embeddingServices.js";
+import { STRATEGY_NAMES } from "../services/retrieval/strategies.js";
 import { CLOUDINARY_VARIABLES, storageProvider } from "../utils/fileStorage.js";
 
 const EXAMPLE_SECRETS = [
@@ -81,6 +82,9 @@ const FORMATS = {
   KT_MASTERY_SMOOTHING_ALPHA: share,
   TOPIC_TAG_LOW_CONFIDENCE: share,
   ENFORCE_QUIZ_TOPIC_TAGS_ON_PUBLISH: boolean,
+  SEARCH_RETRIEVAL_STRATEGY: oneOf(...STRATEGY_NAMES),
+  RAG_RETRIEVAL_STRATEGY: oneOf(...STRATEGY_NAMES),
+  RAG_ANSWER_SCOPE: oneOf("open", "materials"),
   SEARCH_MIN_SIMILARITY_THRESHOLD: share,
   SEARCH_MIN_HYBRID_THRESHOLD: share,
   SEARCH_MIN_TOKEN_OVERLAP_RATIO: share,

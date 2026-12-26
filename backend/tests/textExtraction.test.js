@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { chunkText } from "../utils/chunkText.js";
 import { cosineSimilarity } from "../utils/cosineSimilarity.js";
 import extractDocText from "../utils/docParser.js";
-import extractPdfText from "../utils/pdfParser.js";
-import extractPptx from "../utils/pptxParser.js";
+import { extractPdfPages } from "../utils/pdfParser.js";
+import { parsePptxSlides } from "../utils/pptxParser.js";
 
 const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
@@ -38,7 +38,7 @@ test("cosine similarity compares direction, not length", () => {
 });
 
 test("text is read from every page of a PDF, DOCX and PPTX", async () => {
-  const pdf = await extractPdfText(fixture("heaps.pdf"));
+  const pdf = (await extractPdfPages(fixture("heaps.pdf"))).join("\n");
   assert.match(pdf, /smallest key at the root/);
   assert.match(pdf, /fast priority queues/);
 
@@ -46,12 +46,13 @@ test("text is read from every page of a PDF, DOCX and PPTX", async () => {
   assert.match(docx, /oldest element first/);
   assert.match(docx, /order their jobs/);
 
-  const pptx = await extractPptx(fixture("stacks.pptx"));
+  const pptx = (await parsePptxSlides(fixture("stacks.pptx"))).join("\n");
   assert.match(pptx, /newest element first/);
   assert.match(pptx, /kept on a stack/);
 });
 
 test("a file that isn't what its name says is refused", async () => {
-  await assert.rejects(extractPdfText(fixture("queues.docx")));
+  await assert.rejects(extractPdfPages(fixture("queues.docx")));
   await assert.rejects(extractDocText(fixture("heaps.pdf")));
+  await assert.rejects(parsePptxSlides(fixture("queues.docx")), /not a PowerPoint/);
 });

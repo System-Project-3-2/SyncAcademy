@@ -37,7 +37,7 @@ This project addresses those with:
 The repository applies modern approaches commonly used in educational AI systems:
 
 1. Semantic Search and Dense Retrieval
-- Embedding-based similarity with cosine scoring.
+- Embedding-based similarity with cosine scoring. BM25 and rank fusion can be selected instead (see `docs/RETRIEVAL.md`).
 - Hybrid filtering: semantic score plus lexical overlap gating.
 - Grouping chunk-level hits into material-level ranked outputs.
 
@@ -192,7 +192,7 @@ sequenceDiagram
   participant Client
   participant API as Chat Controller
   participant RAG as ragService
-  participant RET as adaptiveRetriever
+  participant RET as retrieval
   participant WEB as webSearchService
   participant LLM as Ollama
   participant DB as MongoDB
@@ -201,7 +201,7 @@ sequenceDiagram
   API->>DB: Load or create chat session
   API->>RAG: answerQuestion(question, history)
   RAG->>LLM: Rewrite question (only for follow-ups)
-  RAG->>RET: retrieveChunks(expandedQueries)
+  RAG->>RET: retrieve(expandedQueries, permitted materials)
   RET->>DB: Read MaterialChunks + Material metadata (cached)
   RET-->>RAG: chunks + bestScore
   RAG->>RAG: chooseRoute (scores and rules)
@@ -385,7 +385,7 @@ Search, RAG, and AI services:
 - backend/controllers/searchController.js
 - backend/controllers/chatController.js
 - backend/services/ragService.js
-- backend/services/adaptiveRetriever.js
+- backend/services/retrieval/
 - backend/services/embeddingServices.js
 - backend/services/ollamaService.js
 
