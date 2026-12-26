@@ -43,6 +43,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks';
 import { quizService, courseService } from '../../services';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components';
+import { warnAboutMissingTopics } from '../../utils/topicWarnings';
 
 const QuizList = () => {
   const { courseId } = useParams();
@@ -99,7 +100,8 @@ const QuizList = () => {
   const handlePublishToggle = async () => {
     if (!menuQuiz) return;
     try {
-      await quizService.publishQuiz(menuQuiz._id, !menuQuiz.isPublished);
+      const result = await quizService.publishQuiz(menuQuiz._id, !menuQuiz.isPublished);
+      warnAboutMissingTopics(result);
       toast.success(menuQuiz.isPublished ? 'Quiz unpublished' : 'Quiz published');
       fetchQuizzes();
     } catch (err) {

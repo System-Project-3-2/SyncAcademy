@@ -1,32 +1,33 @@
 // SPDX-License-Identifier: MIT
+/**
+ * Recommends materials on a student's weak topics. Every endpoint uses rankMaterials().
+ *
+ *   contribution of a topic = (1 - mastery) * confidence of the material's tag
+ *   score of a material     = 1 - product(1 - contribution), over the weak topics it covers
+ *
+ * With one matching topic the score is that contribution. Each further one raises it,
+ * and it never passes 1. The answer lists the numbers that were used.
+ */
+import {
+  RECOMMENDATION_TOPICS,
+  RECOMMENDATIONS_PER_TOPIC,
+  WEAK_BELOW,
+} from "../config/masteryConfig.js";
 import Course from "../models/courseModel.js";
 import Material from "../models/materialModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
-import { normalizeTopicTags } from "../utils/topicTagValidation.js";
-import { rankTopRecommendations } from "../utils/ktMasteryEngine.js";
+import { clamp01 } from "../utils/ktMasteryEngine.js";
+import { normalizeTopicTags, toTopicSlug } from "../utils/topicTagValidation.js";
 
 const DEFAULT_LIMIT = 5;
-const MAX_LIMIT = 10;
 
-const normalizeTopicName = (value = "") =>
-  String(value || "")
-    .toLowerCase()
-    .replace(/[_-]+/g, " ")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
-
-const toSafeLimit = (value) => {
-  const parsed = Number(value || DEFAULT_LIMIT);
-  if (!Number.isFinite(parsed)) return DEFAULT_LIMIT;
-  return Math.max(1, Math.min(Math.floor(parsed), MAX_LIMIT));
-};
-
-const toStableDisplayTopic = (topicId, topicNameMap = new Map()) =>
-  topicNameMap.get(topicId) || String(topicId || "");
+const round4 = (value) => Number(value.toFixed(4));
+const percent = (value) => `${Math.round(value * 100)}%`;
+const titleOf = (material) => material.title || material.courseTitle || "Untitled material";
+const newestFirst = (a, b) =>
+  new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0) ||
+  String(a._id).localeCompare(String(b._id));
 
 export const canRequesterAccessRecommendations = ({ requester, targetUserId }) => {
   if (!requester?._id || !targetUserId) return false;
@@ -34,156 +35,138 @@ export const canRequesterAccessRecommendations = ({ requester, targetUserId }) =
   return String(requester._id) === String(targetUserId);
 };
 
-export const extractWeakTopics = (masteryRows = []) => {
-  return masteryRows
-    .filter((row) => {
-      const masteryScore = Number(row?.masteryScore ?? 1);
-      const attempts = Number(row?.stats?.attempts ?? 0);
-      return masteryScore < 0.5 && attempts >= 3;
-    })
-    .map((row) => ({
-      topicId: String(row.topicId || ""),
-      accuracy: clamp01(row.masteryScore),
-    }));
-};
+/** Topics with results that are below the limit, weakest first. */
+export const selectWeakTopics = (masteryRows = []) =>
+  masteryRows
+    .filter((row) => row.masteryScore < WEAK_BELOW && row.stats?.attempts > 0)
+    .sort(
+      (a, b) =>
+        a.masteryScore - b.masteryScore ||
+        (b.confidence || 0) - (a.confidence || 0) ||
+        a.topicId.localeCompare(b.topicId),
+    );
 
-export const buildCourseFallbackRecommendations = (materials = [], limit = DEFAULT_LIMIT) => {
-  const safeLimit = toSafeLimit(limit);
-
-  return [...materials]
-    .sort((a, b) => {
-      const left = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      const right = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      return left - right;
-    })
-    .slice(0, safeLimit)
-    .map((material) => ({
-      materialId: String(material._id),
-      title: material.title || material.courseTitle || "Untitled material",
-      matchScore: 0,
-      matchedTopics: [],
-    }));
-};
-
-export const scoreMaterialsAgainstWeakTopics = ({
+/**
+ * @param {object} input
+ * @param {Array<object>} input.materials - Only tagged materials can be recommended
+ * @param {Array<object>} input.weakTopics - Mastery records, weakest first
+ * @param {Map<string, string>} [input.topicNames] - Names by topic slug
+ * @param {number} [input.topicLimit] - How many of the weakest topics to use
+ * @param {number} [input.perTopic] - Most materials whose main topic is the same
+ */
+export const rankMaterials = ({
   materials = [],
   weakTopics = [],
-  topicNameMap = new Map(),
+  topicNames = new Map(),
   limit = DEFAULT_LIMIT,
+  topicLimit = RECOMMENDATION_TOPICS,
+  perTopic = RECOMMENDATIONS_PER_TOPIC,
 }) => {
-  const safeLimit = toSafeLimit(limit);
-  const weakByKey = new Map(weakTopics.map((topic) => [normalizeTopicName(topic.topicId), topic]));
+  const weakBySlug = new Map(
+    weakTopics.slice(0, topicLimit).map((topic) => [toTopicSlug(topic.topicId), topic]),
+  );
 
   const candidates = [];
-
-  for (const material of materials) {
-    const tags = normalizeTopicTags(material.topicTags || []);
-    // Materials with no tags are intentionally excluded from topic-matching
-    // and can only appear in course-level fallback recommendations.
-    if (!tags.length) continue;
-
-    let score = 0;
-    const matchedTopics = [];
-    const matchedTopicSet = new Set();
-
-    for (const tag of tags) {
-      const key = normalizeTopicName(tag.topicId);
-      const weakTopic = weakByKey.get(key);
-      if (!weakTopic) continue;
-
-      score += 1 - clamp01(weakTopic.accuracy);
-      if (!matchedTopicSet.has(weakTopic.topicId)) {
-        matchedTopicSet.add(weakTopic.topicId);
-        matchedTopics.push(toStableDisplayTopic(weakTopic.topicId, topicNameMap));
-      }
+  for (const material of [...materials].sort(newestFirst)) {
+    // A topic can be tagged more than once, with different subtopics
+    const best = new Map();
+    for (const tag of normalizeTopicTags(material.topicTags)) {
+      const topic = weakBySlug.get(tag.topicId);
+      if (!topic || tag.confidence <= (best.get(tag.topicId)?.tagConfidence ?? 0)) continue;
+      const mastery = clamp01(topic.masteryScore);
+      best.set(tag.topicId, {
+        topicId: topic.topicId,
+        topicName: topicNames.get(tag.topicId) || topic.topicId,
+        mastery: round4(mastery),
+        weakness: round4(1 - mastery),
+        tagConfidence: round4(tag.confidence),
+        contribution: round4((1 - mastery) * tag.confidence),
+        masteryConfidence: clamp01(topic.confidence),
+      });
     }
+    if (!best.size) continue;
 
-    if (score <= 0 || !matchedTopics.length) continue;
-
+    const topics = [...best.values()].sort((a, b) => b.contribution - a.contribution);
     candidates.push({
-      materialId: String(material._id),
-      title: material.title || material.courseTitle || "Untitled material",
-      score,
-      matchedTopics,
+      material,
+      topics,
+      score: round4(1 - topics.reduce((rest, topic) => rest * (1 - topic.contribution), 1)),
     });
   }
 
-  const ranked = rankTopRecommendations({ candidates, topN: safeLimit });
-  return ranked.map((item) => ({
-    materialId: item.materialId,
-    title: item.title,
-    matchScore: Number(item.score.toFixed(4)),
-    matchedTopics: item.matchedTopics,
-  }));
+  const usedPerTopic = new Map();
+  return candidates
+    .sort((a, b) => b.score - a.score)
+    .filter(({ topics }) => {
+      const used = usedPerTopic.get(topics[0].topicId) || 0;
+      usedPerTopic.set(topics[0].topicId, used + 1);
+      return used < perTopic;
+    })
+    .slice(0, limit)
+    .map(({ material, topics, score }) => ({
+      materialId: String(material._id),
+      title: titleOf(material),
+      type: material.type,
+      score,
+      topicId: topics[0].topicId,
+      weaknessScore: topics[0].weakness,
+      confidence: topics[0].masteryConfidence,
+      matchedTopics: topics.map((topic) => topic.topicName),
+      topics: topics.map(({ masteryConfidence, ...topic }) => topic),
+      reasonCodes: ["TARGETS_WEAK_TOPIC", "EXPLICIT_TOPIC_TAG_MATCH"],
+      reason: topics
+        .map(
+          (t) =>
+            `${t.topicName}: your mastery ${percent(t.mastery)}, tag ${percent(t.tagConfidence)} sure`,
+        )
+        .join("; "),
+    }));
 };
 
-export const getTopicBasedRecommendations = async ({ userId, courseId, limit = DEFAULT_LIMIT }) => {
-  const safeLimit = toSafeLimit(limit);
+/** Newest materials, for a student without weak topics. */
+export const newestMaterials = (materials = [], limit = DEFAULT_LIMIT) =>
+  [...materials]
+    .sort(newestFirst)
+    .slice(0, limit)
+    .map((material) => ({
+      materialId: String(material._id),
+      title: titleOf(material),
+      type: material.type,
+      score: 0,
+      matchedTopics: [],
+      topics: [],
+    }));
 
-  const course = await Course.findById(courseId).select("courseNo").lean();
-  if (!course?.courseNo) {
-    const error = new Error("Course not found");
-    error.status = 404;
-    throw error;
-  }
+/** Names of a course's topics, by slug. */
+export const loadTopicNames = async (courseId) => {
+  const rows = await TopicTaxonomy.find({ course: courseId, status: "active", subtopicId: "" })
+    .select("topicId topicName")
+    .lean();
+  return new Map(rows.map((row) => [toTopicSlug(row.topicId), row.topicName]));
+};
 
-  const [masteryRows, materials] = await Promise.all([
-    TopicMastery.find({ student: userId, course: courseId })
-      .select("topicId masteryScore stats.attempts")
-      .lean(),
+/**
+ * @returns {Promise<{recommendations: Array<object>, weakTopics: Array<object>,
+ *   materials: Array<object>, course: object, topicNames: Map<string, string>}>}
+ *   `recommendations` is empty when nothing covers a weak topic.
+ */
+export const recommendForStudent = async ({ userId, courseId, ...options }) => {
+  const course = await Course.findById(courseId).select("courseNo courseTitle").lean();
+  if (!course?.courseNo) throw Object.assign(new Error("Course not found"), { status: 404 });
+
+  const [masteryRows, materials, topicNames] = await Promise.all([
+    TopicMastery.find({ student: userId, course: courseId }).lean(),
     Material.find({ courseNo: course.courseNo })
-      .select("title courseTitle topicTags updatedAt createdAt")
+      .select("title courseTitle type topicTags updatedAt createdAt")
       .lean(),
+    loadTopicNames(courseId),
   ]);
-
-  const weakTopicRows = extractWeakTopics(masteryRows);
-  const weakTopicIds = [...new Set(weakTopicRows.map((row) => row.topicId).filter(Boolean))];
-
-  const taxonomyRows = weakTopicIds.length
-    ? await TopicTaxonomy.find({
-        course: courseId,
-        status: "active",
-        topicId: { $in: weakTopicIds },
-      })
-        .select("topicId topicName")
-        .lean()
-    : [];
-
-  const topicNameMap = new Map();
-  for (const row of taxonomyRows) {
-    if (!topicNameMap.has(row.topicId)) {
-      topicNameMap.set(row.topicId, row.topicName);
-    }
-  }
-
-  const weakTopics = weakTopicRows.map((row) => ({
-    topic: toStableDisplayTopic(row.topicId, topicNameMap),
-    accuracy: Number(row.accuracy.toFixed(4)),
-  }));
-
-  if (!weakTopicRows.length) {
-    return {
-      recommendations: buildCourseFallbackRecommendations(materials, safeLimit),
-      weakTopics,
-    };
-  }
-
-  const recommendations = scoreMaterialsAgainstWeakTopics({
-    materials,
-    weakTopics: weakTopicRows,
-    topicNameMap,
-    limit: safeLimit,
-  });
-
-  if (!recommendations.length) {
-    return {
-      recommendations: buildCourseFallbackRecommendations(materials, safeLimit),
-      weakTopics,
-    };
-  }
-
+  const weakTopics = selectWeakTopics(masteryRows);
   return {
-    recommendations,
+    recommendations: rankMaterials({ materials, weakTopics, topicNames, ...options }),
     weakTopics,
+    materials,
+    course,
+    topicNames,
   };
 };

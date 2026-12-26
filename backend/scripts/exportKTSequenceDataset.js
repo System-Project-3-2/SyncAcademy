@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import mongoose from "mongoose";
 import LearningEvent from "../models/learningEventModel.js";
+import { findSyntheticUserIds, isSyntheticEvent } from "../synthetic/labels.js";
 
 const connect = async () => {
   if (!process.env.MONGO_URI) throw new Error("MONGO_URI is missing");
@@ -43,14 +44,15 @@ const run = async () => {
   })
     .sort({ student: 1, eventTimestamp: 1 })
     .select(
-      "student course topicId sourceType eventType isCorrect difficulty timeSpentSec hintUsed eventTimestamp",
+      "student course topicId sourceType eventType isCorrect difficulty timeSpentSec hintUsed eventTimestamp metadata.synthetic metadata.demo",
     )
     .lean();
 
+  const syntheticUserIds = await findSyntheticUserIds();
   const rows = events.map((event) => ({
     studentId: String(event.student),
     courseId: String(event.course),
-    topicId: String(event.topicId || "unknown_topic"),
+    topicId: String(event.topicId),
     sourceType: String(event.sourceType || "quiz"),
     eventType: String(event.eventType || "question_attempt"),
     eventTimestamp: new Date(event.eventTimestamp).toISOString(),
@@ -58,6 +60,7 @@ const run = async () => {
     difficulty: normalizeDifficulty(event.difficulty),
     timeSpentSec: Number(event.timeSpentSec || 0),
     hintUsed: Number(Boolean(event.hintUsed)),
+    synthetic: Number(isSyntheticEvent(event, syntheticUserIds)),
   }));
 
   const outDir = path.join(process.cwd(), "ml", "data");
@@ -78,6 +81,7 @@ const run = async () => {
     "difficulty",
     "timeSpentSec",
     "hintUsed",
+    "synthetic",
   ];
 
   await fs.writeFile(csvPath, toCsv(rows, headers), "utf8");
@@ -86,6 +90,7 @@ const run = async () => {
     generatedAt: new Date().toISOString(),
     lookbackDays,
     rows: rows.length,
+    syntheticRows: rows.filter((r) => r.synthetic).length,
     uniqueStudents: new Set(rows.map((r) => r.studentId)).size,
     uniqueTopics: new Set(rows.map((r) => r.topicId)).size,
     output: csvPath,

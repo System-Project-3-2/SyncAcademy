@@ -157,7 +157,9 @@ export const submitAttempt = async (req, res) => {
       const isCorrect = Number(question.correctAnswer) === Number(answer.selectedAnswer);
       const normalizedScore = isCorrect ? 1 : 0;
 
-      for (const tag of topicTags) {
+      // One result per topic, also when it is tagged with several subtopics
+      const byTopic = new Map(topicTags.map((tag) => [tag.topicId, tag]));
+      for (const tag of byTopic.values()) {
         learningEvents.push({
           student: req.user._id,
           course: quiz.course,

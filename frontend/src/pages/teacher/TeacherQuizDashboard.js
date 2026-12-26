@@ -45,6 +45,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks';
 import { quizService } from '../../services';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components';
+import { warnAboutMissingTopics } from '../../utils/topicWarnings';
 
 const TeacherQuizDashboard = () => {
   const navigate = useNavigate();
@@ -118,7 +119,8 @@ const TeacherQuizDashboard = () => {
   const handlePublishToggle = async () => {
     if (!menuQuiz) return;
     try {
-      await quizService.publishQuiz(menuQuiz._id, !menuQuiz.isPublished);
+      const result = await quizService.publishQuiz(menuQuiz._id, !menuQuiz.isPublished);
+      warnAboutMissingTopics(result);
       toast.success(menuQuiz.isPublished ? 'Quiz unpublished' : 'Quiz published — students notified!');
       fetchQuizzes();
     } catch (err) {
@@ -314,7 +316,8 @@ const TeacherQuizDashboard = () => {
                 variant="outlined"
                 onClick={async () => {
                   try {
-                    await quizService.publishQuiz(quiz._id, !quiz.isPublished);
+                    const result = await quizService.publishQuiz(quiz._id, !quiz.isPublished);
+                    warnAboutMissingTopics(result);
                     toast.success(quiz.isPublished ? 'Quiz unpublished' : 'Quiz published — students notified!');
                     fetchQuizzes();
                   } catch (err) {

@@ -9,6 +9,7 @@ import {
   createUser,
   enroll,
   fakeModel,
+  Material,
   modelPrompts,
   Quiz,
   waitUntil,
@@ -271,4 +272,25 @@ test("unusable or unrelated questions are refused", async () => {
   assert.equal(await Quiz.countDocuments(), count);
   const empty = await createCourse(teacher);
   assert.equal((await generate("{}", { courseId: empty._id })).status, 400);
+});
+
+test("questions get the topic of their material, or are flagged for the teacher", async () => {
+  const lab = await createCourse(teacher);
+  const material = await createMaterial(lab, teacher, NOTES, {
+    topicTags: [{ topicId: "search-trees", confidence: 0.8, source: "manual" }],
+  });
+  const reply = JSON.stringify({ questions: [question()] });
+  const [tagged] = (await generate(reply, { courseId: lab._id })).body.questions;
+  assert.equal(tagged.sourceMaterial, String(material._id));
+  assert.deepEqual(
+    tagged.topicTags.map((tag) => [tag.topicId, tag.confidence, tag.source]),
+    [["search-trees", 0.8, "auto"]],
+  );
+
+  await Material.updateOne({ _id: material._id }, { topicTags: [] });
+  const { body: quiz } = await generate(reply, { courseId: lab._id });
+  assert.deepEqual(quiz.questions[0].topicTags, []);
+  const published = await as(teacher).put(`/api/quizzes/${quiz._id}/publish`, { publish: true });
+  assert.deepEqual(published.body.validationWarning.missingQuestionIndexes, [0]);
+  assert.equal(await Quiz.countDocuments({ "questions.topicTags.topicId": /unknown/ }), 0);
 });

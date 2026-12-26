@@ -65,3 +65,21 @@ test("summarizeFeatureRows returns expected counts", () => {
   assert.equal(summary.uniqueStudents, 1);
   assert.equal(summary.uniqueTopics, 2);
 });
+
+test("synthetic rows are labelled in exports", () => {
+  const [first, second, third] = sampleEvents;
+  const rows = buildFeatureRows(
+    [
+      { ...first, metadata: { synthetic: true } },
+      { ...second, student: "s2" },
+      { ...third, student: "s3" },
+    ],
+    { syntheticUserIds: new Set(["s2"]) },
+  );
+  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.studentId, row.synthetic])), {
+    s1: 1,
+    s2: 1,
+    s3: 0,
+  });
+  assert.equal(summarizeFeatureRows(rows).syntheticRows, 2);
+});

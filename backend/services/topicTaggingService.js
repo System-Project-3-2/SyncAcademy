@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MIT
+/**
+ * Suggests topics for materials and quiz questions.
+ *
+ * A topic is suggested when its name or an alias appears in the text. Suggestions have
+ * the source "auto" until a teacher confirms or changes them. Nothing is suggested when
+ * no topic fits, so that the teacher is asked instead.
+ *
+ * TOPIC_TAG_USE_EMBEDDINGS=true also compares meanings when no topic is named. It is off
+ * because its benefit hasn't been measured: see `npm run topic-tags:evaluate`.
+ */
 import TopicAlias from "../models/topicAliasModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
-import { normalizeTopicTags } from "../utils/topicTagValidation.js";
+import { embedText } from "./embeddingServices.js";
+import { cosineSimilarity } from "../utils/cosineSimilarity.js";
+import { normalizeTopicTags, toTopicSlug } from "../utils/topicTagValidation.js";
+
+const NAME_CONFIDENCE = 0.7;
+const ALIAS_CONFIDENCE = 0.8;
+// A long text mentions topics it isn't about. Those named far less often are left out.
+const MIN_SHARE_OF_MENTIONS = 0.25;
+
+// How much closer the nearest topic must be than the second to be suggested
+const MIN_MEANING_LEAD = 0.02;
+const MEANING_CONFIDENCE = 0.6;
+const MAX_EMBEDDED_CHARACTERS = 1800; // about as much as the embedding model reads
 
 const normalizeText = (value = "") =>
   String(value)
@@ -10,142 +32,187 @@ const normalizeText = (value = "") =>
     .replace(/\s+/g, " ")
     .trim();
 
-const countOccurrences = (haystack, needle) => {
-  if (!haystack || !needle) return 0;
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = haystack.match(new RegExp(`\\b${escaped}\\b`, "g"));
-  return match ? match.length : 0;
-};
+/** "Trees" and "tree" are the same name. */
+const singular = (name) => name.replace(/(?<=[^s]{3})s$/, "");
 
-const buildAliasCandidates = async (courseId) => {
-  const [taxonomyRows, aliasRows] = await Promise.all([
+/** The names in "Stacks and Queues": the whole, and each part. */
+const namesIn = (topicName) => [topicName, ...String(topicName).split(/\band\b|[,/&]/i)];
+
+const namedAs = (names) =>
+  names.filter(Boolean).map((name) => ({ name, confidence: NAME_CONFIDENCE }));
+
+/** A topic in the form that the functions below use. */
+export const toTopic = ({ topicId, topicName, description = "" }) => ({
+  topicId: toTopicSlug(topicId),
+  topicName,
+  description,
+  names: namedAs([...namesIn(topicName), topicId]),
+});
+
+/** The topics of a course, with their aliases. */
+export const loadTopics = async (courseId) => {
+  const [rows, aliases] = await Promise.all([
     TopicTaxonomy.find({ course: courseId, status: "active" }).lean(),
     TopicAlias.find({ $or: [{ course: null }, { course: courseId }] }).lean(),
   ]);
 
-  const generatedAliases = taxonomyRows.flatMap((row) => {
-    const base = [row.topicName, row.topicId, row.subtopicName, row.subtopicId]
-      .filter(Boolean)
-      .map((item) => normalizeText(item));
-
-    return base.map((alias) => ({
-      alias,
-      normalizedAlias: alias,
-      topicId: row.topicId,
-      subtopicId: row.subtopicId || "",
-      confidence: 0.7,
-      source: "taxonomy",
-    }));
-  });
-
-  const explicitAliases = aliasRows.map((row) => ({
-    alias: row.alias,
-    normalizedAlias: row.normalizedAlias,
-    topicId: row.topicId,
-    subtopicId: row.subtopicId || "",
-    confidence: Number(row.confidence || 0.8),
-    source: row.source,
-  }));
-
-  const mergedMap = new Map();
-  for (const item of [...generatedAliases, ...explicitAliases]) {
-    if (!item.normalizedAlias) continue;
-    const key = `${item.normalizedAlias}::${item.topicId}::${item.subtopicId}`;
-    const existing = mergedMap.get(key);
-    if (!existing || item.confidence > existing.confidence) {
-      mergedMap.set(key, item);
-    }
+  const topics = new Map();
+  for (const row of rows) {
+    const topicId = toTopicSlug(row.topicId);
+    if (!topics.has(topicId)) topics.set(topicId, toTopic(row));
+    topics.get(topicId).names.push(...namedAs([row.subtopicName]));
   }
-
-  return [...mergedMap.values()];
+  for (const row of aliases) {
+    topics
+      .get(toTopicSlug(row.topicId))
+      ?.names.push({ name: row.alias, confidence: row.confidence ?? ALIAS_CONFIDENCE });
+  }
+  return [...topics.values()];
 };
 
-const mergeGeneratedWithExisting = (existingTags = [], generatedTags = []) => {
-  const normalizedExisting = normalizeTopicTags(existingTags);
-  const normalizedGenerated = normalizeTopicTags(generatedTags);
-
-  const map = new Map();
-
-  for (const tag of normalizedExisting) {
-    const key = `${tag.topicId}::${tag.subtopicId}`;
-    map.set(key, tag);
-  }
-
-  for (const tag of normalizedGenerated) {
-    const key = `${tag.topicId}::${tag.subtopicId}`;
-    const existing = map.get(key);
-
-    if (!existing) {
-      map.set(key, tag);
-      continue;
-    }
-
-    if (existing.source === "manual") {
-      continue;
-    }
-
-    if (tag.confidence >= existing.confidence) {
-      map.set(key, tag);
+/** Topics named in a text, best first. A longer name wins over a shorter one inside it. */
+export const matchTopics = (text, topics, limit = 5) => {
+  const byName = new Map();
+  for (const { topicId, names } of topics) {
+    for (const { name, confidence } of names) {
+      const key = singular(normalizeText(name));
+      if (key.length < 2) continue;
+      byName.set(key, [...(byName.get(key) || []), { topicId, confidence }]);
     }
   }
 
-  return [...map.values()];
+  let rest = normalizeText(text);
+  const found = new Map();
+  for (const name of [...byName.keys()].sort((a, b) => b.length - a.length)) {
+    let mentions = 0;
+    rest = rest.replace(new RegExp(`\\b${name}(?:e?s)?\\b`, "g"), () => {
+      mentions += 1;
+      return "|";
+    });
+    if (!mentions) continue;
+    for (const { topicId, confidence } of byName.get(name)) {
+      const known = found.get(topicId) || { mentions: 0, confidence: 0 };
+      found.set(topicId, {
+        mentions: known.mentions + mentions,
+        confidence: Math.max(known.confidence, confidence),
+      });
+    }
+  }
+
+  const most = Math.max(0, ...[...found.values()].map((match) => match.mentions));
+  return [...found]
+    .filter(([, { mentions }]) => mentions >= most * MIN_SHARE_OF_MENTIONS)
+    .map(([topicId, { mentions, confidence }]) => ({
+      topicId,
+      mentions,
+      score: Number(Math.min(0.98, confidence + Math.min(0.2, mentions * 0.05)).toFixed(4)),
+    }))
+    .sort(
+      (a, b) => b.mentions - a.mentions || b.score - a.score || a.topicId.localeCompare(b.topicId),
+    )
+    .slice(0, limit);
 };
 
-export const inferTopicTagsFromText = async ({ text, courseId, limit = 5, taggedBy = null }) => {
-  const normalized = normalizeText(text);
-  if (!normalized) {
-    return {
-      tags: [],
-      ambiguous: false,
-      candidates: [],
-    };
+/**
+ * The topics ordered by how close their meaning is to the text.
+ * @returns {Promise<Array<{topicId: string, similarity: number}>>}
+ */
+export const compareMeanings = async (text, topics) => {
+  const vector = await embedText(String(text).slice(0, MAX_EMBEDDED_CHARACTERS));
+  const compared = [];
+  for (const topic of topics) {
+    topic.vector ??= await embedText(
+      [topic.topicName, topic.description].filter(Boolean).join(". "),
+    );
+    compared.push({
+      topicId: topic.topicId,
+      similarity: cosineSimilarity(vector, topic.vector),
+    });
   }
+  return compared.sort((a, b) => b.similarity - a.similarity);
+};
 
-  const aliases = await buildAliasCandidates(courseId);
-  const candidates = aliases
-    .map((item) => {
-      const occurrences = countOccurrences(normalized, item.normalizedAlias);
-      if (occurrences === 0) return null;
-
-      const score = Math.min(0.98, item.confidence + Math.min(0.2, occurrences * 0.05));
-      return {
-        topicId: item.topicId,
-        subtopicId: item.subtopicId || "",
-        score,
-        alias: item.normalizedAlias,
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.score - a.score);
-
-  const byTopic = new Map();
-  for (const row of candidates) {
-    const key = `${row.topicId}::${row.subtopicId}`;
-    if (!byTopic.has(key) || row.score > byTopic.get(key).score) {
-      byTopic.set(key, row);
-    }
+const suggestByMeaning = async (text, topics) => {
+  if (process.env.TOPIC_TAG_USE_EMBEDDINGS !== "true" || topics.length < 2) return [];
+  if (!normalizeText(text)) return [];
+  try {
+    const [first, second] = await compareMeanings(text, topics);
+    if (first.similarity - second.similarity < MIN_MEANING_LEAD) return [];
+    return [{ topicId: first.topicId, mentions: 0, score: MEANING_CONFIDENCE }];
+  } catch (error) {
+    console.warn("[Topics] Meanings could not be compared:", error.message);
+    return [];
   }
+};
 
-  const top = [...byTopic.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+const toTag = (topicId, confidence, taggedBy) => ({
+  topicId,
+  subtopicId: "",
+  confidence,
+  source: "auto",
+  taggedBy,
+  taggedAt: new Date(),
+});
 
-  const tags = top.map((item) => ({
-    topicId: item.topicId,
-    subtopicId: item.subtopicId,
-    confidence: Number(item.score.toFixed(4)),
-    source: "auto",
-    taggedBy,
-    taggedAt: new Date(),
-  }));
-
-  const ambiguous = top.length >= 2 && top[0].score - top[1].score < 0.1;
-
+/** @returns {Promise<{tags: Array<object>, ambiguous: boolean, candidates: Array<object>}>} */
+export const inferTopicTagsFromText = async ({
+  text,
+  courseId,
+  limit = 5,
+  taggedBy = null,
+  topics,
+}) => {
+  const known = topics || (await loadTopics(courseId));
+  let candidates = matchTopics(text, known, limit);
+  if (!candidates.length) candidates = await suggestByMeaning(text, known);
   return {
-    tags,
-    ambiguous,
-    candidates: top,
+    tags: candidates.map(({ topicId, score }) => toTag(topicId, score, taggedBy)),
+    ambiguous: candidates.length >= 2 && candidates[0].mentions === candidates[1].mentions,
+    candidates,
   };
 };
 
-export const mergeTopicTags = ({ existingTags = [], generatedTags = [] }) =>
-  mergeGeneratedWithExisting(existingTags, generatedTags);
+/**
+ * Tags for a question made from a material. It inherits the topics of the material. If
+ * there are several, only those that the question or its source text names, or else the
+ * strongest one, because one answer shouldn't count for every topic of a long material.
+ */
+export const inheritTopicTags = async ({ question, materialTags, topics, taggedBy = null }) => {
+  const texts = [
+    [question.questionText, question.explanation].filter(Boolean).join("\n"),
+    question.sourceText || question.sourceChunk || "",
+  ];
+  const inherited = normalizeTopicTags(materialTags);
+  if (!inherited.length) {
+    for (const text of texts) {
+      const [best] = matchTopics(text, topics);
+      if (best) return [toTag(best.topicId, best.score, taggedBy)];
+    }
+    const [nearest] = await suggestByMeaning(texts.join("\n"), topics);
+    return nearest ? [toTag(nearest.topicId, nearest.score, taggedBy)] : [];
+  }
+
+  const confidenceOf = new Map(inherited.map((tag) => [tag.topicId, tag.confidence]));
+  if (confidenceOf.size > 1) {
+    for (const text of texts) {
+      const named = matchTopics(text, topics).filter(({ topicId }) => confidenceOf.has(topicId));
+      if (named.length) {
+        return named.map(({ topicId }) => toTag(topicId, confidenceOf.get(topicId), taggedBy));
+      }
+    }
+  }
+  const [strongest] = [...confidenceOf].sort((a, b) => b[1] - a[1]);
+  return [toTag(...strongest, taggedBy)];
+};
+
+/** Add new suggestions, without changing what a teacher decided. */
+export const mergeTopicTags = ({ existingTags = [], generatedTags = [] }) => {
+  const merged = new Map(normalizeTopicTags(existingTags).map((tag) => [tag.topicId, tag]));
+  for (const tag of normalizeTopicTags(generatedTags)) {
+    const known = merged.get(tag.topicId);
+    if (!known || (known.source !== "manual" && tag.confidence >= known.confidence)) {
+      merged.set(tag.topicId, tag);
+    }
+  }
+  return [...merged.values()];
+};

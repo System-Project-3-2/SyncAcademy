@@ -104,7 +104,7 @@ Many academic systems fragment core capabilities across disconnected tools (cont
 - AI Tutor that streams answers from uploaded materials first, then general knowledge or web search, and labels which was used
 - AI quiz generation workflow for instructors
 - Spider/radar-style analytics in dashboards
-- Adaptive recommendation and knowledge-tracing related flows
+- Mastery scores and material recommendations, explained with the numbers behind them ([docs/ANALYTICS.md](docs/ANALYTICS.md))
 - Public landing-page metrics endpoint backed by live database counts
 - Automatic background cleanup and data maintenance tasks
 
@@ -586,11 +586,16 @@ npm test
 ```bash
 # Selected backend data/ML scripts
 cd backend
-npm run topic-tags:backfill
+npm run synthetic -- --seed 42      # synthetic courses, students and results
+npm run topic-tags:evaluate         # how well topics are suggested
+npm run topic-tags:repair           # topics for quiz questions saved without one
+npm run kt:recalculate              # all mastery scores, with the current formula
 npm run kt:features:daily
 npm run kt:dataset:export
 npm run kt:sequence:train
 ```
+
+The repair and recalculation scripts change the database. Back it up, and try `-- --dry-run` first. [docs/ANALYTICS.md](docs/ANALYTICS.md) explains mastery, recommendations, topic tags and the synthetic data.
 
 ---
 

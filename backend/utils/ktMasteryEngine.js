@@ -1,117 +1,98 @@
 // SPDX-License-Identifier: MIT
-const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
+/**
+ * The mastery score of a topic: a weighted average of a student's results.
+ *
+ *   mastery = (priorWeight * priorMean + sum(w * s)) / (priorWeight + sum(w))
+ *
+ * s is the score of one result, from 0 to 1. w halves with every `halfLife` newer
+ * quizzes or assignments on the topic. Pure functions, without a database.
+ */
+import { MASTERY } from "../config/masteryConfig.js";
 
-export const applyTemporalSmoothing = ({
-  previousMastery,
-  modelProbability,
-  alpha = Number(process.env.KT_MASTERY_SMOOTHING_ALPHA || 0.75),
-}) => {
-  const pPrev = previousMastery == null ? 0.5 : clamp01(previousMastery);
-  const pModel = clamp01(modelProbability);
-  const smoothed = clamp01(alpha * pPrev + (1 - alpha) * pModel);
+export const clamp01 = (value) => Math.max(0, Math.min(1, Number(value ?? 0)));
+
+export const RESULT_EVENTS = ["question_attempt", "assignment_attempt"];
+
+const scoreOf = (event) => {
+  if (Number.isFinite(event.normalizedScore)) return clamp01(event.normalizedScore);
+  return typeof event.isCorrect === "boolean" ? Number(event.isCorrect) : null;
+};
+
+/** The questions of one quiz share a source and a time. */
+const assessmentKey = (event) =>
+  `${event.sourceId || ""}|${new Date(event.eventTimestamp).getTime()}`;
+
+const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const round4 = (value) => Number(value.toFixed(4));
+
+/**
+ * @param {Array<object>} events - Learning events of one student on one topic, in any order.
+ *   Events without a score, such as opening a material, are ignored.
+ * @returns {{mastery: number, confidence: number, evidence: number, stats: object,
+ *   results: Array<{event: object, score: number, weight: number, contribution: number}>}}
+ *   `evidence` is the total weight of the results. `confidence` is the share of the score
+ *   that comes from results instead of the prior. The contributions add up to
+ *   mastery - priorMean. Results are ordered from old to new.
+ */
+export const scoreTopic = (events, parameters = {}) => {
+  const { priorMean, priorWeight, halfLife, maxPerAssessment } = { ...MASTERY, ...parameters };
+
+  const scored = events
+    .filter((event) => RESULT_EVENTS.includes(event.eventType) && scoreOf(event) !== null)
+    .map((event) => ({
+      event,
+      score: scoreOf(event),
+      time: new Date(event.eventTimestamp).getTime(),
+    }))
+    .sort((a, b) => a.time - b.time);
+
+  const sizes = new Map();
+  for (const { event } of scored) {
+    const key = assessmentKey(event);
+    sizes.set(key, (sizes.get(key) || 0) + 1);
+  }
+  // Results of the same moment are equally old
+  const times = [...new Set(scored.map((result) => result.time))];
+  const age = new Map(times.map((time, i) => [time, times.length - 1 - i]));
+
+  const weighted = scored.map((result) => {
+    const size = sizes.get(assessmentKey(result.event));
+    const recency = 0.5 ** (age.get(result.time) / halfLife);
+    return { ...result, weight: (recency * Math.min(size, maxPerAssessment)) / size };
+  });
+
+  const evidence = weighted.reduce((sum, result) => sum + result.weight, 0);
+  const total = priorWeight + evidence;
+  const results = weighted.map(({ event, score, weight }) => ({
+    event,
+    score,
+    weight,
+    contribution: (weight * (score - priorMean)) / total,
+  }));
+
   return {
-    smoothedMastery: smoothed,
-    previousMastery: pPrev,
-    rawModelProbability: pModel,
-    alpha,
+    mastery: clamp01(priorMean + results.reduce((sum, r) => sum + r.contribution, 0)),
+    confidence: clamp01(evidence / total),
+    evidence,
+    stats: {
+      attempts: results.length,
+      correctAttempts: results.filter((r) => r.event.isCorrect).length,
+      averageScore: results.length ? round4(mean(results.map((r) => r.score))) : 0,
+      avgTimeSec: results.length
+        ? round4(mean(results.map((r) => Number(r.event.timeSpentSec || 0))))
+        : 0,
+    },
+    results,
   };
 };
 
 export const deriveWeaknessReasonCodes = ({ masteryScore, confidence, stats = {} }) => {
   const reasons = [];
-  const weakness = 1 - clamp01(masteryScore);
-
-  if (weakness >= 0.55) reasons.push("LOW_MASTERY");
+  if (clamp01(masteryScore) <= 0.45) reasons.push("LOW_MASTERY");
   if ((stats.attempts || 0) < 3) reasons.push("LOW_HISTORY");
   if ((stats.avgTimeSec || 0) >= 75) reasons.push("SLOW_RESPONSE_TIME");
   if ((stats.correctAttempts || 0) === 0 && (stats.attempts || 0) > 0)
     reasons.push("NO_CORRECT_ATTEMPT");
   if (confidence < 0.5) reasons.push("LOW_CONFIDENCE");
-
   return reasons;
 };
-
-const topicTagMatchScore = (material, topicId) => {
-  const tags = Array.isArray(material.topicTags) ? material.topicTags : [];
-  const normalizedTopic = String(topicId || "")
-    .trim()
-    .toLowerCase();
-  let best = 0;
-
-  for (const tag of tags) {
-    const matches =
-      String(tag.topicId || "")
-        .trim()
-        .toLowerCase() === normalizedTopic;
-    if (matches) {
-      best = Math.max(best, Number(tag.confidence || 0.7));
-    }
-  }
-
-  return clamp01(best);
-};
-
-const textMatchScore = (material, topicId) => {
-  const topic = String(topicId || "").toLowerCase();
-  if (!topic) return 0;
-  const title = String(material.title || "").toLowerCase();
-  const content = String(material.textContent || "").toLowerCase();
-  if (title.includes(topic)) return 0.9;
-  if (content.includes(topic)) return 0.6;
-  return 0.2;
-};
-
-export const buildMaterialRecommendation = ({ material, topic, seenMaterialIds }) => {
-  const weaknessScore = clamp01(topic.weaknessScore);
-  const confidence = clamp01(topic.confidence);
-
-  const explicitTopicMatch = topicTagMatchScore(material, topic.topicId);
-  const fallbackTextMatch =
-    explicitTopicMatch > 0 ? explicitTopicMatch : textMatchScore(material, topic.topicId);
-
-  const attempts = Math.max(0, Number(topic.stats?.attempts || 0));
-  const correctAttempts = Math.max(0, Number(topic.stats?.correctAttempts || 0));
-  const observedAccuracy = attempts > 0 ? correctAttempts / attempts : 0.5;
-  const successPrior = clamp01(observedAccuracy * 0.7 + confidence * 0.3);
-  const noveltyPenalty = seenMaterialIds.has(String(material._id)) ? 0.18 : 0;
-
-  const finalScore = clamp01(
-    0.5 * weaknessScore + 0.3 * fallbackTextMatch + 0.2 * successPrior - noveltyPenalty,
-  );
-
-  const reasonCodes = [];
-  if (weaknessScore >= 0.55) reasonCodes.push("TARGETS_WEAK_TOPIC");
-  if (explicitTopicMatch > 0) reasonCodes.push("EXPLICIT_TOPIC_TAG_MATCH");
-  else if (fallbackTextMatch >= 0.6) reasonCodes.push("TEXT_TOPIC_MATCH");
-  if (successPrior >= 0.55) reasonCodes.push("LIKELY_HELPFUL_BASED_ON_PROFILE");
-  if (!reasonCodes.length) reasonCodes.push("GENERAL_REINFORCEMENT");
-
-  const reason = reasonCodes
-    .map((code) => {
-      if (code === "TARGETS_WEAK_TOPIC") return "targets weak topic";
-      if (code === "EXPLICIT_TOPIC_TAG_MATCH") return "material has explicit matching topic tag";
-      if (code === "TEXT_TOPIC_MATCH") return "material content matches topic text";
-      if (code === "LIKELY_HELPFUL_BASED_ON_PROFILE")
-        return "likely helpful from recent performance profile";
-      return "recommended for reinforcement";
-    })
-    .join(", ");
-
-  return {
-    topicId: topic.topicId,
-    weaknessScore,
-    confidence,
-    materialId: material._id,
-    title: material.title || material.courseTitle,
-    type: material.type,
-    fileUrl: material.fileUrl,
-    score: Number(finalScore.toFixed(4)),
-    reason,
-    reasonCodes,
-  };
-};
-
-export const rankTopRecommendations = ({ candidates, topN = 3 }) =>
-  [...candidates].sort((a, b) => b.score - a.score).slice(0, Math.max(1, topN));
-
-export { clamp01 };

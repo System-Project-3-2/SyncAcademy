@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import mongoose from "mongoose";
 import LearningEvent from "../models/learningEventModel.js";
+import { findSyntheticUserIds } from "../synthetic/labels.js";
 import { buildFeatureRows, summarizeFeatureRows } from "../utils/ktFeaturePipeline.js";
 
 const connect = async () => {
@@ -41,7 +42,7 @@ const run = async () => {
     .sort({ student: 1, course: 1, eventTimestamp: 1 })
     .lean();
 
-  const rows = buildFeatureRows(allEvents);
+  const rows = buildFeatureRows(allEvents, { syntheticUserIds: await findSyntheticUserIds() });
   const dayRows = rows.filter((row) => {
     const ts = new Date(row.eventTimestamp).getTime();
     return ts >= start.getTime() && ts < end.getTime();

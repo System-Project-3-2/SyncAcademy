@@ -9,6 +9,7 @@
     "models/**",
     "routes/**",
     "services/**",
+    "synthetic/**",
     "utils/**"
   ],
   "reporter": ["text-summary", "text", "html", "lcovonly"],

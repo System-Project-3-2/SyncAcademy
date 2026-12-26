@@ -54,6 +54,12 @@ const questionSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // The material a generated question was made from
+    sourceMaterial: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Material",
+      default: null,
+    },
     topicTags: {
       type: [topicTagSchema],
       default: [],

@@ -2,6 +2,7 @@
 import MaterialChunk from "../models/materialChunkModel.js";
 import Material from "../models/materialModel.js";
 import { generateChatJSON } from "./ollamaService.js";
+import { inheritTopicTags, loadTopics } from "./topicTaggingService.js";
 import { isAiOffline, UserFacingError } from "../utils/aiErrors.js";
 import { withoutMarkers } from "../utils/untrustedText.js";
 import { escapeRegex } from "../utils/validation.js";
@@ -13,20 +14,21 @@ import { escapeRegex } from "../utils/validation.js";
  * @param {number} numQuestions - Number of questions to generate
  * @param {string} difficulty - "easy" | "medium" | "hard"
  * @param {string|null} materialId - Optional: restrict to a specific material
- * @returns {Array} Array of question objects
+ * @returns {Array} Array of question objects, with the topics of their source material
  */
 export const generateQuiz = async (
   courseNo,
   numQuestions = 5,
   difficulty = "medium",
   materialId = null,
+  { courseId, taggedBy } = {},
 ) => {
   // 1. Fetch the course's materials, or the chosen one if it belongs to the course
   const materials = await Material.find({
     courseNo: { $regex: `^${escapeRegex(courseNo.trim())}$`, $options: "i" },
     ...(materialId && { _id: String(materialId) }),
   })
-    .select("_id title courseNo")
+    .select("_id title courseNo topicTags")
     .lean();
 
   if (!materials.length) {
@@ -56,6 +58,8 @@ export const generateQuiz = async (
 
   // 4. Generate questions one per chunk; the +2 buffer absorbs any grounding rejects
   const questions = [];
+  const topics = await loadTopics(courseId);
+  const tagsOf = new Map(materials.map((m) => [String(m._id), m.topicTags]));
 
   for (let i = 0; i < selectedChunks.length && questions.length < numQuestions; i++) {
     const chunk = selectedChunks[i];
@@ -74,6 +78,13 @@ export const generateQuiz = async (
         questions.push({
           ...q,
           sourceChunk: chunk.chunkText.substring(0, 200),
+          sourceMaterial: chunk.materialId,
+          topicTags: await inheritTopicTags({
+            question: { ...q, sourceText: chunk.chunkText },
+            materialTags: tagsOf.get(String(chunk.materialId)),
+            topics,
+            taggedBy,
+          }),
         });
       }
     } catch (err) {

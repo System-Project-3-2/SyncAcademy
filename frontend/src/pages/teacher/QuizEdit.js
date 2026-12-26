@@ -41,6 +41,8 @@ import {
 import toast from 'react-hot-toast';
 import { quizService, materialService, topicTagService } from '../../services';
 import { PageHeader, LoadingSpinner } from '../../components';
+import TopicChips from '../../components/common/TopicChips';
+import { warnAboutMissingTopics } from '../../utils/topicWarnings';
 
 const QuizEdit = () => {
   const { quizId } = useParams();
@@ -236,7 +238,7 @@ const QuizEdit = () => {
   const handlePublish = async () => {
     try {
       setPublishing(true);
-      await quizService.publishQuiz(quizId, !quiz.isPublished);
+      warnAboutMissingTopics(await quizService.publishQuiz(quizId, !quiz.isPublished));
       toast.success(quiz.isPublished ? 'Quiz unpublished' : 'Quiz published');
       fetchQuiz();
     } catch (err) {
@@ -354,6 +356,7 @@ const QuizEdit = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', pr: 2 }}>
               <Chip label={`Q${index + 1}`} size="small" color="primary" />
               <Typography sx={{ flex: 1 }} noWrap>{q.questionText}</Typography>
+              <TopicChips tags={q.topicTags} />
               <Chip label={q.difficulty} size="small" variant="outlined" />
             </Box>
           </AccordionSummary>

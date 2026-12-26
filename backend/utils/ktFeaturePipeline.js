@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import { isSyntheticEvent } from "../synthetic/labels.js";
+
 const DIFF_WEIGHT = {
   easy: 0.9,
   medium: 1,
@@ -69,7 +71,11 @@ const daysDiff = (a, b) =>
   Math.max(0, (toDate(a).getTime() - toDate(b).getTime()) / (1000 * 60 * 60 * 24));
 
 export const buildFeatureRows = (events, options = {}) => {
-  const { rollingWindows = [3, 5, 10], includeOnlyQuestionEvents = true } = options;
+  const {
+    rollingWindows = [3, 5, 10],
+    includeOnlyQuestionEvents = true,
+    syntheticUserIds,
+  } = options;
 
   if (!Array.isArray(events) || events.length === 0) return [];
 
@@ -94,6 +100,7 @@ export const buildFeatureRows = (events, options = {}) => {
       sourceType: event.sourceType,
       eventType: event.eventType,
       eventTimestamp: toDate(event.eventTimestamp).toISOString(),
+      synthetic: Number(isSyntheticEvent(event, syntheticUserIds)),
       label_nextCorrect: typeof event.isCorrect === "boolean" ? Number(event.isCorrect) : null,
       topic_attempts_total_before: topicHistory.length,
       topic_acc_total_before: accuracy(topicHistory),
@@ -133,6 +140,7 @@ export const summarizeFeatureRows = (rows) => {
       totalRows: 0,
       uniqueStudents: 0,
       uniqueTopics: 0,
+      syntheticRows: 0,
       nullLabels: 0,
     };
   }
@@ -141,6 +149,7 @@ export const summarizeFeatureRows = (rows) => {
     totalRows: rows.length,
     uniqueStudents: new Set(rows.map((r) => r.studentId)).size,
     uniqueTopics: new Set(rows.map((r) => r.topicId)).size,
+    syntheticRows: rows.filter((r) => r.synthetic).length,
     nullLabels: rows.filter((r) => r.label_nextCorrect == null).length,
   };
 };

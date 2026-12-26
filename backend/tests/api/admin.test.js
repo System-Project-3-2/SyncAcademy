@@ -13,9 +13,14 @@ import {
   Enrollment,
   LearningEvent,
   Material,
+  MaterialChunk,
   PASSWORD,
   Quiz,
+  QuizAttempt,
+  SyntheticDataset,
+  SyntheticLearner,
   TopicMastery,
+  TopicTaxonomy,
   User,
 } from "./setup.js";
 
@@ -166,6 +171,7 @@ test("synthetic data is created and removed without touching real data", async (
     await Material.countDocuments(),
   ];
   const before = await real();
+  const chunksBefore = await MaterialChunk.countDocuments();
   const generate = (body) =>
     as(admin).post("/api/admin/synthetic-data/generate", { ...SMALL, ...body });
 
@@ -177,11 +183,17 @@ test("synthetic data is created and removed without touching real data", async (
     students: 5,
     courses: 1,
     materials: 3,
+    materialChunks: (await MaterialChunk.countDocuments()) - chunksBefore,
     quizzes: 1,
     enrollments: 5,
     learningEvents: 25,
     topicMasteryRecords: await TopicMastery.countDocuments(),
   });
+  assert.equal(body.searchProblem, null);
+  assert.ok(body.summary.materialChunks >= 3);
+  assert.equal(await SyntheticLearner.countDocuments(), 5);
+  assert.deepEqual(await LearningEvent.distinct("metadata.synthetic"), [true]);
+
   const { email, password } = {
     email: body.sampleAccounts.student,
     password: body.sampleAccounts.password,
@@ -196,7 +208,14 @@ test("synthetic data is created and removed without touching real data", async (
   assert.equal(cleaned.status, 200);
   assert.equal(cleaned.body.summary.users, 6);
   assert.deepEqual(await real(), before);
-  for (const model of [LearningEvent, TopicMastery, Quiz])
+  for (const model of [
+    LearningEvent,
+    TopicMastery,
+    Quiz,
+    TopicTaxonomy,
+    SyntheticLearner,
+    SyntheticDataset,
+  ])
     assert.equal(await model.countDocuments(), 0);
   assert.equal(await Enrollment.countDocuments(), 1);
 });
@@ -206,4 +225,71 @@ test("synthetic data can be generated twice", async () => {
     const res = await as(admin).post("/api/admin/synthetic-data/generate", { ...SMALL, namespace });
     assert.equal(res.status, 201, namespace);
   }
+});
+
+const signIn = async (email, password) => {
+  const { token } = (await api.post("/api/auth/login").send({ email, password })).body;
+  const send = (method) => (url, body) =>
+    api[method](url).set("Authorization", `Bearer ${token}`).send(body);
+  return { get: send("get"), post: send("post") };
+};
+
+test("a wrong answer on a generated quiz leads to material on its topic", async () => {
+  const { body } = await as(admin).post("/api/admin/synthetic-data/generate", {
+    ...SMALL,
+    materialsPerCourse: 6,
+    namespace: "loop",
+    seed: 5,
+  });
+  assert.deepEqual([body.synthetic, body.seed, body.checksum.length], [true, "5", 64]);
+  const student = await signIn(body.sampleAccounts.student, body.sampleAccounts.password);
+  const { _id: studentId } = await User.findOne({ email: body.sampleAccounts.student });
+  await Promise.all([
+    LearningEvent.deleteMany({ student: studentId }),
+    TopicMastery.deleteMany({ student: studentId }),
+  ]);
+
+  const quiz = await Quiz.findOne({ title: /^Synthetic Quiz 1 - LOOP/ });
+  const topicOf = (question) => question.topicTags[0].topicId;
+  const missed = topicOf(quiz.questions[3]);
+  const answers = quiz.questions.map((question, questionIndex) => ({
+    questionIndex,
+    selectedAnswer: (question.correctAnswer + (topicOf(question) === missed ? 1 : 0)) % 4,
+  }));
+  assert.equal((await student.post(`/api/quizzes/${quiz._id}/attempt`, { answers })).status, 201);
+
+  const insights = (await student.get(`/api/kt/insights/${quiz.course}`)).body;
+  assert.deepEqual(
+    insights.weakTopics.items.map((topic) => topic.topicId),
+    [missed],
+  );
+  const [first] = insights.recommendations.items;
+  assert.equal(first.topicId, missed);
+  const material = await Material.findById(first.materialId);
+  assert.equal(material.topicTags[0].topicId, missed);
+  assert.match(material.title, /^Synthetic/);
+
+  // Search finds the generated text
+  const query = quiz.questions[3].explanation;
+  const found = (await student.post("/api/search", { query })).body;
+  assert.match(found[0].matches.join(" "), new RegExp(query.slice(0, 30).replace(/\W/g, ".")));
+
+  await as(admin).post("/api/admin/synthetic-data/cleanup", { namespace: "loop", confirm: true });
+  assert.equal(await QuizAttempt.countDocuments({ student: studentId }), 0);
+});
+
+test("a failed generation leaves nothing behind", async (t) => {
+  const count = async () => [await User.countDocuments(), await Course.countDocuments()];
+  const before = await count();
+  t.mock.method(LearningEvent, "insertMany", async () => {
+    throw new Error("The database stopped");
+  });
+  const res = await as(admin).post("/api/admin/synthetic-data/generate", {
+    ...SMALL,
+    namespace: "broken",
+    realFileMode: true,
+  });
+  assert.equal(res.status, 500);
+  assert.deepEqual(await count(), before);
+  assert.equal(await SyntheticDataset.countDocuments({ namespace: "broken" }), 0);
 });

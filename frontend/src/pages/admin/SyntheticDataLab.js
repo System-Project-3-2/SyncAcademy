@@ -30,6 +30,7 @@ import { adminService } from '../../services';
 
 const initialConfig = {
   namespace: '',
+  seed: '',
   teachers: 3,
   students: 60,
   coursesPerTeacher: 2,
@@ -172,7 +173,7 @@ const SyntheticDataLab = () => {
     <Box>
       <PageHeader
         title="Synthetic Data Lab"
-        subtitle="Generate scalable users, courses, materials, quizzes and learning events for live demos."
+        subtitle="Generate courses, students and results for demos and tests. None of it is real, and every record is labelled synthetic."
       />
 
       <Grid container spacing={3}>
@@ -198,6 +199,15 @@ const SyntheticDataLab = () => {
               <Grid item xs={12} sm={6}>
                 <TextField
                   fullWidth
+                  label="Seed (optional)"
+                  value={config.seed}
+                  onChange={(e) => handleInputChange('seed', e.target.value)}
+                  helperText="The same seed and sizes give the same data"
+                />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
                   label="Default Password"
                   value={config.password}
                   onChange={(e) => handleInputChange('password', e.target.value)}
@@ -212,7 +222,7 @@ const SyntheticDataLab = () => {
                       onChange={(e) => handleInputChange('realFileMode', e.target.checked)}
                     />
                   )}
-                  label="Real File Mode (generate real PDF/PPTX/TXT and store them)"
+                  label="Real File Mode (generate real PDF/PPTX files and store them)"
                 />
               </Grid>
 
@@ -318,8 +328,15 @@ const SyntheticDataLab = () => {
           </Typography>
 
           <Alert severity="success" sx={{ mb: 2 }}>
-            Namespace: <strong>{result.namespace}</strong>
+            Synthetic data in namespace <strong>{result.namespace}</strong>, seed <strong>{result.seed}</strong>
+            <br />
+            Checksum: <Box component="span" sx={{ wordBreak: 'break-all' }}>{result.checksum}</Box>
           </Alert>
+          {result.searchProblem && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Search and the tutor won&apos;t find these materials: {result.searchProblem}
+            </Alert>
+          )}
 
           <Alert severity={result.realFileMode ? 'warning' : 'info'} sx={{ mb: 2 }}>
             File mode: <strong>{result.realFileMode ? 'Real files stored' : 'Metadata-only synthetic files'}</strong>
@@ -368,9 +385,6 @@ const SyntheticDataLab = () => {
           </Typography>
           <Alert severity="success" sx={{ mb: 2 }}>
             Namespace cleaned: <strong>{cleanupResult.namespace}</strong>
-          </Alert>
-          <Alert severity="info" sx={{ mb: 2 }}>
-            Transaction mode: <strong>{cleanupResult.usedTransaction ? 'enabled' : 'fallback (non-transactional DB)'}</strong>
           </Alert>
           <Grid container spacing={2}>
             {Object.entries(cleanupResult.summary || {}).map(([key, value]) => (

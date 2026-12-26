@@ -44,6 +44,8 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks';
 import { quizService, courseService } from '../../services';
 import { PageHeader, LoadingSpinner } from '../../components';
+import TopicChips from '../../components/common/TopicChips';
+import { warnAboutMissingTopics } from '../../utils/topicWarnings';
 
 const QuizGenerator = () => {
   const { user } = useAuth();
@@ -165,7 +167,7 @@ const QuizGenerator = () => {
   const handlePublish = async () => {
     try {
       setPublishing(true);
-      await quizService.publishQuiz(quiz._id, true);
+      warnAboutMissingTopics(await quizService.publishQuiz(quiz._id, true));
       toast.success('Quiz published! Students can now take it.');
       navigate(`/${user.role}/courses/${quiz.course._id || quiz.course}/quizzes`);
     } catch (err) {
@@ -210,7 +212,21 @@ const QuizGenerator = () => {
 
         <Alert severity="info" sx={{ mb: 3 }}>
           Review the generated questions below. You can edit or remove any question before publishing.
+          Topics come from the source material.
         </Alert>
+        {quiz.questions?.some((q) => !q.topicTags?.length) && (
+          <Alert
+            severity="warning"
+            sx={{ mb: 3 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => navigate(`/${user.role}/quizzes/${quiz._id}/edit`)}>
+                Add topics
+              </Button>
+            }
+          >
+            Some questions have no topic, so answers to them don&apos;t count for recommendations.
+          </Alert>
+        )}
 
         {quiz.questions?.map((q, index) => (
           <Accordion key={q._id || index} defaultExpanded={index === 0} sx={{ mb: 1 }}>
@@ -220,6 +236,7 @@ const QuizGenerator = () => {
                 <Typography sx={{ flex: 1 }} noWrap>
                   {q.questionText}
                 </Typography>
+                <TopicChips tags={q.topicTags} />
                 <Chip label={q.difficulty} size="small" variant="outlined" />
               </Box>
             </AccordionSummary>
