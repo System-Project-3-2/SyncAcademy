@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "report": "node commands/report.js",
+    "recommendation": "node recommendation/run.js",
     "embed": "node commands/embed.js",
     "tasks": "node commands/makeTasks.js",
     "speed": "node commands/measureSpeed.js",

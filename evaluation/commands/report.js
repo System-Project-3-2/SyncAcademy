@@ -87,7 +87,7 @@ if (fs.existsSync(results))
   fs.readdirSync(results)
     .filter((file) => /\.(csv|tex)$/.test(file))
     .forEach((file) => fs.rmSync(inEvaluation("results", file)));
-tables.forEach(saveTable);
+tables.forEach((table) => saveTable(table));
 
 console.log(`Written to evaluation/results: ${tables.map(({ name }) => name).join(", ")}`);
 if (waiting.length > 0) console.log(`Not written yet:\n  ${waiting.join("\n  ")}`);

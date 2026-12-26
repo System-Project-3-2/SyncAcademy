@@ -25,6 +25,18 @@ test("the same seed gives identical data, and another seed doesn't", () => {
   assert.throws(() => buildDataset({}), /seed/);
 });
 
+test("the number of topics in a course can be chosen for experiments", () => {
+  const topicsOf = (topicsPerCourse) =>
+    buildDataset({ seed: 7, ...SMALL, topicsPerCourse }).courses.map(({ topics }) => topics.length);
+  assert.deepEqual(topicsOf(9), [9, 9]);
+  assert.deepEqual(topicsOf(undefined), [TOPICS_PER_COURSE, TOPICS_PER_COURSE]);
+  const checksum = (topicsPerCourse) =>
+    buildDataset({ seed: 7, ...SMALL, topicsPerCourse }).checksum;
+  assert.notEqual(checksum(9), checksum(6));
+  assert.equal(checksum(6), checksum(undefined));
+  assert.throws(() => topicsOf(13), /topicsPerCourse/);
+});
+
 test("more students don't change the ones that were there", () => {
   const many = buildDataset({ seed: 7, ...SMALL, students: 40 });
   assert.deepEqual(many.learners.slice(0, 20), buildDataset({ seed: 7, ...SMALL }).learners);

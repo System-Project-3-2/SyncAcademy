@@ -34,7 +34,7 @@ test("labels are ready only when both people finished and differences are resolv
   const done = combine({ a, b, final: [grade("y", "1"), grade("x", "0")] });
   assert.equal(done.ready, true);
   assert.equal(done.agreed.get("y").grade, "1");
-  assert.equal(done.agreed.get("x").grade, "2", "final.csv can't change what both agreed on");
+  assert.equal(done.agreed.get("x").grade, "2", "the final file can't change what both agreed on");
   assert.equal(combineLabels("search", [], { a, b, final: [] }).ready, false);
 });
 

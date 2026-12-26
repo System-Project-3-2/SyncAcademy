@@ -104,6 +104,11 @@ jobs:
           npm --prefix evaluation run report
           git add --intent-to-add evaluation/results
           git diff --exit-code evaluation/results
+      - name: Repeat the recommendation evaluation and compare it with the stored one
+        run: |
+          npm --prefix evaluation run recommendation
+          git add --intent-to-add evaluation/recommendation/results
+          git diff --exit-code evaluation/recommendation/results
 
   docker:
     name: Docker install
