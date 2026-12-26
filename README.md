@@ -638,7 +638,7 @@ The tests need no internet connection or accounts. The AI model, embeddings, Clo
 | `evaluation/tests` | The metrics, statistics and tables of the [evaluation](evaluation/README.md), with values worked out by hand |
 | `frontend/src/*.test.js` | Signing in, protected pages, search, taking a quiz, the AI Tutor and course lists, with a fake API |
 
-To measure the quality of search, the tutor and quizzes with real models, see [evaluation/README.md](evaluation/README.md).
+To measure the quality of search, the tutor and quizzes with real models, see [evaluation/README.md](evaluation/README.md). For recommendations, tested on simulated students, see [evaluation/recommendation/README.md](evaluation/recommendation/README.md).
 
 GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of this for every pull request and every push to `main` or a `phase-*` branch, on Node 20, 22 and 24. It also builds the Docker setup and signs in with each demo account. Backend line coverage must stay at 70% or more. It counts the code of the running application, not the scripts in `backend/scripts` and `backend/ml`.
 

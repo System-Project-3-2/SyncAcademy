@@ -68,6 +68,7 @@
     if (!state.who)
       return show("Choose who you are. Do not look at each other's labels before both are done.");
     show("");
+    const ids = new Set(tasks.groups.flatMap((group) => group.items.map(({ id }) => id)));
     state.labels = JSON.parse(localStorage.getItem(storageKey()) || "{}");
     state.list = inOwnOrder(tasks.groups).flatMap((group) =>
       inOwnOrder(group.items).map((item) => ({ group, item })),
@@ -76,11 +77,21 @@
       const { a, b } = state.others;
       if (!a || !b) {
         state.list = [];
-        return show("Open a.csv and b.csv together with “Open CSV”.");
+        return show("Open the files of annotators a and b together with “Open CSV”.");
       }
-      state.list = state.list.filter(
-        ({ item: { id } }) => isDone(a[id]) && isDone(b[id]) && !isSame(a[id], b[id]),
-      );
+      // Otherwise the differences in the missing part would never be shown
+      const missing = ["a", "b"]
+        .map((who) => [who, [...ids].filter((id) => !isDone(state.others[who][id])).length])
+        .filter(([, count]) => count > 0);
+      if (missing.length > 0) {
+        state.list = [];
+        return show(
+          missing
+            .map(([who, count]) => `Annotator ${who} has not labelled ${count} of ${ids.size}.`)
+            .join(" ") + " Finish this first, then open both files again.",
+        );
+      }
+      state.list = state.list.filter(({ item: { id } }) => !isSame(a[id], b[id]));
       if (state.list.length === 0) return show("There are no differences to resolve.");
     }
     state.index = Math.max(
@@ -201,18 +212,27 @@
     if (state.list.length === 0) return;
     const link = element("a");
     link.href = URL.createObjectURL(new Blob([toCsv()], { type: "text/csv" }));
-    link.download = `${state.who}.csv`;
+    link.download = `${state.kind}-${state.who}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-    show(`Move ${link.download} to evaluation/labels/${state.kind}/.`);
+    show(
+      `Saved to your downloads. Put it at evaluation/labels/${link.download}. ` +
+        "If the browser added a number to the name, that is the newest copy: remove the number.",
+    );
   });
   $("open").addEventListener("change", async (event) => {
     const files = [...event.target.files];
     event.target.value = "";
     if (!state.who) return show("Choose who you are first.");
+    const ids = new Set(
+      window.TASKS[state.kind].groups.flatMap((group) => group.items.map(({ id }) => id)),
+    );
     for (const file of files) {
       const rows = parseCsv(await file.text());
-      const name = file.name.replace(/\.csv$/, "");
+      // "quiz-a.csv", also as "quiz-a (1).csv" when the browser renamed a second download
+      const [, name] = file.name.match(/^(?:[a-z]+-)?(a|b|final)(?: ?\(\d+\))?\.csv$/) || [];
+      if (Object.keys(rows).some((id) => !ids.has(id)))
+        return show(`${file.name} does not belong to the part chosen above.`);
       if (state.who === "final" && (name === "a" || name === "b")) state.others[name] = rows;
       else if (name === state.who) {
         const kept = JSON.parse(localStorage.getItem(storageKey()) || "{}");
@@ -223,7 +243,8 @@
   });
   document.addEventListener("keydown", (event) => {
     if (state.list.length === 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (["SELECT", "BUTTON"].includes(event.target.tagName)) return;
+    // Enter keeps its own meaning on these. Number keys work wherever the focus is.
+    if (event.key === "Enter" && ["SELECT", "BUTTON"].includes(event.target.tagName)) return;
     const row = state.labels[state.list[state.index].item.id] || {};
     if (event.key === "Enter") {
       event.preventDefault();

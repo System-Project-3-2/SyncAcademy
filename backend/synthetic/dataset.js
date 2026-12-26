@@ -38,11 +38,8 @@ export const readSizes = (options = {}) =>
 const topicById = new Map(TOPICS.map((topic) => [topic.topicId, topic]));
 
 /** Neighbouring courses share some topics. */
-const courseTopics = (index) =>
-  Array.from(
-    { length: TOPICS_PER_COURSE },
-    (_, i) => TOPICS[(index + 1 + i) % TOPICS.length].topicId,
-  );
+const courseTopics = (index, count) =>
+  Array.from({ length: count }, (_, i) => TOPICS[(index + 1 + i) % TOPICS.length].topicId);
 
 const sentences = (facts) => facts.map((fact) => fact.sentence).join(" ");
 
@@ -143,23 +140,26 @@ const checksumOf = (dataset) => {
   const hash = crypto.createHash("sha256");
   const add = (part) => hash.update(JSON.stringify(part)).update("\n");
   add([dataset.generatorVersion, dataset.seed, dataset.sizes]);
+  if (dataset.topicsPerCourse !== TOPICS_PER_COURSE) add(dataset.topicsPerCourse);
   dataset.courses.forEach(add);
   dataset.learners.forEach(add);
   return hash.digest("hex");
 };
 
 /**
- * @param {object} options - A seed, and any of SIZES
+ * @param {object} options - A seed, any of SIZES, and for experiments `topicsPerCourse`
  * @returns {object} Courses with materials and quizzes, and learners with their results and
  *   true strengths. Times are relative to the end of the data.
  */
-export const buildDataset = ({ seed, ...options }) => {
+export const buildDataset = ({ seed, topicsPerCourse = TOPICS_PER_COURSE, ...options }) => {
   const name = String(seed ?? "").trim();
   if (!name) throw new Error("A seed is required");
+  if (!(topicsPerCourse >= 1 && topicsPerCourse <= TOPICS.length))
+    throw new Error(`topicsPerCourse must be between 1 and ${TOPICS.length}`);
   const sizes = readSizes(options);
 
   const courses = Array.from({ length: sizes.teachers * sizes.coursesPerTeacher }, (_, index) => {
-    const topics = courseTopics(index);
+    const topics = courseTopics(index, topicsPerCourse);
     return {
       teacher: Math.floor(index / sizes.coursesPerTeacher),
       topics,
@@ -201,6 +201,7 @@ export const buildDataset = ({ seed, ...options }) => {
     generatorVersion: GENERATOR_VERSION,
     seed: name,
     sizes,
+    topicsPerCourse,
     courses,
     learners,
   };

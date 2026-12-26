@@ -50,6 +50,8 @@ score of a material     = 1 - product(1 - contribution), over the weak topics it
 
 Each recommendation lists `topics` with the mastery, tag confidence and contribution that were used. `/api/kt/explainability/:courseId` lists the results behind each mastery score. Their contributions add up to `mastery - 0.5`.
 
+How well this finds what simulated students are weak at, and where it does not, is measured in [`evaluation/recommendation`](../evaluation/recommendation/README.md).
+
 ## Topic tags
 
 - **Upload.** If the teacher chooses no topics, those named in the file are suggested (`source: "auto"`). A name counts in singular or plural, and so does an alias. The teacher confirms them under "View tags", or changes them with "Edit".

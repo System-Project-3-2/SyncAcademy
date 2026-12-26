@@ -99,7 +99,7 @@ export const combineLabels = (kind, ids, files) => {
   const problems = [
     missing.a && `${missing.a} of ${ids.length} items not labelled by annotator a`,
     missing.b && `${missing.b} of ${ids.length} items not labelled by annotator b`,
-    unresolved && `${unresolved} differences not resolved in final.csv`,
+    unresolved && `${unresolved} differences not resolved in ${kind}-final.csv`,
   ].filter(Boolean);
   return problems.length > 0 || ids.length === 0
     ? { ready: false, problem: problems.join("; ") || "nothing to label", pairs, agreed }
@@ -116,7 +116,7 @@ export const pairedValues = (kind, name, pairs) => {
 export const readLabels = (kind) =>
   Object.fromEntries(
     ["a", "b", "final"].map((who) => {
-      const file = inEvaluation("labels", kind, `${who}.csv`);
+      const file = inEvaluation("labels", `${kind}-${who}.csv`);
       return [who, fs.existsSync(file) ? parseCsv(fs.readFileSync(file, "utf8")) : []];
     }),
   );

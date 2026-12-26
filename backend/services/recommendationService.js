@@ -36,9 +36,9 @@ export const canRequesterAccessRecommendations = ({ requester, targetUserId }) =
 };
 
 /** Topics with results that are below the limit, weakest first. */
-export const selectWeakTopics = (masteryRows = []) =>
+export const selectWeakTopics = (masteryRows = [], weakBelow = WEAK_BELOW) =>
   masteryRows
-    .filter((row) => row.masteryScore < WEAK_BELOW && row.stats?.attempts > 0)
+    .filter((row) => row.masteryScore < weakBelow && row.stats?.attempts > 0)
     .sort(
       (a, b) =>
         a.masteryScore - b.masteryScore ||

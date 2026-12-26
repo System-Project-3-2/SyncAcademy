@@ -46,7 +46,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | In progress: the tools and model outputs are done; Niloy and Jony must label (`evaluation/README.md`) |
-| 7 | Recommendation evaluation | **Jony** | 5 | Not started |
+| 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Niloy** | 5 | Not started |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
@@ -138,7 +138,7 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G12 | **Fixed in Phase 5.** Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
 | G13 | **Fixed in Phase 5.** Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
 | G14 | **Fixed in Phase 5.** The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
-| G15 | Reported results have no script or data in the repository | `report.tex` | 6, 7 |
+| G15 | **Phase 7 part done.** Reported results have no script or data in the repository | `report.tex` | 6, 7 |
 | G16 | Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
 | G17 | ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
 | G18 | The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
@@ -361,12 +361,12 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Owner:** Jony. **Branch:** `phase-7-recsys-eval`
 **Main files:** `evaluation/recommendation/`
 
-- [ ] **7.1 Ground truth** is the generator's true topic strengths, which the recommender never sees.
-- [ ] **7.2 Baselines:** random, most recent, most popular, tag-only, raw accuracy without recency, and our method.
-- [ ] **7.3 Metrics:** MRR, Precision@3, nDCG@5 and weakest-topic recovery, over at least 20 seeds with confidence intervals.
-- [ ] **7.4 Sensitivity** to number of events, missing or wrong tags, number of topics, and recency setting.
-- [ ] **7.5 Cold start:** behaviour with 0 to 5 events.
-- [ ] **7.6 State the limit plainly.** Simulated learners show that the method recovers known weaknesses. They do not show that real students learn more.
+- [x] **7.1 Ground truth** is the generator's true topic strengths, which the recommender never sees.
+- [x] **7.2 Baselines:** random, most recent, most popular, tag-only, raw accuracy without recency, and our method.
+- [x] **7.3 Metrics:** MRR, Precision@3, nDCG@5 and weakest-topic recovery, over at least 20 seeds with confidence intervals.
+- [x] **7.4 Sensitivity** to number of events, missing or wrong tags, number of topics, and recency setting.
+- [x] **7.5 Cold start:** behaviour with 0 to 5 events.
+- [x] **7.6 State the limit plainly.** Simulated learners show that the method recovers known weaknesses. They do not show that real students learn more.
 
 **Acceptance**
 
@@ -565,10 +565,23 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 6.5: the quiz questions were generated twice, both times all 40. The first run did not record why a passage gave no question, and one request timed out. It gave 30 usable questions, 26 kept by the filter; the stored second run gave 32 and 28. The other 8 replies had no usable question; the ones inspected had more or fewer than four options | Claude |
 | 2026-12-26 | 6.6: speed was measured on Niloy's 8 GB PC with little free memory. The tutor and quiz times come from 12 requests each | Claude |
 | 2026-12-26 | 6.8: the second embedding model is `all-MiniLM-L6-v2`. The search thresholds were chosen for `bge-small-en-v1.5`, so each model is also reported with thresholds tuned on the development questions | Claude |
+| 2026-12-26 | Phase 7 done. `npm --prefix evaluation run recommendation` makes every table and figure in about a minute, and CI checks that they match. `evaluation/recommendation/README.md` explains the set-up and results | Claude |
+| 2026-12-26 | 7.2: the generator has no openings of materials, so those behind "most popular" are made up, in a way that favours it. "Tags only" uses the topics with the most results, without the scores | Claude |
+| 2026-12-26 | 7.3: SyncAcademy is clearly better than random, recent, popular and tags only, but **about as good as the plain average of results**. The paper must not claim that the mastery formula makes recommendations better than an average | Claude |
+| 2026-12-26 | 7.3: the limit of 0.5 for weak topics makes the ranking worse (nDCG@5 0.502 with it, 0.560 without). The application was not changed: that is a choice for the owners (see the follow-up) | Claude |
+| 2026-12-26 | 7.4: the generator got `topicsPerCourse` for this evaluation. Existing seeds still give the same data. Recency is also tested on students whose strengths are drawn again halfway, because otherwise it could not help | Claude |
+| 2026-12-26 | Phase 6 labelling page, first tried in a browser during Phase 7. Fixed: number keys did nothing until the page was clicked; every part was saved as `a.csv`; a second download was refused; a half-finished file or one of another part looked like "no differences". Files are now called `search-a.csv` and go into `evaluation/labels/`. The report was tried with made-up labels in a separate copy: every table is written | Claude |
+| 2026-12-26 | 6.2: Claude compared the 90 questions with the book. All 60 answerable ones are covered, and none of the 30 off-topic ones is answered. This does not replace the check by Niloy and Jony | Claude |
+
+### Follow-up from Phase 7
+
+- [ ] **Niloy and Jony:** decide whether to recommend materials on the lowest topics even when they are above 0.5, instead of the newest materials. In the simulation this is better from about 4 results on. If you change it, run the evaluation again.
+- [ ] Phase 12: convert the SVG figures to PDF for the paper.
 
 ### Follow-up from Phase 6
 
-- [ ] **Niloy and Jony:** read `evaluation/questions.json` and agree on it before labelling.
+- [ ] **Niloy, before anyone labels the quiz part:** decide whether to improve the quiz generator first. 8 of 40 passages gave no usable question, and the replies inspected had more or fewer than four options. Ollama can be told to return exactly four (a JSON schema as `format`). This needs the model, and new outputs need new labels, so do it before labelling or not at all.
+- [ ] **Niloy and Jony:** get the latest `main` (the labelling page was fixed), then read `evaluation/questions.json` and agree on it before labelling.
 - [ ] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
 - [ ] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
 - [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10).

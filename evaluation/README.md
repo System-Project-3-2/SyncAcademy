@@ -1,6 +1,8 @@
 # Evaluation
 
-Measures search, the AI tutor and quiz generation with the application's own code. No database is used.
+Recommendations are measured on their own, with simulated students: see [recommendation/README.md](recommendation/README.md). It is complete and needs no labels.
+
+The rest of this page is about search, the AI tutor and quiz generation, measured with the application's own code. No database is used.
 
 **Status:** the corpus, questions, scripts and model outputs are here. The relevance and quality labels are not, because only people may give them. Until then `results/` holds only the tables that need no labels.
 
@@ -38,9 +40,9 @@ Two people label **on their own**. Do not compare or discuss before both are don
 
 1. Open `labelling/index.html` in a browser. It works without a server or internet.
 2. Choose the part, and whether you are annotator a or b. The order is different for each person.
-3. Answer each question. Number keys choose an answer and Enter goes on. Labels stay in that browser, so use the same one each time.
-4. Press **Save CSV** now and then, and at the end. Put the file at `labels/<part>/a.csv` or `b.csv`.
-5. When both files are complete, sit together. Choose **both, resolving differences**, open `a.csv` and `b.csv` at once, agree on each difference, and save it as `labels/<part>/final.csv`.
+3. Answer each question. Number keys choose an answer and Enter goes on. Labels stay in that browser, so use the same one each time. To go on elsewhere, choose the same part and person there and open your saved file.
+4. Press **Save CSV** now and then, and at the end. Put the file, for example `search-a.csv`, into `labels/`. If the browser added a number to the name, the highest number is the newest copy: use that one and remove the number.
+5. When both files are complete, sit together. Choose **both, resolving differences**, open both files of the part at once, agree on each difference, and save. That file, for example `search-final.csv`, goes into `labels/` too.
 6. Run the report command above. It says what is missing.
 
 Search has 1,387 passages. At 10 to 15 seconds each that is 4 to 6 hours per person. The tutor and quiz parts are much smaller, but each answer takes longer to check.
