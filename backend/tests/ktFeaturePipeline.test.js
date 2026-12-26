@@ -83,3 +83,50 @@ test("synthetic rows are labelled in exports", () => {
   });
   assert.equal(summarizeFeatureRows(rows).syntheticRows, 2);
 });
+
+const answer = (student, minute, isCorrect, rest = {}) => ({
+  ...sampleEvents[0],
+  student,
+  isCorrect,
+  normalizedScore: Number(isCorrect),
+  eventTimestamp: new Date(Date.UTC(2026, 3, 10, 10, minute)),
+  ...rest,
+});
+
+test("history has only the same student and course", () => {
+  const rows = buildFeatureRows([
+    answer("s1", 0, true),
+    answer("s2", 1, false),
+    answer("s1", 2, true, { course: "c2" }),
+    answer("s1", 3, true),
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.overall_attempts_total_before),
+    [0, 0, 0, 1],
+  );
+  assert.equal(rows[3].topic_acc_total_before, 1);
+});
+
+test("answers of the same quiz are not part of each other's history", () => {
+  const rows = buildFeatureRows([
+    answer("s1", 0, true),
+    answer("s1", 5, false),
+    answer("s1", 5, false),
+    answer("s1", 9, true),
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.topic_attempts_total_before),
+    [0, 1, 1, 3],
+  );
+});
+
+test("a row does not change with its own answer or with later ones", () => {
+  const events = Array.from({ length: 12 }, (_, i) => answer("s1", i, i % 3 === 0));
+  const changed = events.map((event, i) =>
+    i < 6 ? event : { ...event, isCorrect: !event.isCorrect, normalizedScore: 0.5, hintUsed: true },
+  );
+  const features = (list) =>
+    buildFeatureRows(list).map(({ label_nextCorrect: _label, ...row }) => row);
+  assert.deepEqual(features(changed).slice(0, 7), features(events).slice(0, 7));
+  assert.notDeepEqual(features(changed)[7], features(events)[7]);
+});

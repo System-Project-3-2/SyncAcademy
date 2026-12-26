@@ -124,6 +124,10 @@ The topic with the lowest mastery is compared with the truly weakest of the six 
 
 Names of synthetic accounts, courses, materials and quizzes start with "Synthetic", and the accounts use the reserved domain `synthetic.example`. Exports have a `synthetic` column, which is 1 for generated and demo students.
 
+## Export for research
+
+`npm run kt:dataset:export` in `backend/` writes all results as a table, without names, emails or database ids. With `-- --seed 42` it uses generated students and needs no database. [backend/ml/README.md](../backend/ml/README.md) describes the columns, what to check before sharing real data, and the offline models that can be trained on it.
+
 ## After updating an older installation
 
 Back up the database, then run in `backend/`:

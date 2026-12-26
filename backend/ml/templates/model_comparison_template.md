@@ -5,11 +5,11 @@
 | Model | AUC | PR-AUC | LogLoss | Brier |
 |---|---:|---:|---:|---:|
 | Logistic Regression |  |  |  |  |
-| XGBoost |  |  |  |  |
+| Gradient boosting |  |  |  |  |
 
 ## Per-Topic Highlights
 
-| Topic | LogReg AUC | XGBoost AUC | Better Model | Notes |
+| Topic | LogReg AUC | Gradient boosting AUC | Better Model | Notes |
 |---|---:|---:|---|---|
 
 ## Subgroup Performance
@@ -28,6 +28,6 @@
 
 ## Calibration Notes
 
-- Calibration method used: isotonic
+- Calibration method used:
 - Reliability plot file:
 - Notable over/under confidence ranges:

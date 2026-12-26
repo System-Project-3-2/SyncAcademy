@@ -1,86 +1,117 @@
 # SPDX-License-Identifier: MIT
+"""Two sequence models, and how a student's history becomes their input."""
+
 from __future__ import annotations
 
+import numpy as np
+import pandas as pd
 import torch
-import torch.nn as nn
+from torch import nn
+
+BEHAVIOUR = 5  # start, correct, wrong, share of the longest time, hint
+LONGEST_SECONDS = 600
+QUESTION = ("topic", "difficulty", "source")
 
 
-class LSTMDKT(nn.Module):
-    def __init__(self, topic_vocab_size: int, d_model: int = 64, hidden_size: int = 96, n_layers: int = 1):
+def build_vocabulary(train: pd.DataFrame) -> dict[str, dict[str, int]]:
+    """A number for each known text. 0 is empty, 1 is unknown."""
+    return {
+        name: {value: i for i, value in enumerate(sorted(train[name].unique()), start=2)}
+        for name in QUESTION
+    }
+
+
+def encode(data: pd.DataFrame, vocabulary, wanted, length: int, with_behaviour: bool = True):
+    """Inputs for the rows of `data` where `wanted` is true, in their order.
+
+    The history of a row is the last `length` results of the same student and course at an
+    earlier moment, so the answers of one quiz are not part of each other's history. The
+    first step is an empty start, and the empty steps come after the history.
+    """
+    wanted = np.asarray(wanted, dtype=bool)
+    question = np.stack(
+        [data[name].map(vocabulary[name]).fillna(1).to_numpy(dtype=np.int64) for name in QUESTION],
+        axis=1,
+    )
+    correct = data["correct"].to_numpy(dtype=np.float32)
+    seconds = np.clip(data["seconds"].to_numpy(dtype=np.float32) / LONGEST_SECONDS, 0, 1)
+    hint = data["hint"].to_numpy(dtype=np.float32)
+    behaviour = np.stack([np.zeros_like(correct), correct, 1 - correct, seconds, hint], axis=1)
+    if not with_behaviour:
+        behaviour[:, 3:] = 0
+
+    target = np.cumsum(wanted) - 1
+    count = int(wanted.sum())
+    past_question = np.zeros((count, length + 1, len(QUESTION)), dtype=np.int64)
+    past_behaviour = np.zeros((count, length + 1, BEHAVIOUR), dtype=np.float32)
+    past_behaviour[:, 0, 0] = 1
+    steps = np.ones(count, dtype=np.int64)
+
+    days = data["day"].to_numpy()
+    for rows in data.groupby(["student", "course"], sort=False).indices.values():
+        rows = rows[np.argsort(days[rows], kind="stable")]
+        earlier = np.searchsorted(days[rows], days[rows], side="left")
+        for row, end in zip(rows, earlier, strict=True):
+            if not wanted[row]:
+                continue
+            history = rows[max(0, end - length) : end]
+            i = target[row]
+            steps[i] = len(history) + 1
+            past_question[i, 1 : steps[i]] = question[history]
+            past_behaviour[i, 1 : steps[i]] = behaviour[history]
+    return tuple(
+        torch.from_numpy(a) for a in (past_question, past_behaviour, steps, question[wanted])
+    )
+
+
+class SequenceModel(nn.Module):
+    """Reads the history, and gives the chance (as a logit) for the next question."""
+
+    def __init__(self, kind: str, sizes: list[int], length: int, width: int = 64):
         super().__init__()
-        self.topic_emb = nn.Embedding(topic_vocab_size, d_model, padding_idx=0)
-        self.behavior_proj = nn.Linear(5, d_model)
-        self.lstm = nn.LSTM(input_size=d_model * 2, hidden_size=hidden_size, num_layers=n_layers, batch_first=True)
+        self.kind = kind
+        self.embeddings = nn.ModuleList(nn.Embedding(size, width, padding_idx=0) for size in sizes)
+        self.behaviour = nn.Linear(BEHAVIOUR, width)
+        if kind == "lstm":
+            self.reader = nn.LSTM(width, width, batch_first=True)
+        elif kind == "transformer":
+            self.position = nn.Embedding(length + 1, width)
+            layer = nn.TransformerEncoderLayer(
+                width, nhead=4, dim_feedforward=width * 2, dropout=0.1, batch_first=True
+            )
+            self.reader = nn.TransformerEncoder(layer, num_layers=2, enable_nested_tensor=False)
+        else:
+            raise ValueError(f"Unknown model: {kind}")
         self.head = nn.Sequential(
-            nn.Linear(hidden_size, hidden_size // 2),
-            nn.ReLU(),
-            nn.Dropout(0.15),
-            nn.Linear(hidden_size // 2, 1),
+            nn.Linear(width * 2, width), nn.ReLU(), nn.Dropout(0.1), nn.Linear(width, 1)
         )
 
-    def forward(self, topic_ids: torch.Tensor, behavior: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
-        topic_vec = self.topic_emb(topic_ids)
-        behavior_vec = self.behavior_proj(behavior)
-        x = torch.cat([topic_vec, behavior_vec], dim=-1)
+    def embed(self, question):
+        return sum(layer(question[..., i]) for i, layer in enumerate(self.embeddings))
 
-        packed = nn.utils.rnn.pack_padded_sequence(
-            x,
-            lengths.cpu(),
-            batch_first=True,
-            enforce_sorted=False,
-        )
-        _, (h_n, _) = self.lstm(packed)
-        last_hidden = h_n[-1]
-        logits = self.head(last_hidden).squeeze(-1)
-        return logits
-
-
-class TransformerKT(nn.Module):
-    def __init__(
-        self,
-        topic_vocab_size: int,
-        d_model: int = 96,
-        n_heads: int = 4,
-        n_layers: int = 2,
-        max_seq_len: int = 100,
-    ):
-        super().__init__()
-        self.topic_emb = nn.Embedding(topic_vocab_size, d_model, padding_idx=0)
-        self.behavior_proj = nn.Linear(5, d_model)
-        self.pos_emb = nn.Embedding(max_seq_len, d_model)
-        enc_layer = nn.TransformerEncoderLayer(
-            d_model=d_model,
-            nhead=n_heads,
-            dim_feedforward=d_model * 4,
-            dropout=0.15,
-            batch_first=True,
-            activation="gelu",
-        )
-        self.encoder = nn.TransformerEncoder(enc_layer, num_layers=n_layers)
-        self.head = nn.Sequential(
-            nn.Linear(d_model, d_model // 2),
-            nn.GELU(),
-            nn.Dropout(0.15),
-            nn.Linear(d_model // 2, 1),
-        )
-
-    def forward(self, topic_ids: torch.Tensor, behavior: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
-        batch_size, seq_len = topic_ids.size()
-        pos = torch.arange(seq_len, device=topic_ids.device).unsqueeze(0).expand(batch_size, -1)
-
-        token = self.topic_emb(topic_ids) + self.behavior_proj(behavior) + self.pos_emb(pos)
-        key_padding_mask = topic_ids.eq(0)
-        encoded = self.encoder(token, src_key_padding_mask=key_padding_mask)
-
-        idx = (lengths - 1).clamp(min=0)
-        pooled = encoded[torch.arange(batch_size, device=topic_ids.device), idx]
-        logits = self.head(pooled).squeeze(-1)
-        return logits
+    def forward(self, past_question, past_behaviour, steps, question):
+        x = self.embed(past_question) + self.behaviour(past_behaviour)
+        if self.kind == "lstm":
+            # The empty steps are at the end, so they can't change the step that is used
+            read, _ = self.reader(x)
+        else:
+            place = torch.arange(x.shape[1], device=x.device)
+            read = self.reader(
+                x + self.position(place), src_key_padding_mask=place >= steps[:, None]
+            )
+        last = read[torch.arange(len(steps), device=x.device), steps - 1]
+        return self.head(torch.cat([last, self.embed(question)], dim=1)).squeeze(1)
 
 
-def build_sequence_model(model_name: str, topic_vocab_size: int, max_seq_len: int):
-    if model_name == "lstm":
-        return LSTMDKT(topic_vocab_size=topic_vocab_size)
-    if model_name == "transformer":
-        return TransformerKT(topic_vocab_size=topic_vocab_size, max_seq_len=max_seq_len)
-    raise ValueError(f"Unsupported model_name: {model_name}")
+def build_model(kind: str, vocabulary, length: int) -> SequenceModel:
+    return SequenceModel(kind, [len(vocabulary[name]) + 2 for name in QUESTION], length)
+
+
+@torch.no_grad()
+def predict(model: SequenceModel, inputs, batch: int = 1024) -> np.ndarray:
+    model.eval()
+    chances = [
+        torch.sigmoid(model(*(t[i : i + batch] for t in inputs)))
+        for i in range(0, len(inputs[0]), batch)
+    ]
+    return torch.cat(chances).numpy()

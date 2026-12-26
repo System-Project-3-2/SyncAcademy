@@ -1,156 +1,114 @@
-# KT Baseline Modeling (Phase 4)
+# Knowledge tracing: an offline research example
 
-This folder contains the baseline training pipeline for Knowledge Tracing.
+These scripts predict whether a student's next result is correct, from the results before it. They show how data from SyncAcademy can be used for research.
 
-## Models
+**The application does not use these models.** It uses the mastery score explained in [docs/ANALYTICS.md](../../docs/ANALYTICS.md). That score is one of the baselines here.
 
-- Logistic Regression (scikit-learn)
-- XGBoost (`xgboost` package, with fallback if unavailable)
-- Calibrated probabilities via isotonic calibration using validation split
+## Run it
 
-## Inputs
+You need Node.js (see the main README) and Python 3.12 or newer. No database is needed. In `backend/`:
 
-- CSV generated from backend events and engineered features
-- Required columns: `eventTimestamp`, `label_nextCorrect`, topic/history feature columns
-
-## Time-aware split
-
-Rows are sorted by `eventTimestamp` and split as:
-- Train: first 70%
-- Validation: next 15%
-- Test: last 15%
-
-## Outputs
-
-- Model artifacts in `ml/model_registry/<run_id>/`
-- Reports in `ml/reports/<run_id>/`
-  - `run_summary.json`
-  - `model_comparison.csv`
-  - `per_topic_metrics.csv`
-  - `subgroup_metrics.csv`
-  - `feature_importance_*.csv`
-  - `calibration_curve_*.csv`
-  - `error_slice_*.csv`
-  - `calibration_comparison.png` (if matplotlib installed)
-
-## Commands
-
-From `backend`:
-
-1. Export training dataset from Mongo events:
-
-```
-npm run kt:dataset:export
-```
-
-2. Train baselines (real data):
-
-```
-npm run kt:baseline:train
-```
-
-3. Smoke test training (synthetic data):
-
-```
-npm run kt:baseline:smoke
-```
-
-## Python setup
-
-Install dependencies:
-
-```
+```bash
+npm ci
+python -m venv .venv
+source .venv/bin/activate                # Windows: .venv\Scripts\activate
 pip install -r ml/requirements.txt
+
+npm run kt:dataset:export -- --seed 42   # generated students, about 10 seconds
+npm run kt:baseline:train                # under a minute
+npm run test:ml
 ```
 
-If `xgboost` is not available, the trainer uses a fallback gradient-boosting baseline and marks it in outputs.
-
-## Phase 7 Sequence KT (LSTM DKT + Transformer KT)
-
-Sequence models are trained from ordered student events using topic + behavior features:
-
-- `topicId`
-- `label_nextCorrect` (previous correctness in sequence context)
-- `difficulty`
-- `timeSpentSec`
-- `hintUsed`
-- `sourceType`
-
-### Sequence commands
-
-1. Export raw sequence dataset from learning events:
+The sequence models also need PyTorch, which is a large download:
 
 ```bash
-npm run kt:dataset:export:sequence
+pip install -r ml/requirements-torch.txt
+npm run kt:sequence:train
 ```
 
-2. Train sequence models on real dataset:
+Data goes to `ml/data/` and results to `ml/reports/`. Neither is committed, because the commands make them again.
 
-```bash
-npm run kt:sequence:train -- --dataset ml/data/<your-sequence-file>.csv
-```
+Options come after `--`, for example `npm run kt:baseline:train -- --data my/results.csv --out my/report --seed 7`.
 
-3. Smoke test training (synthetic):
+## Export
 
-```bash
-npm run kt:sequence:smoke
-```
+`npm run kt:dataset:export` writes `results.csv` and `dataset.json` (origin, counts and checksum).
 
-4. Generate ablation/evaluation summary for latest run:
+| Option | Meaning |
+|---|---|
+| `--seed 42` | Generated students instead of the database. The same seed gives the same file |
+| `--students 1000` | Number of generated students |
+| `--lookback-days 365` | From the database: how far back |
+| `--exclude-synthetic` | From the database: leave out generated and demo students |
+| `--out <folder>` | Default: `ml/data/generated` or `ml/data/database` |
 
-```bash
-npm run kt:sequence:evaluate
-```
+Without `--seed`, results come from the database in `MONGO_URI`. The export only reads it.
 
-### Sequence outputs
+### Columns
 
-- Model artifacts in `ml/model_registry/<run_id>/`
-  - `lstm_with_behavior.pt`
-  - `lstm_topic_only.pt`
-  - `transformer_with_behavior.pt`
-  - `transformer_topic_only.pt`
-- Reports in `ml/reports/<run_id>/`
-  - `sequence_model_comparison.csv`
-  - `ablation_behavior.csv`
-  - `history_slice_metrics.csv`
-  - `baseline_vs_sequence.csv`
-  - `findings_summary.md`
-  - `sequence_run_summary.json`
+One row for each quiz answer or graded assignment, from old to new.
 
-### Inference wrapper
+| Column | Meaning |
+|---|---|
+| `student`, `course`, `question` | Made-up names such as `student-0007`. From the database, they are given in a new random order at each export. `question` is empty for assignments |
+| `topic` | Topic tag |
+| `source` | `quiz` or `assignment` |
+| `difficulty` | `easy`, `medium`, `hard` or `unknown` |
+| `day` | Days since the first result in the file. No dates are exported |
+| `correct` | 1 or 0. **The value to predict** |
+| `score` | From 0 to 1. An assignment can have any value |
+| `seconds`, `hint` | Time spent, and whether a hint was used |
+| `synthetic` | 1 for generated and demo students |
 
-`ml/sequence_inference.py` provides `SequenceKTInference` for loading `.pt` artifacts and predicting next-correct probability from recent event history.
+The other columns describe what came **before** the result, for the same student in the same course. Answers of the same quiz are not part of each other's history.
 
-## Phase 8 Explainability, A/B Testing, and Packaging
+| Column | Meaning |
+|---|---|
+| `topic_attempts_total_before`, `overall_attempts_total_before` | Number of earlier results, on the topic and in the course |
+| `topic_acc_…`, `overall_acc_…` | Share correct |
+| `topic_weighted_acc_…` | Share correct, where harder questions count more |
+| `topic_hint_rate_…`, `topic_avg_time_…` | Share with a hint, and average seconds |
+| `topic_trend_slope_before` | Whether results on the topic go up or down |
+| `topic_mastery_before` | The mastery score at that moment. 0.5 without earlier results |
+| `days_since_topic_practice` | Empty without earlier results on the topic |
 
-### Explainability API
+`…_last_3`, `_last_5` and `_last_10` use only the newest results on the topic. Shares and averages are 0 without earlier results.
 
-Backend endpoint:
+### Before sharing real data
 
-```bash
-GET /api/kt/explainability/:courseId
-```
+Names, emails, ID numbers, dates and database ids are never exported. That does not make people impossible to recognise: someone who knows when a student took a quiz, or how they scored, may find their row. Topic tags are written by teachers, so read them. Follow your institution's rules on consent and data protection.
 
-Response includes:
+## How the models are tested
 
-- Tabular explainability
-  - Global feature importance (`shap_style_proxy`)
-  - Local topic-level contributions
-- Sequence explainability
-  - Attention-like recency contribution traces
-  - Top actions that increased/decreased mastery
-- Recommendation explainability
-  - Local recommendation drivers
-  - Global recommendation driver summary
+- **By time:** the first 70% of the results is for training, the next 15% for validation, the last 15% for testing.
+- **By student:** 20% of the students are kept out of training and validation. The models are tested on known and on new students, over the same period.
+- **Inputs:** topic, difficulty, kind of result, and the columns about earlier results. Never the student, the course, or the time and hints of the answer that is predicted. `ml/tests` and `tests/ktFeaturePipeline.test.js` check this.
+- **Validation part:** calibrates the baselines, and chooses the epoch of the sequence models.
 
-### Research Packaging Templates
+| Model | How it predicts |
+|---|---|
+| Majority class | The share correct in training, for everyone |
+| Topic average | The share correct in training on the topic |
+| Student average so far | The student's share correct in the course |
+| SyncAcademy mastery score | `topic_mastery_before`, as it is |
+| Calibrated mastery score | The same score, turned into a chance |
+| Logistic regression, gradient boosting | Trained on all inputs |
+| LSTM, Transformer | Trained on the last 40 results in the course, plus the topic, difficulty and kind of the next one |
 
-Generated templates are available in `ml/templates/`:
+`metrics.csv` has AUC (with a 95% interval, from drawing students), PR-AUC, accuracy, log loss, Brier score and calibration error, in total and by the number of earlier results on the topic. `run.json` has the settings and versions. `feature_importance.csv` shows how much the AUC drops when a column is shuffled.
 
-- `ab_experiment_plan.md`
-- `paper_results_template.md`
-- `reproducibility_checklist.md`
+## Results on generated data
 
-Final report draft scaffold:
+@@RESULTS@@
 
-- `ml/reports/final_report_draft_phase8.md`
+**These numbers say nothing about real students.** The generator decides how students learn and guess, and the models learn those rules. They show that the pipeline works, and how the methods compare when the assumptions in [docs/ANALYTICS.md](../../docs/ANALYTICS.md) hold.
+
+## Files
+
+| File | Content |
+|---|---|
+| `kt_data.py` | Reading, splitting and scoring, shared by all models |
+| `train_baselines.py` | Rules, logistic regression and gradient boosting |
+| `train_sequence_models.py`, `sequence_kt_models.py` | LSTM and Transformer |
+| `sequence_inference.py` | Uses a saved sequence model from Python |
+| `templates/` | Blank forms for planning and reporting a study. None of them holds results |

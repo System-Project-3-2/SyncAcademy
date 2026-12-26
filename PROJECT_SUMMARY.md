@@ -9,7 +9,7 @@ SyncAcademy is a full-stack educational platform designed as an upgraded classro
 The implementation is production-oriented:
 - Backend: Node.js + Express + MongoDB (Mongoose), modular controllers/services/routes.
 - Frontend: React + MUI, role-based dashboards for student/teacher/admin.
-- AI stack: embeddings + chunk retrieval for search, local LLM (Ollama) RAG chat, and KT analytics with Python model pipeline support.
+- AI stack: embeddings + chunk retrieval for search, local LLM (Ollama) RAG chat, and learning analytics with an offline Python research example.
 
 ---
 
@@ -47,8 +47,8 @@ The repository applies modern approaches commonly used in educational AI systems
 - Optional self-evaluation scores (faithfulness/coverage), recorded for research.
 
 3. Knowledge Tracing and Prediction
-- Baseline tabular models (logistic regression, XGBoost/fallback GBM).
-- Sequence KT experiments (LSTM DKT, Transformer KT).
+- The application uses a documented mastery score (`docs/ANALYTICS.md`).
+- Offline research only: logistic regression, gradient boosting, an LSTM and a Transformer (`backend/ml/README.md`). None of them runs in the application.
 - Explainability artifacts and recommendation driver summaries.
 
 4. Learning Analytics and Recommendation
@@ -72,7 +72,7 @@ Operational feasibility considerations:
 
 Resource feasibility:
 - Backend supports Node 20.19+, 22.13+ and 24.
-- ML training pipeline exists in Python scripts; can run smoke mode for fast validation.
+- The offline Python models can be trained on generated data without a database.
 - Suitable for a 2-person capstone team with phased delivery.
 
 ---
@@ -230,7 +230,7 @@ Frontend:
 
 ML/Analytics:
 - Python training scripts for tabular and sequence KT models.
-- Model registry/report folder conventions and evaluation templates.
+- One export, one split and one set of scores for all of them, plus blank templates for a study.
 
 ### 3.2 Coding Implementation Highlights
 
@@ -308,7 +308,6 @@ Known performance strengths:
 - Graceful degradation for unavailable models.
 
 Observed gaps (important for future validation):
-- No repository-level benchmark report files committed yet (ml/reports not present).
 - No end-to-end integration tests for full user journeys.
 - No load/performance test scripts for API throughput under concurrent users.
 

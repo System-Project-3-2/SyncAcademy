@@ -1,0 +1,4 @@
+# Optional, only for train_sequence_models.py. A large download. For the smaller build
+# without GPU support, add: --extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch==2.16.0

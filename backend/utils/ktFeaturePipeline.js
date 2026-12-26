@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { isSyntheticEvent } from "../synthetic/labels.js";
+import { scoreTopic } from "./ktMasteryEngine.js";
 
 const DIFF_WEIGHT = {
   easy: 0.9,
@@ -70,6 +71,39 @@ const toDate = (value) => new Date(value instanceof Date ? value : String(value)
 const daysDiff = (a, b) =>
   Math.max(0, (toDate(a).getTime() - toDate(b).getTime()) / (1000 * 60 * 60 * 24));
 
+/** What was known about a student in a course before an event. */
+const describeHistory = (event, history, windows) => {
+  const topicHistory = history.filter((h) => h.topicId === event.topicId);
+  const row = {
+    topic_attempts_total_before: topicHistory.length,
+    topic_acc_total_before: accuracy(topicHistory),
+    topic_hint_rate_total_before: hintRate(topicHistory),
+    topic_weighted_acc_total_before: weightedAccuracy(topicHistory),
+    topic_trend_slope_before: trendSlope(topicHistory),
+    topic_mastery_before: scoreTopic(topicHistory).mastery,
+    overall_attempts_total_before: history.length,
+    overall_acc_total_before: accuracy(history),
+    days_since_topic_practice: topicHistory.length
+      ? Number(daysDiff(event.eventTimestamp, topicHistory.at(-1).eventTimestamp).toFixed(4))
+      : null,
+  };
+  for (const w of windows) {
+    const tw = windowSlice(topicHistory, w);
+    row[`topic_acc_last_${w}`] = accuracy(tw);
+    row[`topic_hint_rate_last_${w}`] = hintRate(tw);
+    row[`topic_weighted_acc_last_${w}`] = weightedAccuracy(tw);
+    row[`topic_avg_time_last_${w}`] = avg(tw.map((x) => Number(x.timeSpentSec || 0)));
+  }
+  return row;
+};
+
+/**
+ * One row for each result, with features of what came before it. Only earlier results of
+ * the same student in the same course count. The answers of one quiz are handed in
+ * together, so they are not part of each other's history.
+ *
+ * `label_nextCorrect` is whether the result of this row is correct: the value to predict.
+ */
 export const buildFeatureRows = (events, options = {}) => {
   const {
     rollingWindows = [3, 5, 10],
@@ -79,20 +113,23 @@ export const buildFeatureRows = (events, options = {}) => {
 
   if (!Array.isArray(events) || events.length === 0) return [];
 
-  const sorted = [...events].sort(
-    (a, b) => toDate(a.eventTimestamp).getTime() - toDate(b.eventTimestamp).getTime(),
-  );
+  const timed = events
+    .filter((event) => !includeOnlyQuestionEvents || isQuestionLike(event))
+    .map((event) => ({ event, time: toDate(event.eventTimestamp).getTime() }))
+    .sort((a, b) => a.time - b.time);
 
-  const filtered = includeOnlyQuestionEvents ? sorted.filter(isQuestionLike) : sorted;
-  if (!filtered.length) return [];
+  const groups = new Map();
+  return timed.map(({ event, time }) => {
+    const key = `${event.student}|${event.course}`;
+    if (!groups.has(key)) groups.set(key, { history: [], handedIn: [], time });
+    const group = groups.get(key);
+    if (time > group.time) {
+      group.history.push(...group.handedIn);
+      Object.assign(group, { handedIn: [], time });
+    }
+    group.handedIn.push(event);
 
-  const rows = [];
-  const history = [];
-
-  for (const event of filtered) {
-    const topicHistory = history.filter((h) => h.topicId === event.topicId);
-
-    const row = {
+    return {
       studentId: String(event.student),
       courseId: String(event.course),
       topicId: String(event.topicId),
@@ -102,36 +139,9 @@ export const buildFeatureRows = (events, options = {}) => {
       eventTimestamp: toDate(event.eventTimestamp).toISOString(),
       synthetic: Number(isSyntheticEvent(event, syntheticUserIds)),
       label_nextCorrect: typeof event.isCorrect === "boolean" ? Number(event.isCorrect) : null,
-      topic_attempts_total_before: topicHistory.length,
-      topic_acc_total_before: accuracy(topicHistory),
-      topic_hint_rate_total_before: hintRate(topicHistory),
-      topic_weighted_acc_total_before: weightedAccuracy(topicHistory),
-      topic_trend_slope_before: trendSlope(topicHistory),
-      overall_attempts_total_before: history.length,
-      overall_acc_total_before: accuracy(history),
-      days_since_topic_practice: topicHistory.length
-        ? Number(
-            daysDiff(
-              event.eventTimestamp,
-              topicHistory[topicHistory.length - 1].eventTimestamp,
-            ).toFixed(4),
-          )
-        : null,
+      ...describeHistory(event, group.history, rollingWindows),
     };
-
-    for (const w of rollingWindows) {
-      const tw = windowSlice(topicHistory, w);
-      row[`topic_acc_last_${w}`] = accuracy(tw);
-      row[`topic_hint_rate_last_${w}`] = hintRate(tw);
-      row[`topic_weighted_acc_last_${w}`] = weightedAccuracy(tw);
-      row[`topic_avg_time_last_${w}`] = avg(tw.map((x) => Number(x.timeSpentSec || 0)));
-    }
-
-    rows.push(row);
-    history.push(event);
-  }
-
-  return rows;
+  });
 };
 
 export const summarizeFeatureRows = (rows) => {
