@@ -47,7 +47,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | In progress: the tools and model outputs are done; Niloy and Jony must label (`evaluation/README.md`) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
-| 8 | Knowledge-tracing research pipeline | **Niloy** | 5 | Not started |
+| 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
 | 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
@@ -79,7 +79,7 @@ If Claude is implementing one of Jony's phases and a step needs Ollama, it must 
 | B | Phase 1 | Phase 2 |
 | C | Phase 3 | Phase 4 |
 | D | Phase 5 | Phase 6 |
-| E | Phase 7 | Phase 8 |
+| E | Phase 7, then Phase 8 | Phase 6 labels |
 | F | Phase 9 | Review of 9, then Phase 11 |
 | G | Phases 12 and 13 together | Phases 12 and 13 together |
 
@@ -140,8 +140,8 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G14 | **Fixed in Phase 5.** The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
 | G15 | **Phase 7 part done.** Reported results have no script or data in the repository | `report.tex` | 6, 7 |
 | G16 | Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
-| G17 | ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
-| G18 | The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
+| G17 | **Fixed in Phase 8.** ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
+| G18 | **Fixed in Phase 8.** The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
 | G19 | **Phase 5 part done.** The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
 | G20 | **Fixed in Phase 5.** AI-generated quiz questions without a teacher's tag become `unknown_topic`, so their results cannot lead to topic-based recommendations | `quizController.js` | 5 |
 
@@ -377,19 +377,19 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 ## Phase 8: Knowledge-tracing research pipeline
 
-**Owner:** Niloy. **Branch:** `phase-8-kt`
+**Owner:** Jony (was Niloy). **Branch:** `phase-8-kt`
 **Main files:** `backend/ml/`, `backend/scripts/`
 
 **Default position:** the Python models are an offline research example. The application uses the Phase 5 mastery score. Do not say that LSTM or Transformer models run in the application unless a service is built and tested.
 
-- [ ] **8.1 Pinned `requirements.txt`**, with PyTorch in a separate optional file.
-- [ ] **8.2 Fix compatibility.** Text columns are detected with `dtype == "object"`, which fails on pandas 3. `CalibratedClassifierCV(cv="prefit")` no longer exists in current scikit-learn.
-- [ ] **8.3 Fix validity.** `studentId` is currently used as a model feature. Remove it, and also test on students not seen in training. Confirm that no feature uses future information.
-- [ ] **8.4 Dataset.** Replace the undocumented CSV files with data from the seeded generator, or document their origin. Do not commit large generated files if a script can recreate them.
-- [ ] **8.5 Baselines** including majority class, topic average and the Phase 5 score.
-- [ ] **8.6 Public dataset (optional).** Run on an open benchmark such as ASSISTments, after checking its terms. This would strengthen the research claim.
-- [ ] **8.7 Anonymised export** of learning events, with a documented schema and no names, emails or ID numbers.
-- [ ] **8.8 Smoke test in CI** for the non-PyTorch part.
+- [x] **8.1 Pinned `requirements.txt`**, with PyTorch in a separate optional file.
+- [x] **8.2 Fix compatibility.** Text columns are detected with `dtype == "object"`, which fails on pandas 3. `CalibratedClassifierCV(cv="prefit")` no longer exists in current scikit-learn.
+- [x] **8.3 Fix validity.** `studentId` is currently used as a model feature. Remove it, and also test on students not seen in training. Confirm that no feature uses future information.
+- [x] **8.4 Dataset.** Replace the undocumented CSV files with data from the seeded generator, or document their origin. Do not commit large generated files if a script can recreate them.
+- [x] **8.5 Baselines** including majority class, topic average and the Phase 5 score.
+- [ ] **8.6 Public dataset (optional, not done).** Run on an open benchmark such as ASSISTments, after checking its terms. This would strengthen the research claim.
+- [x] **8.7 Anonymised export** of learning events, with a documented schema and no names, emails or ID numbers.
+- [x] **8.8 Smoke test in CI** for the non-PyTorch part.
 
 **Acceptance**
 
@@ -462,7 +462,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | Motivation and significance | Jony | Research problem, who needs this, comparison with related software |
 | Software description | Niloy | Architecture figure, main functions, extension points |
 | Illustrative examples | Jony | One researcher workflow and one classroom workflow |
-| Evaluation | Niloy: 6, 8. Jony: 7, 10 | Tables generated by scripts, with sample sizes |
+| Evaluation | Niloy: 6. Jony: 7, 8, 10 | Tables generated by scripts, with sample sizes |
 | Impact | Jony | New questions it enables, reuse, honest evidence of use |
 | Limitations and conclusions | Both | Simulated learners, small corpus, model size, single institution |
 
@@ -573,6 +573,12 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | Phase 6 labelling page, first tried in a browser during Phase 7. Fixed: number keys did nothing until the page was clicked; every part was saved as `a.csv`; a second download was refused; a half-finished file or one of another part looked like "no differences". Files are now called `search-a.csv` and go into `evaluation/labels/`. The report was tried with made-up labels in a separate copy: every table is written | Claude |
 | 2026-12-26 | 6.2: Claude compared the 90 questions with the book. All 60 answerable ones are covered, and none of the 30 off-topic ones is answered. This does not replace the check by Niloy and Jony | Claude |
 | 2026-12-26 | 7.3: the rule was changed after all. From 4 results in a course, a student's other topics follow the weak ones, lowest first. On new seeds nDCG@5 rises from 0.485 to 0.547. The seeds were replaced, because the rule was chosen with others, so earlier numbers in this log differ. It is still not better than the plain average | Jony |
+| 2026-12-26 | Jony takes over Phase 8 from Niloy, because it needs neither the labels nor Ollama | Jony |
+| 2026-12-26 | 8.3: besides `studentId` as an input, three more errors were found and fixed. Features mixed the results of all students, answers of the same quiz saw each other, and both sequence models read empty steps as the end of short histories. Results of the old pipeline must not be used | Claude |
+| 2026-12-26 | 8.4: the committed CSV files are removed. Nothing showed where they came from. `npm run kt:dataset:export -- --seed 42` makes data without a database | Claude |
+| 2026-12-26 | 8.5: gradient boosting is scikit-learn's own, so XGBoost is no longer needed. The separate ablation script became part of the training script | Claude |
+| 2026-12-26 | 8.6 (optional) is not done. It needs a decision on a dataset and its terms, and a download | Claude |
+| 2026-12-26 | 8.8: the sequence models are trained in a CI job of their own. PyTorch was not installed on Jony's PC, so they are tested only there | Claude |
 
 ### Follow-up from Phase 7
 

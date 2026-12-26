@@ -99,7 +99,26 @@ Names, emails, ID numbers, dates and database ids are never exported. That does 
 
 ## Results on generated data
 
-@@RESULTS@@
+Seed 42, 1000 students, 70,000 results. AUC with its 95% interval, and log loss (lower is better). 0.5 is the AUC of guessing.
+
+| Model | Known students: AUC | Log loss | New students: AUC | Log loss |
+|---|---|---|---|---|
+| Majority class | 0.500 | 0.664 | 0.500 | 0.656 |
+| Topic average | 0.493 (0.480 to 0.506) | 0.665 | 0.510 (0.485 to 0.537) | 0.656 |
+| Student average so far | 0.625 (0.608 to 0.638) | 0.650 | 0.621 (0.592 to 0.651) | 0.650 |
+| SyncAcademy mastery score | 0.646 (0.632 to 0.660) | 0.643 | 0.650 (0.621 to 0.677) | 0.638 |
+| Calibrated mastery score | 0.646 (0.632 to 0.660) | 0.645 | 0.650 (0.621 to 0.677) | 0.641 |
+| Logistic regression | 0.687 (0.673 to 0.701) | 0.613 | 0.686 (0.659 to 0.711) | 0.608 |
+| Gradient boosting | **0.693** (0.681 to 0.707) | **0.608** | **0.692** (0.665 to 0.718) | **0.600** |
+| LSTM | 0.655 (0.644 to 0.669) | 0.640 | 0.652 (0.623 to 0.676) | 0.637 |
+| LSTM without time and hints | 0.652 (0.640 to 0.666) | 0.641 | 0.648 (0.619 to 0.673) | 0.638 |
+| Transformer | 0.670 (0.659 to 0.684) | 0.623 | 0.666 (0.639 to 0.691) | 0.619 |
+| Transformer without time and hints | 0.672 (0.661 to 0.685) | 0.622 | 0.667 (0.639 to 0.692) | 0.619 |
+
+- There are 8520 results of 800 known students and 1990 of 200 new ones.
+- The mastery score orders results better than the averages do. The trained models do better still, partly because they also know the difficulty of the question.
+- The sequence models do not beat the simpler models here. They had one training run with one set of settings, so this is not a verdict on such models.
+- The baselines were trained on Windows with Python 3.14, the sequence models in CI on Linux with Python 3.12 (about 6 minutes). Last digits can differ between computers.
 
 **These numbers say nothing about real students.** The generator decides how students learn and guess, and the models learn those rules. They show that the pipeline works, and how the methods compare when the assumptions in [docs/ANALYTICS.md](../../docs/ANALYTICS.md) hold.
 
