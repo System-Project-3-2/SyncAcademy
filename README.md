@@ -113,7 +113,7 @@ Many academic systems fragment core capabilities across disconnected tools (cont
 - Built-in quiz generation pipeline instead of manual-only authoring
 - Unified platform for content, communication, analytics, and enrollment
 - Multi-role workflow separation with shared core resources
-- Practical engineering hooks for ML/KT experiments and reporting
+- Anonymised export of learning results, and an offline knowledge-tracing example in Python
 
 ---
 
@@ -334,7 +334,7 @@ gantt
 | **Frontend** | React 18, React Router v6, Material UI (MUI), Axios |
 | **Backend** | Node.js 24 (20.19+ and 22.13+ also supported), Express, Mongoose, JWT + bcryptjs |
 | **Database** | MongoDB |
-| **AI/ML** | Ollama (llama3.1), embeddings from Ollama, Hugging Face or OpenAI, Python KT/training scripts |
+| **AI/ML** | Ollama (llama3.1), embeddings from Ollama, Hugging Face or OpenAI, offline knowledge-tracing models in Python (research only) |
 | **File Processing** | Local disk or Cloudinary, mammoth, JSZip, pdfjs-dist |
 | **Tooling** | Nodemon, Node test runner, React scripts |
 | **Deployment** | Render (frontend + backend) |
@@ -591,8 +591,8 @@ npm run topic-tags:evaluate         # how well topics are suggested
 npm run topic-tags:repair           # topics for quiz questions saved without one
 npm run kt:recalculate              # all mastery scores, with the current formula
 npm run kt:features:daily
-npm run kt:dataset:export
-npm run kt:sequence:train
+npm run kt:dataset:export -- --seed 42   # results for research, without names or ids
+npm run kt:baseline:train                # offline models, needs Python (ml/README.md)
 ```
 
 The repair and recalculation scripts change the database. Back it up, and try `-- --dry-run` first. [docs/ANALYTICS.md](docs/ANALYTICS.md) explains mastery, recommendations, topic tags and the synthetic data.

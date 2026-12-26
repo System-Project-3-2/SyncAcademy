@@ -8,8 +8,10 @@ backend/storage/
 *.txt
 !Licence.txt
 !requirements*.txt
-backend/ml/model_registry/*
-backend/ml/reports/*
+backend/ml/data/
+backend/ml/reports/
+# Written by kt:features:daily and kt:dq:report, with database ids
+backend/reports/
 
 .venv
 

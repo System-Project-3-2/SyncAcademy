@@ -1,5 +1,7 @@
 # Adaptive Recommendation A/B Experiment Plan
 
+> A plan only. This experiment has not been run, and the application does not record the events in section 9.
+
 ## 1. Experiment Objective
 Measure whether adaptive, explainable recommendations improve student recovery on weak topics compared to standard non-adaptive recommendations.
 

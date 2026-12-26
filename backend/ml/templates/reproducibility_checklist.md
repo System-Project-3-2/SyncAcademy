@@ -3,7 +3,7 @@
 ## Data
 - [ ] Data contract version is documented
 - [ ] Event schema and feature dictionary committed
-- [ ] Train/val/test split is strictly time-based
+- [ ] Train/val/test split is time-based, with a second test on new students
 - [ ] Data extraction scripts and parameters are logged
 - [ ] Filtering and preprocessing rules are documented
 
@@ -24,7 +24,6 @@
 ## Explainability
 - [ ] Global tabular feature attribution generated
 - [ ] Local topic-level explanations generated
-- [ ] Sequence contribution traces generated for weak topics
 - [ ] Recommendation driver explanations generated
 - [ ] Top increasing/decreasing action summary exported
 
@@ -36,8 +35,7 @@
 - [ ] Guardrails and stop rules defined
 
 ## Packaging
-- [ ] Model artifacts stored in model registry
+- [ ] Trained models stored with their run.json
 - [ ] Inference wrapper tested on saved artifact
 - [ ] README updated with commands
-- [ ] Final report draft template updated
 - [ ] Checklist reviewed and signed by both owners
