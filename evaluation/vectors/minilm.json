@@ -1,0 +1,10 @@
+{
+  "model": "all-MiniLM-L6-v2",
+  "ollamaModel": "all-minilm",
+  "vectorModel": "all-minilm",
+  "dimension": 384,
+  "passages": 945,
+  "questions": 99,
+  "textHash": "f122a9f60ed6bba577b315ba7aa07474306aa1a22562bc0a8b85045d9d19c9e1",
+  "sha256": "fc7dc98528dc57b560cbedff21a1305eac733f3e5ebb192a3f29a3abc69f6045"
+}

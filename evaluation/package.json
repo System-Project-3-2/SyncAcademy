@@ -1,0 +1,18 @@
+{
+  "name": "syncacademy-evaluation",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "report": "node commands/report.js",
+    "embed": "node commands/embed.js",
+    "tasks": "node commands/makeTasks.js",
+    "speed": "node commands/measureSpeed.js",
+    "lint": "node ../backend/node_modules/eslint/bin/eslint.js .",
+    "format": "node ../backend/node_modules/prettier/bin/prettier.cjs --write .",
+    "format:check": "node ../backend/node_modules/prettier/bin/prettier.cjs --check .",
+    "run:tutor": "node commands/runTutor.js",
+    "run:quiz": "node commands/runQuiz.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

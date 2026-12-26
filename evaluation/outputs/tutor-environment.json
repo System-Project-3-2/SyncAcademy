@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-26",
+  "processor": "AMD Ryzen 7 4700U with Radeon Graphics",
+  "threads": 8,
+  "memoryGB": 7.4,
+  "freeMemoryAtStartGB": 0.4,
+  "system": "Windows_NT 10.0.26300",
+  "node": "v24.15.0",
+  "ollama": "0.40.26",
+  "chatModel": "llama3.2:3b",
+  "parameters": "3.2B",
+  "quantisation": "Q4_K_M"
+}

@@ -1,0 +1,99 @@
+{
+  "title": "Open Data Structures (Java edition)",
+  "author": "Pat Morin",
+  "file": "open-data-structures.pdf",
+  "source": "https://opendatastructures.org/ods-java.pdf",
+  "retrieved": "2026-12-26",
+  "licence": "Creative Commons Attribution 2.5 Canada",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.5/ca/",
+  "sha256": "a2bfbe56f09897ded27c535cca87f92be45470df2983003b1040c09281beaa30",
+  "changes": "The file is unchanged. The evaluation uses the text of the 14 chapters, cut into passages. The front matter, bibliography and index are left out.",
+  "courseNo": "ODS",
+  "courseTitle": "Data Structures",
+  "chapters": [
+    {
+      "id": "ch01",
+      "title": "Introduction",
+      "firstPage": 13,
+      "lastPage": 40
+    },
+    {
+      "id": "ch02",
+      "title": "Array-Based Lists",
+      "firstPage": 41,
+      "lastPage": 74
+    },
+    {
+      "id": "ch03",
+      "title": "Linked Lists",
+      "firstPage": 75,
+      "lastPage": 98
+    },
+    {
+      "id": "ch04",
+      "title": "Skiplists",
+      "firstPage": 99,
+      "lastPage": 118
+    },
+    {
+      "id": "ch05",
+      "title": "Hash Tables",
+      "firstPage": 119,
+      "lastPage": 144
+    },
+    {
+      "id": "ch06",
+      "title": "Binary Trees",
+      "firstPage": 145,
+      "lastPage": 164
+    },
+    {
+      "id": "ch07",
+      "title": "Random Binary Search Trees",
+      "firstPage": 165,
+      "lastPage": 184
+    },
+    {
+      "id": "ch08",
+      "title": "Scapegoat Trees",
+      "firstPage": 185,
+      "lastPage": 196
+    },
+    {
+      "id": "ch09",
+      "title": "Red-Black Trees",
+      "firstPage": 197,
+      "lastPage": 222
+    },
+    {
+      "id": "ch10",
+      "title": "Heaps",
+      "firstPage": 223,
+      "lastPage": 236
+    },
+    {
+      "id": "ch11",
+      "title": "Sorting Algorithms",
+      "firstPage": 237,
+      "lastPage": 258
+    },
+    {
+      "id": "ch12",
+      "title": "Graphs",
+      "firstPage": 259,
+      "lastPage": 276
+    },
+    {
+      "id": "ch13",
+      "title": "Data Structures for Integers",
+      "firstPage": 277,
+      "lastPage": 294
+    },
+    {
+      "id": "ch14",
+      "title": "External Memory Searching",
+      "firstPage": 295,
+      "lastPage": 320
+    }
+  ]
+}

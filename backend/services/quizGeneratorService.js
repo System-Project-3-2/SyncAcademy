@@ -119,7 +119,7 @@ export const generateQuiz = async (
  *   3. Round-robin across materials so all uploaded files are represented.
  *   4. Return up to `target` chunks.
  */
-const MIN_CHUNK_LENGTH = 150;
+export const MIN_CHUNK_LENGTH = 150;
 
 function selectDiverseChunks(chunks, target) {
   const usable = chunks.filter((c) => c.chunkText.length >= MIN_CHUNK_LENGTH);
@@ -246,7 +246,7 @@ const GROUNDING_STOP_WORDS = new Set([
   "them",
 ]);
 
-function isQuestionGrounded(questionText, chunkText) {
+export function isQuestionGrounded(questionText, chunkText) {
   const tokens = questionText
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
@@ -277,7 +277,7 @@ const CHUNK_CONTEXT_LIMIT = 1000;
  *     every answer option to be traceable to the CONTEXT.
  *   - Temperature is kept near 0 (0.1) to minimise creative/hallucinatory output.
  */
-async function generateQuestionsFromChunk(chunkText, count, difficulty) {
+export async function generateQuestionsFromChunk(chunkText, count, difficulty) {
   const truncated = withoutMarkers(
     chunkText.length > CHUNK_CONTEXT_LIMIT
       ? chunkText.substring(0, CHUNK_CONTEXT_LIMIT)

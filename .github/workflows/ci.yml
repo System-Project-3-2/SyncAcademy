@@ -84,6 +84,27 @@ jobs:
       - run: npm test -- --watchAll=false
       - run: npm run build
 
+  evaluation:
+    name: Evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm --prefix backend ci
+      - run: npm --prefix evaluation run lint
+      - run: npm --prefix evaluation run format:check
+      - run: npm --prefix evaluation test
+      - name: Make the tables again and compare them with the stored ones
+        run: |
+          npm --prefix evaluation run report
+          git add --intent-to-add evaluation/results
+          git diff --exit-code evaluation/results
+
   docker:
     name: Docker install
     runs-on: ubuntu-latest

@@ -625,7 +625,7 @@ From the main folder, after [telling the API tests where to find MongoDB](#run-b
 
 ```bash
 npm run setup   # installs the backend and frontend
-npm run lint    # ESLint, and the backend's formatting
+npm run lint    # ESLint and formatting
 npm test        # every test, with backend coverage
 ```
 
@@ -635,7 +635,10 @@ The tests need no internet connection or accounts. The AI model, embeddings, Clo
 |---|---|
 | `backend/tests/api` | The real API on a temporary database: each main feature, who may use it, and one path from an uploaded lecture to a recommendation |
 | `backend/tests` | Calculations, text extraction, search helpers and settings |
+| `evaluation/tests` | The metrics, statistics and tables of the [evaluation](evaluation/README.md), with values worked out by hand |
 | `frontend/src/*.test.js` | Signing in, protected pages, search, taking a quiz, the AI Tutor and course lists, with a fake API |
+
+To measure the quality of search, the tutor and quizzes with real models, see [evaluation/README.md](evaluation/README.md).
 
 GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of this for every pull request and every push to `main` or a `phase-*` branch, on Node 20, 22 and 24. It also builds the Docker setup and signs in with each demo account. Backend line coverage must stay at 70% or more. It counts the code of the running application, not the scripts in `backend/scripts` and `backend/ml`.
 
@@ -758,6 +761,7 @@ MIT. See [Licence.txt](Licence.txt).
 
 - Open-source ecosystem maintainers for React, Express, MongoDB, MUI, and related libraries
 - AI tooling community around retrieval and local model orchestration
+- *Open Data Structures* by Pat Morin ([CC BY 2.5 Canada](https://creativecommons.org/licenses/by/2.5/ca/)), used as the evaluation corpus
 - Project contributors, testers, and reviewers
 
 ---

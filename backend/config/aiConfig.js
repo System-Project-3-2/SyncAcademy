@@ -61,6 +61,8 @@ export const aiSettings = () => ({
   tutor: {
     // "open": general knowledge and the web fill gaps. "materials": course materials only.
     answerScope: process.env.RAG_ANSWER_SCOPE?.trim().toLowerCase() || "open",
+    // Off only in the evaluation: then the best chunks are used however weak they are
+    relevanceGate: true,
     strongScore: number(process.env.RAG_STRONG_SCORE, 0.7),
     partialScore: number(process.env.RAG_PARTIAL_SCORE, 0.65),
     strongTermCoverage: number(process.env.RAG_STRONG_TERM_COVERAGE, 0.7),

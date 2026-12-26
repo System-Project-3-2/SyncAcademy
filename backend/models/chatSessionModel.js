@@ -44,6 +44,7 @@ const messageSchema = new mongoose.Schema({
     coverage: Number,
     supported: String, // 'YES' | 'PARTIAL' | 'NO'
     parseFailed: Boolean,
+    passed: Boolean, // would have been accepted by the self-evaluation
   },
   timestamp: {
     type: Date,

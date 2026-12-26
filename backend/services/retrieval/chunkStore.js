@@ -65,6 +65,29 @@ class Content {
   }
 }
 
+const toChunk = (id, chunk) => ({
+  id,
+  text: chunk.chunkText,
+  vector: toUnitVector(chunk.embedding),
+  embeddingModel: chunk.embeddingModel,
+  position: chunk.position,
+  page: chunk.page,
+  pageEnd: chunk.pageEnd,
+  pageType: chunk.pageType,
+});
+
+/**
+ * The same structure as loadPermittedChunks(), from data that isn't in the database.
+ * @param {Array<{material: object, chunks: Array<object>}>} items - with MaterialChunk
+ *   fields, and a string `id` for each chunk
+ */
+export const createLibrary = (items) =>
+  items.map(({ material, chunks }) => {
+    const content = new Content();
+    for (const chunk of chunks) content.add(toChunk(chunk.id, chunk));
+    return { material, content: content.sort() };
+  });
+
 const readContents = async (ids) => {
   const contents = new Map(ids.map((id) => [id, new Content()]));
   const cursor = MaterialChunk.find({ materialId: { $in: ids } })
@@ -72,16 +95,7 @@ const readContents = async (ids) => {
     .lean()
     .cursor({ batchSize: 1000 });
   for await (const chunk of cursor) {
-    contents.get(chunk.materialId.toString()).add({
-      id: chunk._id.toString(),
-      text: chunk.chunkText,
-      vector: toUnitVector(chunk.embedding),
-      embeddingModel: chunk.embeddingModel,
-      position: chunk.position,
-      page: chunk.page,
-      pageEnd: chunk.pageEnd,
-      pageType: chunk.pageType,
-    });
+    contents.get(chunk.materialId.toString()).add(toChunk(chunk._id.toString(), chunk));
   }
   for (const content of contents.values()) content.sort();
   return contents;

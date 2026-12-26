@@ -1,0 +1,9 @@
+Step,n,Median (ms),95th percentile (ms)
+Search: embed the question,90,24.2,34.6
+Search: rank (bm25),90,0.6,1.3
+Search: rank (dense),90,2,4
+Search: rank (gated),90,2.5,4.7
+Search: rank (fusion),90,2.3,4.5
+Tutor: first word,12,12726.5,20044.5
+Tutor: whole answer,12,21942.5,32121.3
+Quiz: one question,12,10973.8,16204.3

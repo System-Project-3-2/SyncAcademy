@@ -11,7 +11,7 @@ import { matchWords } from "./lexical.js";
 import { STRATEGIES, STRATEGY_NAMES } from "./strategies.js";
 import { isComparable, vectorBackend } from "./vectorBackends.js";
 
-export { clearChunkCache, findMaterials, forgetMaterial } from "./chunkStore.js";
+export { clearChunkCache, createLibrary, findMaterials, forgetMaterial } from "./chunkStore.js";
 export { STRATEGY_NAMES } from "./strategies.js";
 export { registerVectorBackend } from "./vectorBackends.js";
 
@@ -49,6 +49,8 @@ const checkEmbeddings = (library, embeddingModel, dimension) => {
  * @param {object} params.materialScope - Material query limiting what may be read, from buildMaterialScope()
  * @param {string} params.strategy - one of STRATEGY_NAMES
  * @param {object} [params.settings] - the `retrieval` part of aiSettings()
+ * @param {Function} [params.loadLibrary] - evaluation only: where the chunks come from
+ * @param {Function} [params.embed] - evaluation only: how a question becomes a vector
  * @returns {Promise<{results: Array<object>, outdatedChunks: number}>}
  *   results: every chunk that the strategy accepts, best first. `score` is what it was
  *   ranked by, `similarity` its cosine similarity (null if unknown), and `overlap` the
@@ -59,6 +61,8 @@ export const retrieve = async ({
   materialScope,
   strategy,
   settings = aiSettings().retrieval,
+  loadLibrary = loadPermittedChunks,
+  embed = embedQuery,
 }) => {
   const chosen = Object.hasOwn(STRATEGIES, strategy) && STRATEGIES[strategy];
   if (!chosen) {
@@ -68,9 +72,9 @@ export const retrieve = async ({
   }
 
   const [library, queryVectors] = await Promise.all([
-    loadPermittedChunks(materialScope),
+    loadLibrary(materialScope),
     chosen.usesVectors
-      ? Promise.all(queries.map(async (query) => toUnitVector(await embedQuery(query))))
+      ? Promise.all(queries.map(async (query) => toUnitVector(await embed(query))))
       : [],
   ]);
 
@@ -121,6 +125,16 @@ export const retrieve = async ({
     };
   });
   return { results, outdatedChunks };
+};
+
+/**
+ * False if even the best match is weak: then the question isn't about these materials.
+ * Similarities are missing when the strategy only matches words (bm25).
+ */
+export const hasConfidentMatch = (results, minTopScore) => {
+  const similarities = results.map((chunk) => chunk.similarity).filter((value) => value !== null);
+  if (similarities.length === 0) return results.length > 0;
+  return similarities.reduce((best, value) => Math.max(best, value), -1) >= minTopScore;
 };
 
 /** Load the chunks a user may read before the first question. */

@@ -2,7 +2,7 @@
 import { aiSettings } from "../config/aiConfig.js";
 import Material from "../models/materialModel.js";
 import SearchHistory from "../models/searchHistoryModel.js";
-import { retrieve } from "../services/retrieval/index.js";
+import { hasConfidentMatch, retrieve } from "../services/retrieval/index.js";
 import { sendError } from "../utils/aiErrors.js";
 import { buildMaterialScope } from "../utils/courseAccess.js";
 import { escapeRegex, parsePagination } from "../utils/validation.js";
@@ -58,11 +58,7 @@ const validateQuery = (query) => {
 
 /** One result per material, in the order of its best chunk. */
 const groupByMaterial = (ranked, { minTopScore, maxChunks, maxMatchesPerMaterial, maxResults }) => {
-  // If even the best match is weak, the question isn't about these materials.
-  // Similarities are missing when the strategy only matches words (bm25).
-  const similarities = ranked.map((chunk) => chunk.similarity).filter((value) => value !== null);
-  const bestSimilarity = similarities.reduce((best, value) => Math.max(best, value), -1);
-  if (similarities.length > 0 && bestSimilarity < minTopScore) return [];
+  if (!hasConfidentMatch(ranked, minTopScore)) return [];
 
   const materials = new Map();
   for (const chunk of ranked.slice(0, maxChunks)) {
