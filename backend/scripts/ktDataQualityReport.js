@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import mongoose from "mongoose";
 import LearningEvent from "../models/learningEventModel.js";
+import { findSyntheticUserIds } from "../synthetic/labels.js";
 import { buildFeatureRows, summarizeFeatureRows } from "../utils/ktFeaturePipeline.js";
 import {
   computeNullRates,
@@ -29,7 +30,7 @@ const run = async () => {
     .sort({ eventTimestamp: 1 })
     .lean();
 
-  const featureRows = buildFeatureRows(events);
+  const featureRows = buildFeatureRows(events, { syntheticUserIds: await findSyntheticUserIds() });
 
   const nullRates = computeNullRates(events, [
     "student",

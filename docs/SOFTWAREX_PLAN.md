@@ -44,7 +44,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
-| 5 | Learning analytics and data generator | **Jony** | 3 | Not started |
+| 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Not started |
 | 7 | Recommendation evaluation | **Jony** | 5 | Not started |
 | 8 | Knowledge-tracing research pipeline | **Niloy** | 5 | Not started |
@@ -135,15 +135,15 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G9 | **Fixed in Phase 3.** Tests cover only mastery, recommendation and topic-tag helpers. No CI | `backend/tests` | 3 |
 | G10 | **Fixed in Phase 4.** Tutor receives chat history but never uses it | `ragService.js` | 4 |
 | G11 | **Fixed in Phase 4.** Every query loads all chunks before filtering. The embedding model is not recorded per chunk | `searchController.js`, `adaptiveRetriever.js` | 4 |
-| G12 | Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
-| G13 | Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
-| G14 | The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
+| G12 | **Fixed in Phase 5.** Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
+| G13 | **Fixed in Phase 5.** Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
+| G14 | **Fixed in Phase 5.** The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
 | G15 | Reported results have no script or data in the repository | `report.tex` | 6, 7 |
 | G16 | Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
 | G17 | ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
 | G18 | The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
-| G19 | The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
-| G20 | AI-generated quiz questions without a teacher's tag become `unknown_topic`, so their results cannot lead to topic-based recommendations | `quizController.js` | 5 |
+| G19 | **Phase 5 part done.** The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
+| G20 | **Fixed in Phase 5.** AI-generated quiz questions without a teacher's tag become `unknown_topic`, so their results cannot lead to topic-based recommendations | `quizController.js` | 5 |
 
 ---
 
@@ -154,13 +154,13 @@ A paper that describes something the code does not do can be rejected for that a
 | Report says | Code does | Decision |
 |---|---|---|
 | Embedding model is `all-MiniLM-L6-v2` | Uses `bge-small-en-v1.5` | Correct the text (9) |
-| Auto-tagging combines alias overlap and embedding similarity | Alias matching only | Build it and measure it, or drop it (5) |
-| Materials are auto-tagged on upload | Teacher tags or calls a separate endpoint | Build it (5) |
-| Topic scores use exponential recency weights | No such weighting | Build it (5) |
-| Recommendation rank is the mean of (1 - score) over a material's tags | Service sums over matching weak topics; the KT endpoint uses a different weighted formula | Use one formula everywhere (5) |
+| Auto-tagging combines alias overlap and embedding similarity | Names and aliases. Embeddings are built, but off and not measured | Drop it, unless `npm run topic-tags:evaluate` shows that it helps (5) |
+| Materials are auto-tagged on upload | **Built in Phase 5.** Suggested when the teacher chooses none, then confirmed by the teacher | Describe it as suggestions (9) |
+| Topic scores use exponential recency weights | **Built in Phase 5** | Use the formula in `docs/ANALYTICS.md` (12) |
+| Recommendation rank is the mean of (1 - score) over a material's tags | **One formula since Phase 5.** It is not that mean | Use the formula in `docs/ANALYTICS.md` (12) |
 | Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | No such table since the tutor rewrite: up to 3 chunks, similarity at least 0.65 and within 0.08 of the best | Drop the table. Describe `config/aiConfig.js` instead (9) |
 | Simple queries produce 2 sub-queries | Simple queries produce 1 | Correct the text (9) |
-| Quiz questions inherit topic tags from the source material | Not inherited. An untagged question is saved as `unknown_topic` unless its text contains an explicit topic label (`inferTopicIdFromQuestion` in `quizController.js`) | Build it (5) |
+| Quiz questions inherit topic tags from the source material | **Built in Phase 5** | Keep the claim (12) |
 | "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | Defined in `docs/RETRIEVAL.md` (4). Compare variants (6) |
 | Precision@5 0.74, grounded 87%, quiz 83%, MRR 0.68 | Not reproducible from the repository | **Do not reuse. Replace with new results** (6, 7) |
 
@@ -312,15 +312,15 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Owner:** Jony. **Branch:** `phase-5-analytics`
 **Main files:** `utils/ktMasteryEngine.js`, `services/ktModelService.js`, `services/recommendationService.js`, `services/topicTaggingService.js`, `controllers/syntheticDataController.js`, `controllers/knowledgeTracingController.js`
 
-- [ ] **5.1 New mastery score.** Use a recency-weighted average of quiz and assignment results with a neutral prior, so few attempts stay near 0.5 and many attempts approach real performance. Document the formula and its parameters. Remove the double smoothing.
-- [ ] **5.2 Use assignment grades as fractions** rather than reducing them to pass or fail at 0.5.
-- [ ] **5.3 One recommendation formula** for all endpoints, with a tag-level explanation that shows the numbers actually used.
-- [ ] **5.4 Tagging.** Auto-tag on upload, with teacher review. Quiz questions inherit tags from their source material, and nothing is saved as `unknown_topic` (flag it for the teacher instead). Repair existing questions with a script. Add embedding similarity as an option, and keep it only if a labelled sample shows that it helps.
-- [ ] **5.5 Move the generator into a module** used by the admin page, a command-line script and the evaluation.
-- [ ] **5.6 Seeded and realistic learners.** Give each student a general ability plus separate topic strengths, with learning over time, difficulty, guessing and slips. Store the true topic strengths as ground truth. The same seed must give identical data.
-- [ ] **5.7 Usable synthetic materials.** Create topic-specific text and chunks, so search and the tutor work on them.
-- [ ] **5.8 Same code path.** Compute mastery with the production function, not a separate formula in the generator.
-- [ ] **5.9 Recalculation script** for existing mastery records.
+- [x] **5.1 New mastery score.** Use a recency-weighted average of quiz and assignment results with a neutral prior, so few attempts stay near 0.5 and many attempts approach real performance. Document the formula and its parameters. Remove the double smoothing.
+- [x] **5.2 Use assignment grades as fractions** rather than reducing them to pass or fail at 0.5.
+- [x] **5.3 One recommendation formula** for all endpoints, with a tag-level explanation that shows the numbers actually used.
+- [x] **5.4 Tagging.** Auto-tag on upload, with teacher review. Quiz questions inherit tags from their source material, and nothing is saved as `unknown_topic` (flag it for the teacher instead). Repair existing questions with a script. Add embedding similarity as an option, and keep it only if a labelled sample shows that it helps.
+- [x] **5.5 Move the generator into a module** used by the admin page, a command-line script and the evaluation.
+- [x] **5.6 Seeded and realistic learners.** Give each student a general ability plus separate topic strengths, with learning over time, difficulty, guessing and slips. Store the true topic strengths as ground truth. The same seed must give identical data.
+- [x] **5.7 Usable synthetic materials.** Create topic-specific text and chunks, so search and the tutor work on them.
+- [x] **5.8 Same code path.** Compute mastery with the production function, not a separate formula in the generator.
+- [x] **5.9 Recalculation script** for existing mastery records.
 
 **Acceptance**
 
@@ -547,6 +547,22 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 4.10: retries no longer exist since the tutor rewrite, so there is no `RAG_MAX_RETRIES` to fix. Self-evaluation is off by default and only records scores. Phase 6 decides whether to use it | Claude |
 | 2026-12-26 | 4.11: the message with the wrong time was already gone. The tutor now says that the model took too long, without a number | Claude |
 | 2026-12-26 | PowerPoint files are read slide by slide with JSZip and xmldom, which `mammoth` already used. `officeparser` could not report slides, and removing it also removes its open security finding | Claude |
+| 2026-12-26 | Phase 5 done. `docs/ANALYTICS.md` has the formulas, parameters and generator | Claude |
+| 2026-12-26 | 5.1: the starting score 0.5 counts as 2 answers, a result halves in weight after 10 newer quizzes, and one quiz counts as at most 3 answers. These values were chosen to meet the acceptance targets, not fitted to real students. 10 right answers give 0.89, 10 wrong 0.11, one right 0.67 | Claude |
+| 2026-12-26 | 5.1: answer time and hints no longer change the score. They had no measured effect behind them | Claude |
+| 2026-12-26 | 5.3: a topic is weak below 0.5 after at least one result, and only tagged materials are recommended. A material used to get points without matching anything. The "SHAP-style" and "attention-like" explanations are gone, because their numbers were not the ones used | Claude |
+| 2026-12-26 | 5.4: embedding similarity is built but **off and not measured**. The Hugging Face account has no credit left, and Ollama work is Niloy's. Phase 7 and the paper must not claim it before it is measured | Claude |
+| 2026-12-26 | 5.6: the weakest of six topics is found for 34%, 43% and 62% of students after 12, 35 and 150 results (chance is 17%). The student model was not adjusted to raise these numbers | Claude |
+| 2026-12-26 | 5.7: synthetic results are learning events without quiz attempts, so synthetic students can still take the quizzes | Claude |
+| 2026-12-26 | 5.9: an answer reported by the old quiz page is removed only if the server recorded the same answer | Claude |
+| 2026-12-26 | The committed `ml/data` files are not labelled, because their origin is still unknown (G18, Phase 8). New exports have a `synthetic` column | Claude |
+
+### Follow-up from Phase 5
+
+- [ ] **Niloy, with Ollama running:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, set `TOPIC_TAG_USE_EMBEDDINGS=true` as the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
+- [ ] **Before the live site can upload or search by meaning:** Hugging Face refused embeddings on 2026-12-26 because the account has no credit. Add credit, or use another `EMBEDDING_PROVIDER` and then run `npm run chunks:reembed`.
+- [ ] After deploying: back up the database, then run `npm run topic-tags:repair` and `npm run kt:recalculate` once, each with `-- --dry-run` first. Teachers must tag the questions that the first one lists.
+- [ ] Remove synthetic datasets made before this phase on the admin page, and make new ones. Their scores are not realistic.
 
 ### Follow-up from Phase 1
 
@@ -561,7 +577,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] Set `NODE_ENV=production`, and make sure `FRONTEND_URL` or `CORS_ORIGINS` names the live site. Browsers on any other address are now blocked.
 - [ ] Check that rate limits see visitors' real addresses. Set `TRUST_PROXY_HOPS` if the host uses more than one proxy.
 - [ ] Back up the database, then run `npm run kt:remove-unpublished-grades` once. It removes the effect of grades recorded before results were published.
-- [ ] Mastery scores built from quizzes taken before this phase still count each answer twice. Decide in Phase 5 whether to rebuild them.
+- [x] Mastery scores built from quizzes taken before this phase still count each answer twice. Decided in Phase 5: `npm run kt:recalculate` removes the second copies and rebuilds the scores (see its follow-up).
 
 ### Follow-up from Phase 3
 
@@ -571,7 +587,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 ### Follow-up from Phase 4
 
 - [ ] After deploying: back up the database, then run `npm run chunks:reembed` once in `backend/`. It records the embedding model of older chunks. The site works without it.
-- [ ] Phase 5: create chunks for synthetic materials with `createChunks()` from `services/materialChunks.js`, so they carry the same details as uploads.
+- [x] Phase 5: create chunks for synthetic materials with `createChunks()` from `services/materialChunks.js`, so they carry the same details as uploads.
 
 ### Follow-up from Phase 2
 

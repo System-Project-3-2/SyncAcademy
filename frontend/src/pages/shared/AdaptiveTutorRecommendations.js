@@ -38,6 +38,7 @@ import { useAuth } from '../../hooks';
 import enrollmentService from '../../services/enrollmentService';
 import materialService from '../../services/materialService';
 import ktService from '../../services/ktService';
+import { describeActions } from '../../utils/describeActions';
 
 const AdaptiveTutorRecommendations = () => {
   const theme = useTheme();
@@ -67,13 +68,6 @@ const AdaptiveTutorRecommendations = () => {
     if (score >= 0.75) return 'error';
     if (score >= 0.55) return 'warning';
     return 'default';
-  };
-
-  const formatDriverLabel = (driver) => {
-    if (driver === 'topic_weakness_alignment') return 'Targets weak topics';
-    if (driver === 'material_relevance_score') return 'Material relevance';
-    if (driver === 'confidence_support') return 'Confidence support';
-    return String(driver || '').replace(/_/g, ' ');
   };
 
   const getMatchTone = (score) => {
@@ -290,7 +284,7 @@ const AdaptiveTutorRecommendations = () => {
             severity="info"
             sx={{ mb: 1.5, borderRadius: 2 }}
           >
-            Match % shows how strongly a material fits your weak topics right now. Start with rank #1, then use Quick Check to verify understanding.
+            Match % combines how weak you are on a topic with how sure it is that the material covers it. Start with rank #1, then use Quick Check to verify understanding.
           </Alert>
 
           {insights?.masterySummary && (
@@ -438,7 +432,7 @@ const AdaptiveTutorRecommendations = () => {
 
               <Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
-                  Recommendation Insights
+                  Why These Recommendations
                 </Typography>
                 {(signalSummary.topicsDiscovered || signalSummary.masteryUpdated) && (
                   <Alert severity="success" sx={{ mb: 1, borderRadius: 2 }}>
@@ -451,25 +445,25 @@ const AdaptiveTutorRecommendations = () => {
                   <Stack spacing={1}>
                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                       {globalDrivers.length === 0 && (
-                        <Chip size="small" variant="outlined" label="Explainability appears after more interactions" />
+                        <Chip size="small" variant="outlined" label="Shown when a weak topic has materials" />
                       )}
                       {globalDrivers.slice(0, 3).map((driver) => (
                         <Chip
                           key={driver.driver}
                           size="small"
                           variant="outlined"
-                            label={`${formatDriverLabel(driver.driver)} • ${(Number(driver.meanContribution || 0) * 100).toFixed(1)}%`}
+                            label={`${driver.driver} • ${(Number(driver.meanContribution || 0) * 100).toFixed(1)}%`}
                         />
                       ))}
                     </Stack>
                     <Paper variant="outlined" sx={{ p: 1, borderRadius: 2, bgcolor: alpha(theme.palette.success.main, 0.05) }}>
                       <Typography variant="caption" color="success.dark" sx={{ display: 'block' }}>
-                        Improved actions: {increasedActions.slice(0, 2).map((a) => a.action).join(' | ') || 'N/A'}
+                        Raised your mastery: {describeActions(increasedActions)}
                       </Typography>
                     </Paper>
                     <Paper variant="outlined" sx={{ p: 1, borderRadius: 2, bgcolor: alpha(theme.palette.warning.main, 0.08) }}>
                       <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
-                        Declining actions: {decreasedActions.slice(0, 2).map((a) => a.action).join(' | ') || 'N/A'}
+                        Lowered your mastery: {describeActions(decreasedActions)}
                       </Typography>
                     </Paper>
                   </Stack>

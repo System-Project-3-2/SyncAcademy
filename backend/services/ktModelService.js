@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
+import { MASTERY, MASTERY_VERSION } from "../config/masteryConfig.js";
 import LearningEvent from "../models/learningEventModel.js";
+import { clamp01, RESULT_EVENTS, scoreTopic } from "../utils/ktMasteryEngine.js";
 
 const KT_MODEL_SERVICE_URL = process.env.KT_MODEL_SERVICE_URL || "";
 const KT_MODEL_SERVICE_TIMEOUT_MS = Number(process.env.KT_MODEL_SERVICE_TIMEOUT_MS || 4000);
+// Older results have almost no weight left
+const MAX_RESULTS = 300;
 
 const timeoutFetch = async (url, options = {}) => {
   const controller = new AbortController();
@@ -15,82 +19,16 @@ const timeoutFetch = async (url, options = {}) => {
   }
 };
 
-const normalizeDifficulty = (difficulty) => {
-  if (difficulty === "easy") return 0.9;
-  if (difficulty === "medium") return 1;
-  if (difficulty === "hard") return 1.1;
-  return 1;
-};
-
-const clamp01 = (value) => Math.max(0, Math.min(1, value));
-
-const buildRuleFeatures = (events) => {
-  const questionEvents = events.filter((e) => typeof e.isCorrect === "boolean");
-  const attempts = questionEvents.length;
-  const correctAttempts = questionEvents.filter((e) => e.isCorrect).length;
-  const accuracy = attempts > 0 ? correctAttempts / attempts : 0.5;
-
-  const avgTimeSec =
-    questionEvents.length > 0
-      ? questionEvents.reduce((acc, e) => acc + (e.timeSpentSec || 0), 0) / questionEvents.length
-      : 0;
-
-  const weightedAccuracy =
-    questionEvents.length > 0
-      ? questionEvents.reduce((acc, e) => {
-          const diffWeight = normalizeDifficulty(e.difficulty);
-          const score = e.isCorrect ? 1 : 0;
-          return acc + score / diffWeight;
-        }, 0) / questionEvents.length
-      : 0.5;
-
+/** Score a topic with the formula in utils/ktMasteryEngine.js. */
+export const predictFromEvents = (events) => {
+  const { mastery, confidence, evidence, stats } = scoreTopic(events);
   return {
-    attempts,
-    correctAttempts,
-    accuracy,
-    weightedAccuracy,
-    avgTimeSec,
-  };
-};
-
-const ruleBasedPredict = ({ events }) => {
-  const features = buildRuleFeatures(events);
-  const alpha = Number(process.env.KT_RULE_SMOOTHING_ALPHA || 0.8);
-
-  const timePenalty = features.avgTimeSec > 0 ? Math.min(0.12, features.avgTimeSec / 1500) : 0;
-
-  const instant = clamp01(features.weightedAccuracy - timePenalty);
-  const masteryScore = clamp01(alpha * 0.5 + (1 - alpha) * instant);
-  const confidence = clamp01(Math.min(1, features.attempts / 20));
-
-  return {
-    masteryScore,
-    weaknessScore: 1 - masteryScore,
+    masteryScore: mastery,
     confidence,
-    modelVersion: "rule-baseline-v1",
+    modelVersion: MASTERY_VERSION,
     sourceModelType: "rule",
-    stats: {
-      attempts: features.attempts,
-      correctAttempts: features.correctAttempts,
-      avgTimeSec: Number(features.avgTimeSec.toFixed(2)),
-      // Backward-compatible field retained for existing consumers.
-      hintRate: 0,
-    },
-    explanation: {
-      topDrivers: [
-        {
-          name: "topic_accuracy",
-          impact: Number((features.accuracy - 0.5).toFixed(4)),
-          value: Number(features.accuracy.toFixed(4)),
-        },
-        {
-          name: "avg_time_penalty",
-          impact: Number((-timePenalty).toFixed(4)),
-          value: Number(features.avgTimeSec.toFixed(2)),
-        },
-      ],
-      reason: "Rule-based fallback used because Python KT service is unavailable.",
-    },
+    stats,
+    explanation: { ...MASTERY, evidence: Number(evidence.toFixed(4)) },
   };
 };
 
@@ -108,21 +46,24 @@ const mapEventsForModel = (events) =>
     hintUsed: e.hintUsed,
   }));
 
-export const predictTopicMastery = async ({ studentId, courseId, topicId, limit = 50 }) => {
-  const events = await LearningEvent.find({
+/** The results that a topic's score is calculated from, newest first. */
+export const findResults = ({ studentId, courseId, topicId }) =>
+  LearningEvent.find({
     student: studentId,
     course: courseId,
     topicId,
+    eventType: { $in: RESULT_EVENTS },
   })
-    .sort({ eventTimestamp: -1 })
-    .limit(limit)
+    .sort({ eventTimestamp: -1, _id: -1 })
+    .limit(MAX_RESULTS)
     .lean();
 
-  const chronological = [...events].reverse();
-
-  if (!KT_MODEL_SERVICE_URL) {
-    return ruleBasedPredict({ events: chronological });
-  }
+/** @returns {Promise<object|null>} The prediction, or null if the student has no results yet. */
+export const predictTopicMastery = async ({ studentId, courseId, topicId }) => {
+  const events = await findResults({ studentId, courseId, topicId });
+  const ownPrediction = predictFromEvents(events);
+  if (!ownPrediction.stats.attempts) return null;
+  if (!KT_MODEL_SERVICE_URL) return ownPrediction;
 
   try {
     const response = await timeoutFetch(`${KT_MODEL_SERVICE_URL}/predict/topic-mastery`, {
@@ -132,26 +73,22 @@ export const predictTopicMastery = async ({ studentId, courseId, topicId, limit 
         studentId,
         courseId,
         topicId,
-        events: mapEventsForModel(chronological),
+        events: mapEventsForModel(events.reverse()),
       }),
     });
-
-    if (!response.ok) {
-      throw new Error(`Python service responded with status ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`Python service responded with status ${response.status}`);
 
     const payload = await response.json();
     return {
-      masteryScore: clamp01(Number(payload.masteryScore ?? 0.5)),
-      weaknessScore: clamp01(Number(payload.weaknessScore ?? 0.5)),
-      confidence: clamp01(Number(payload.confidence ?? 0)),
+      masteryScore: clamp01(payload.masteryScore ?? 0.5),
+      confidence: clamp01(payload.confidence ?? 0),
       modelVersion: payload.modelVersion || "python-kt-service",
       sourceModelType: payload.sourceModelType || "xgboost",
-      stats: payload.stats || {},
+      stats: { ...ownPrediction.stats, ...payload.stats },
       explanation: payload.explanation || {},
     };
   } catch (error) {
     console.warn("[KT] Python service fallback:", error.message);
-    return ruleBasedPredict({ events: chronological });
+    return ownPrediction;
   }
 };

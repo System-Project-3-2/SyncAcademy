@@ -144,6 +144,9 @@ export const TopicTaxonomy = await model("topicTaxonomy");
 export const Quiz = await model("quiz");
 export const Assignment = await model("assignment");
 export const Submission = await model("submission");
+export const QuizAttempt = await model("quizAttempt");
+export const SyntheticDataset = await model("syntheticDataset");
+export const SyntheticLearner = await model("syntheticLearner");
 
 export const api = request(app);
 export const PASSWORD = "correct-password";

@@ -287,12 +287,21 @@ const UploadMaterial = () => {
         });
       }, 200);
 
-      await materialService.uploadMaterial(uploadData);
+      const uploaded = await materialService.uploadMaterial(uploadData);
       
       clearInterval(progressInterval);
       setUploadProgress(100);
       
       toast.success('Material uploaded successfully!');
+      if (!selectedTopics.length) {
+        const suggested = (uploaded?.topicTags || []).map((tag) => tag.topicId);
+        toast(
+          suggested.length
+            ? `Suggested topics: ${suggested.join(', ')}. Check them with "View tags" on the material.`
+            : 'No topic was found in this file. Edit the material to add one, so it can be recommended.',
+          { icon: '🏷️', duration: 7000 }
+        );
+      }
       
       // Navigate back after short delay
       setTimeout(() => {
@@ -431,7 +440,7 @@ const UploadMaterial = () => {
                 Topic Tagging
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Select existing topics for this course or type a new topic name. New topics will be normalized and added automatically.
+                Select existing topics for this course or type a new topic name. If you choose none, topics found in the file are suggested for you to check.
               </Typography>
             </Box>
 

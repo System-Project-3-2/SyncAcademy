@@ -27,6 +27,7 @@ import {
   ThumbUp as HelpfulIcon,
   VisibilityOff as DismissIcon,
 } from '@mui/icons-material';
+import { describeActions } from '../../../utils/describeActions';
 
 const AdaptiveTutorPanel = ({
   theme,
@@ -234,7 +235,7 @@ const AdaptiveTutorPanel = ({
 
             <Box>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
-                Recommendation Insights
+                Why These Recommendations
               </Typography>
               {explainabilityLoading ? (
                 <LinearProgress sx={{ borderRadius: 2 }} />
@@ -242,25 +243,25 @@ const AdaptiveTutorPanel = ({
                 <Stack spacing={1}>
                   <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                     {globalDrivers.length === 0 && (
-                      <Chip size="small" variant="outlined" label="Explainability appears after more interactions" />
+                      <Chip size="small" variant="outlined" label="Shown when a weak topic has materials" />
                     )}
                     {globalDrivers.slice(0, 3).map((driver) => (
                       <Chip
                         key={driver.driver}
                         size="small"
                         variant="outlined"
-                        label={`${driver.driver.replace(/_/g, ' ')} • ${(Number(driver.meanContribution || 0) * 100).toFixed(1)}%`}
+                        label={`${driver.driver} • ${(Number(driver.meanContribution || 0) * 100).toFixed(1)}%`}
                       />
                     ))}
                   </Stack>
                   <Paper variant="outlined" sx={{ p: 1, borderRadius: 2, bgcolor: alpha(theme.palette.success.main, 0.05) }}>
                     <Typography variant="caption" color="success.dark" sx={{ display: 'block' }}>
-                      Improved actions: {increasedActions.slice(0, 2).map((a) => a.action).join(' | ') || 'N/A'}
+                      Raised your mastery: {describeActions(increasedActions)}
                     </Typography>
                   </Paper>
                   <Paper variant="outlined" sx={{ p: 1, borderRadius: 2, bgcolor: alpha(theme.palette.warning.main, 0.08) }}>
                     <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
-                      Declining actions: {decreasedActions.slice(0, 2).map((a) => a.action).join(' | ') || 'N/A'}
+                      Lowered your mastery: {describeActions(decreasedActions)}
                     </Typography>
                   </Paper>
                 </Stack>

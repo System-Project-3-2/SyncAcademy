@@ -4,6 +4,7 @@ import { deleteFile, isLocalFile, saveFile, signLocalFile } from "../utils/fileS
 
 import MaterialChunk from "../models/materialChunkModel.js";
 import { createChunks, isSupportedFile, readMaterialFile } from "../services/materialChunks.js";
+import { inferTopicTagsFromText } from "../services/topicTaggingService.js";
 import { forgetMaterial } from "../services/retrieval/index.js";
 
 import cloudinary from "../config/cloudinary.js";
@@ -177,6 +178,19 @@ export const uploadMaterial = async (req, res) => {
       userId: req.user._id,
     });
 
+    // The teacher's own choice counts. Without one, topics are suggested for review.
+    const textContent = document.pages.join("\n").trim();
+    const chosenTags = normalizeTopicTags([...explicitTopicTags, ...selectedOrCreatedTopicTags]);
+    const topicTags = chosenTags.length
+      ? chosenTags
+      : (
+          await inferTopicTagsFromText({
+            text: `${title || ""}\n${textContent}`,
+            courseId: course._id,
+            taggedBy: req.user._id,
+          })
+        ).tags;
+
     const material = {
       title: title || "",
       courseTitle,
@@ -184,8 +198,8 @@ export const uploadMaterial = async (req, res) => {
       type,
       fileUrl,
       originalFileName: file.originalname,
-      textContent: document.pages.join("\n").trim(),
-      topicTags: normalizeTopicTags([...explicitTopicTags, ...selectedOrCreatedTopicTags]),
+      textContent,
+      topicTags,
       uploadedBy: req.user._id,
     };
 

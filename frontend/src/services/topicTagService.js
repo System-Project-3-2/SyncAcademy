@@ -27,6 +27,17 @@ const topicTagService = {
   },
 
   /**
+   * Set the topics of a material, as decided by its teacher
+   * @param {string} materialId
+   * @param {Array<{topicId: string}>} topicTags
+   * @returns {Promise}
+   */
+  setMaterialTags: async (materialId, topicTags) => {
+    const response = await api.put(`/topic-tags/materials/${materialId}/topic-tags`, { topicTags });
+    return response.data;
+  },
+
+  /**
    * Auto-tag a material from its content
    * @param {string} materialId
    * @returns {Promise}

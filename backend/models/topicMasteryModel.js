@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import mongoose from "mongoose";
+import { MASTERY_VERSION } from "../config/masteryConfig.js";
 
 const topicMasterySchema = new mongoose.Schema(
   {
@@ -48,7 +49,7 @@ const topicMasterySchema = new mongoose.Schema(
     },
     modelVersion: {
       type: String,
-      default: "rule-baseline-v1",
+      default: MASTERY_VERSION,
       trim: true,
     },
     sourceModelType: {
@@ -64,7 +65,7 @@ const topicMasterySchema = new mongoose.Schema(
       attempts: { type: Number, default: 0, min: 0 },
       correctAttempts: { type: Number, default: 0, min: 0 },
       avgTimeSec: { type: Number, default: 0, min: 0 },
-      hintRate: { type: Number, default: 0, min: 0, max: 1 },
+      averageScore: { type: Number, default: 0, min: 0, max: 1 },
     },
     explanation: {
       type: mongoose.Schema.Types.Mixed,

@@ -14,6 +14,7 @@ import {
   validateQuizTopicTagsForPublish,
 } from "../utils/topicTagValidation.js";
 import { sanitizeQuestionTopicTags } from "../utils/quizTopicTags.js";
+import { inferTopicTagsFromText, loadTopics } from "../services/topicTaggingService.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 
 const ENFORCE_QUIZ_TOPIC_TAGS_ON_PUBLISH =
@@ -89,6 +90,7 @@ export const generateQuiz = async (req, res) => {
       count,
       diff,
       materialId || null,
+      { courseId, taggedBy: req.user._id },
     );
 
     const sanitizedQuestions = (questions || []).map((q, index) => {
@@ -107,6 +109,7 @@ export const generateQuiz = async (req, res) => {
         explanation: q.explanation ? String(q.explanation).trim() : "",
         difficulty: ["easy", "medium", "hard"].includes(q.difficulty) ? q.difficulty : diff,
         sourceChunk: q.sourceChunk ? String(q.sourceChunk) : "",
+        sourceMaterial: q.sourceMaterial,
         topicTags: sanitizeQuestionTopicTags(q, req.user._id),
       };
     });
@@ -501,12 +504,17 @@ export const publishQuiz = async (req, res) => {
     let validationWarning = null;
 
     if (requestedPublish) {
-      (quiz.questions || []).forEach((question, index) => {
-        const existing = normalizeTopicTags(question.topicTags || []);
-        if (!existing.length) {
-          quiz.questions[index].topicTags = sanitizeQuestionTopicTags(question, req.user._id);
-        }
-      });
+      const topics = await loadTopics(quiz.course);
+      for (const question of quiz.questions) {
+        if (normalizeTopicTags(question.topicTags).length) continue;
+        const { tags } = await inferTopicTagsFromText({
+          text: `${question.questionText}\n${question.explanation}`,
+          limit: 1,
+          taggedBy: req.user._id,
+          topics,
+        });
+        question.topicTags = tags;
+      }
 
       const validation = validateQuizTopicTagsForPublish(quiz);
       if (!validation.ok) {

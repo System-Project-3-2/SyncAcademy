@@ -57,6 +57,7 @@ const MaterialCardItem = ({ material, userRole, currentUserId, onDelete, onEdit,
   const canEdit = userRole === 'admin' || (userRole === 'teacher' && isOwner);
   const canDelete = userRole === 'admin' || (userRole === 'teacher' && isOwner);
   const isReadOnly = userRole === 'student';
+  const needsReview = canEdit && material.topicTags?.some((tag) => tag.source === 'auto');
   const topicTagCount = Array.isArray(material.topicTags) ? material.topicTags.length : 0;
 
   return (
@@ -177,7 +178,7 @@ const MaterialCardItem = ({ material, userRole, currentUserId, onDelete, onEdit,
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
           <TagsIcon sx={{ fontSize: 14, color: 'text.disabled' }} />
           <Typography variant="caption" color="text.disabled">
-            {topicTagCount} tag{topicTagCount === 1 ? '' : 's'}
+            {topicTagCount} tag{topicTagCount === 1 ? '' : 's'}{needsReview && ' • suggested, please check'}
           </Typography>
         </Box>
       </CardContent>

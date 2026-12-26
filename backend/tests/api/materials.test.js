@@ -250,3 +250,24 @@ test("old chats are listed, opened and deleted by their owner", async () => {
   assert.equal((await as(student).delete("/api/chat/sessions")).status, 200);
   assert.deepEqual(await list(student), []);
 });
+
+test("topics are suggested when a teacher uploads a file without choosing any", async () => {
+  const lab = await createCourse(teacher);
+  await as(teacher).post("/api/topic-tags/taxonomy", {
+    courseId: lab._id,
+    unitId: "u",
+    unitName: "U",
+    topicName: "Heaps",
+  });
+  const tagsOf = async (fields) =>
+    (await upload(teacher, "heaps.pdf", { courseNo: lab.courseNo, ...fields })).body.topicTags.map(
+      (tag) => [tag.topicId, tag.source],
+    );
+  assert.deepEqual(await tagsOf({}), [["heaps", "auto"]]);
+  assert.deepEqual(await tagsOf({ topicTags: "Memory" }), [["memory", "manual"]]);
+  assert.deepEqual(
+    (await upload(teacher, "heaps.pdf")).body.topicTags.filter((t) => t.topicId === "heaps"),
+    [],
+    "a course only gets its own topics",
+  );
+});

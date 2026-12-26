@@ -2,7 +2,6 @@
 import Assignment from "../models/assignmentModel.js";
 import LearningEvent from "../models/learningEventModel.js";
 import Submission from "../models/submissionModel.js";
-import TopicMastery from "../models/topicMasteryModel.js";
 import { inferTopicTagsFromText } from "./topicTaggingService.js";
 import { clamp01 } from "../utils/ktMasteryEngine.js";
 import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
@@ -47,6 +46,7 @@ const recordGrade = async (assignment, submission) => {
               subtopicId: tag.subtopicId || "",
               sourceType: "assignment",
               questionId: null,
+              // Mastery uses the fraction. This is only a summary for reports.
               isCorrect: normalizedScore >= 0.5,
               rawScore: submission.grade,
               normalizedScore,
@@ -94,15 +94,11 @@ export const removeAssignmentSignals = async (assignment) => {
   for (const {
     _id: { student, topicId },
   } of affected) {
-    // Start again: the stored score was smoothed from values that included the grade
-    await TopicMastery.deleteOne({ student, course: assignment.course, topicId });
-    if (await LearningEvent.exists({ student, course: assignment.course, topicId })) {
-      await refreshTopicMasteryForTopics({
-        studentId: student,
-        courseId: assignment.course,
-        topicIds: [topicId],
-      });
-    }
+    await refreshTopicMasteryForTopics({
+      studentId: student,
+      courseId: assignment.course,
+      topicIds: [topicId],
+    });
   }
 };
 

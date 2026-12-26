@@ -15,6 +15,9 @@ export const normalizeTopicName = (value = "") =>
 export const toTopicSlug = (value = "") =>
   normalizeTopicName(value).replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 
+/** Older versions saved this as the topic of questions they couldn't tag. */
+export const isUnknownTopic = (topicId) => toTopicSlug(topicId) === "unknown-topic";
+
 export const normalizeTopicTags = (topicTags = []) => {
   if (!Array.isArray(topicTags)) return [];
 
@@ -49,7 +52,7 @@ export const normalizeTopicTags = (topicTags = []) => {
         taggedAt: tag.taggedAt ? new Date(tag.taggedAt) : new Date(),
       };
     })
-    .filter(Boolean);
+    .filter((tag) => tag && !isUnknownTopic(tag.topicId));
 
   const map = new Map();
   for (const tag of normalized) {

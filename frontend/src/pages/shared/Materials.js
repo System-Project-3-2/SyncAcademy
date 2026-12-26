@@ -619,6 +619,8 @@ const Materials = () => {
         open={tagsDialog.open}
         material={tagsDialog.material}
         onClose={() => setTagsDialog({ open: false, material: null })}
+        canReview={userRole === 'admin' || (userRole === 'teacher' && tagsDialog.material?.uploadedBy?._id === currentUserId)}
+        onReviewed={fetchMaterials}
       />
 
       {/* Preview Dialog */}

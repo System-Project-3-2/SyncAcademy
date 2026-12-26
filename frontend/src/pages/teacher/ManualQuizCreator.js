@@ -41,6 +41,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks';
 import { quizService, courseService, materialService, topicTagService } from '../../services';
 import { PageHeader, LoadingSpinner } from '../../components';
+import { warnAboutMissingTopics } from '../../utils/topicWarnings';
 
 const emptyQuestion = () => ({
   questionText: '',
@@ -239,7 +240,7 @@ const ManualQuizCreator = () => {
   const handlePublish = async () => {
     try {
       setPublishing(true);
-      await quizService.publishQuiz(quiz._id, true);
+      warnAboutMissingTopics(await quizService.publishQuiz(quiz._id, true));
       toast.success('Quiz published! Students can now take it.');
       navigate(`/${user.role}/courses/${quiz.course._id || quiz.course}/quizzes`);
     } catch (err) {

@@ -131,7 +131,7 @@ def time_split(df: pd.DataFrame):
 
 
 def select_features(df: pd.DataFrame):
-    drop = {"label_nextCorrect", "eventTimestamp", "questionId"}
+    drop = {"label_nextCorrect", "eventTimestamp", "questionId", "synthetic"}
     features = [c for c in df.columns if c not in drop]
     categorical = [c for c in features if df[c].dtype == "object"]
     numeric = [c for c in features if c not in categorical]

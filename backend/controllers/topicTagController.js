@@ -10,7 +10,11 @@ import {
   buildTopicCoverageReport,
   toTopicSlug,
 } from "../utils/topicTagValidation.js";
-import { inferTopicTagsFromText, mergeTopicTags } from "../services/topicTaggingService.js";
+import {
+  inferTopicTagsFromText,
+  loadTopics,
+  mergeTopicTags,
+} from "../services/topicTaggingService.js";
 
 const sanitizeIncomingTopicTags = (topicTags, userId, source = "manual") =>
   normalizeTopicTags(
@@ -173,6 +177,7 @@ export const autoTagQuiz = async (req, res) => {
     const allowed = await canManageCourse(req.user._id, quiz.course, req.user.role);
     if (!allowed) return res.status(403).json({ message: "Access denied" });
 
+    const topics = await loadTopics(quiz.course);
     let updatedQuestions = 0;
     const ambiguityRefs = [];
 
@@ -181,8 +186,8 @@ export const autoTagQuiz = async (req, res) => {
       const payloadText = `${question.questionText || ""}\n${question.explanation || ""}`;
       const inference = await inferTopicTagsFromText({
         text: payloadText,
-        courseId: quiz.course,
         taggedBy: req.user._id,
+        topics,
       });
 
       const merged = mergeTopicTags({

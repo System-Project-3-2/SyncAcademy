@@ -1,28 +1,29 @@
 // SPDX-License-Identifier: MIT
+import mongoose from "mongoose";
+import {
+  MASTERY,
+  RECOMMENDATION_TOPICS,
+  RECOMMENDATIONS_PER_TOPIC,
+} from "../config/masteryConfig.js";
 import LearningEvent from "../models/learningEventModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
-import Material from "../models/materialModel.js";
-import Course from "../models/courseModel.js";
-import mongoose from "mongoose";
 import { buildFeatureRows, summarizeFeatureRows } from "../utils/ktFeaturePipeline.js";
+import { deriveWeaknessReasonCodes, RESULT_EVENTS } from "../utils/ktMasteryEngine.js";
 import {
-  deriveWeaknessReasonCodes,
-  buildMaterialRecommendation,
-  rankTopRecommendations,
-} from "../utils/ktMasteryEngine.js";
-import {
-  buildTabularGlobalExplanation,
-  buildTabularLocalExplanation,
-  buildSequenceContributionTrace,
+  explainMastery,
+  summarizeActions,
   summarizeRecommendationDrivers,
-  buildTopActionSummary,
 } from "../utils/ktExplainability.js";
 import {
-  getTopicBasedRecommendations,
   canRequesterAccessRecommendations,
+  newestMaterials,
+  recommendForStudent,
+  selectWeakTopics,
 } from "../services/recommendationService.js";
+import { findResults } from "../services/ktModelService.js";
 import { refreshTopicMasteryForTopics } from "../utils/ktSignalSync.js";
 import { canAccessCourse } from "../utils/courseAccess.js";
+import { toTopicSlug } from "../utils/topicTagValidation.js";
 
 const paginateItems = (items, page = 1, limit = 10) => {
   const safePage = Math.max(1, Number(page || 1));
@@ -68,50 +69,26 @@ const enrichWeakTopics = (items) =>
     }),
   }));
 
-const buildRecommendationsForCourse = ({
-  materials,
-  weakTopics,
-  topicLimit = 3,
-  perTopic = 3,
-  topN = 3,
-}) => {
-  const seenMaterialIds = new Set();
-  const recommendations = [];
+/** A whole number from the query string, kept within limits. */
+const readNumber = (value, fallback, max, min = 1) =>
+  Math.max(min, Math.min(Math.trunc(Number(value)) || fallback, max));
 
-  for (const topic of weakTopics.slice(0, topicLimit)) {
-    const ranked = materials
-      .map((m) =>
-        buildMaterialRecommendation({
-          material: m,
-          topic,
-          seenMaterialIds,
-        }),
-      )
-      .sort((a, b) => b.score - a.score)
-      .slice(0, perTopic)
-      .map((item) => {
-        seenMaterialIds.add(String(item.materialId));
-        return item;
-      });
+const sendFailure = (res, error) =>
+  res.status(Number(error?.status || 500)).json({ message: error.message });
 
-    recommendations.push(...ranked);
-  }
+const average = (rows, field) =>
+  rows.length ? rows.reduce((sum, row) => sum + Number(row[field] || 0), 0) / rows.length : 0;
 
-  return rankTopRecommendations({
-    candidates: recommendations,
-    topN,
-  });
-};
-
-/** Topics this student has events for in the course. */
+/** Topics this student has results for in the course. */
 const findObservedTopics = (studentId, courseId) =>
   LearningEvent.distinct("topicId", {
     student: studentId,
     course: courseId,
+    eventType: { $in: RESULT_EVENTS },
     topicId: { $nin: [null, ""] },
   });
 
-/** Score topics that have events but no mastery record yet. */
+/** Score topics that have results but no mastery record yet. */
 const ensureMasteryFromObservedEvents = async ({ studentId, courseId }) => {
   const [observed, known] = await Promise.all([
     findObservedTopics(studentId, courseId),
@@ -165,7 +142,16 @@ export const predictMyTopicMastery = async (req, res) => {
       courseId,
       topicIds: [topicId],
     });
-    res.json(record);
+    res.json(
+      record || {
+        topicId,
+        masteryScore: MASTERY.priorMean,
+        weaknessScore: 1 - MASTERY.priorMean,
+        confidence: 0,
+        stats: { attempts: 0 },
+        message: "No results on this topic yet",
+      },
+    );
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -181,16 +167,7 @@ export const getMyMasteryByCourse = async (req, res) => {
       .sort({ weaknessScore: -1, topicId: 1 })
       .lean();
 
-    const withReasons = items.map((item) => ({
-      ...item,
-      reasonCodes: deriveWeaknessReasonCodes({
-        masteryScore: item.masteryScore,
-        confidence: item.confidence,
-        stats: item.stats || {},
-      }),
-    }));
-
-    res.json(withReasons);
+    res.json(enrichWeakTopics(items));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -199,19 +176,9 @@ export const getMyMasteryByCourse = async (req, res) => {
 export const getMyWeakTopics = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const limit = Math.max(1, Math.min(Number(req.query.limit || 5), 20));
-
-    const items = await TopicMastery.find({
-      student: req.user._id,
-      course: courseId,
-    })
-      .sort({ weaknessScore: -1, confidence: -1 })
-      .limit(limit)
-      .lean();
-
-    const enriched = enrichWeakTopics(items);
-
-    res.json(enriched);
+    const limit = readNumber(req.query.limit, 5, 20);
+    const items = await TopicMastery.find({ student: req.user._id, course: courseId }).lean();
+    res.json(enrichWeakTopics(selectWeakTopics(items).slice(0, limit)));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -220,78 +187,47 @@ export const getMyWeakTopics = async (req, res) => {
 export const getMyMaterialRecommendations = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const topicLimit = Math.max(1, Math.min(Number(req.query.topicLimit || 3), 10));
-    const perTopic = Math.max(1, Math.min(Number(req.query.perTopic || 3), 5));
-    const topN = Math.max(1, Math.min(Number(req.query.topN || 3), 10));
-    const page = Math.max(1, Number(req.query.page || 1));
-    const limit = Math.max(1, Math.min(Number(req.query.limit || topN), 20));
+    const topicLimit = readNumber(req.query.topicLimit, RECOMMENDATION_TOPICS, 20);
+    const perTopic = readNumber(req.query.perTopic, RECOMMENDATIONS_PER_TOPIC, 5);
+    const topN = readNumber(req.query.topN, 3, 10);
 
     const syncSummary = await ensureMasteryFromObservedEvents({
       studentId: req.user._id,
       courseId,
     });
-
-    const weakTopics = await TopicMastery.find({
-      student: req.user._id,
-      course: courseId,
-    })
-      .sort({ weaknessScore: -1, confidence: -1 })
-      .limit(topicLimit)
-      .lean();
-
-    const course = await Course.findById(courseId).select("courseNo").lean();
-    if (!course?.courseNo) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-
-    const materials = await Material.find({ courseNo: course.courseNo })
-      .select("title type fileUrl textContent courseNo courseTitle topicTags")
-      .lean();
-
-    if (!weakTopics.length) {
-      return res.json({
-        weakTopics: [],
-        recommendations: [],
-        message:
-          "No mastery records found yet. Complete a quiz or submit an assignment with topic tags to generate recommendations.",
-        signalSummary: {
-          topicsDiscovered: syncSummary.topicsDiscovered,
-          masteryUpdated: syncSummary.masteryUpdated,
-          materialsAvailable: materials.length,
-        },
-      });
-    }
-
-    const topRecommendations = buildRecommendationsForCourse({
-      materials,
-      weakTopics,
+    const { recommendations, weakTopics, materials } = await recommendForStudent({
+      userId: req.user._id,
+      courseId,
+      limit: topN,
       topicLimit,
       perTopic,
-      topN,
     });
-
-    const weakTopicsWithReasons = enrichWeakTopics(weakTopics);
-    const pagedRecommendations = paginateItems(topRecommendations, page, limit);
+    const paged = paginateItems(
+      recommendations,
+      readNumber(req.query.page, 1, Infinity),
+      readNumber(req.query.limit, topN, 20),
+    );
 
     res.json({
-      weakTopics: weakTopicsWithReasons,
-      recommendations: pagedRecommendations.data,
-      pagination: pagedRecommendations.pagination,
-      metadata: {
-        topN,
-        topicLimit,
-        perTopic,
-      },
+      weakTopics: enrichWeakTopics(weakTopics.slice(0, topicLimit)),
+      recommendations: paged.data,
+      pagination: paged.pagination,
+      ...(weakTopics.length
+        ? {}
+        : {
+            message:
+              "No weak topics found. Recommendations follow quizzes and graded assignments that show a weak topic.",
+          }),
+      metadata: { topN, topicLimit, perTopic },
       signalSummary: {
-        topicsDiscovered: syncSummary.topicsDiscovered,
-        masteryUpdated: syncSummary.masteryUpdated,
+        ...syncSummary,
         materialsAvailable: materials.length,
-        weakTopicsConsidered: weakTopics.length,
-        recommendationsBuilt: pagedRecommendations.data.length,
+        weakTopicsConsidered: Math.min(weakTopics.length, topicLimit),
+        recommendationsBuilt: paged.data.length,
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -311,20 +247,29 @@ export const getRecommendationsByUserAndCourse = async (req, res) => {
       return res.status(403).json({ message: "You do not have access to this course" });
     }
 
-    const payload = await getTopicBasedRecommendations({
+    const { recommendations, weakTopics, materials, topicNames } = await recommendForStudent({
       userId,
       courseId,
       limit,
     });
+    const items = recommendations.length ? recommendations : newestMaterials(materials, limit);
 
-    // Strict response contract for compatibility endpoint.
+    // This endpoint keeps the field names it has always had
     res.json({
-      recommendations: payload.recommendations,
-      weakTopics: payload.weakTopics,
+      recommendations: items.map(({ materialId, title, score, matchedTopics, topics }) => ({
+        materialId,
+        title,
+        matchScore: score,
+        matchedTopics,
+        topics,
+      })),
+      weakTopics: weakTopics.map((row) => ({
+        topic: topicNames.get(toTopicSlug(row.topicId)) || row.topicId,
+        accuracy: Number(row.masteryScore.toFixed(4)),
+      })),
     });
   } catch (error) {
-    const status = Number(error?.status || 500);
-    res.status(status).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -346,195 +291,104 @@ export const runBackfillMasteryForCourse = async (req, res) => {
 export const getMyLearningInsights = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const weakLimit = Math.max(1, Math.min(Number(req.query.weakLimit || 5), 20));
-    const recommendationTopN = Math.max(1, Math.min(Number(req.query.topN || 3), 20));
-    const recommendationPage = Math.max(1, Number(req.query.page || 1));
-    const recommendationLimit = Math.max(
-      1,
-      Math.min(Number(req.query.limit || recommendationTopN), 20),
-    );
-    const perTopic = Math.max(1, Math.min(Number(req.query.perTopic || 3), 5));
+    const student = req.user._id;
+    const weakLimit = readNumber(req.query.weakLimit, 5, 20);
+    const topN = readNumber(req.query.topN, 3, 20);
 
-    const [course, allTopics] = await Promise.all([
-      Course.findById(courseId).select("courseNo courseTitle").lean(),
-      TopicMastery.find({ student: req.user._id, course: courseId })
-        .sort({ weaknessScore: -1, confidence: -1 })
-        .lean(),
-    ]);
-
-    if (!course?.courseNo) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-
-    const syncSummary = await ensureMasteryFromObservedEvents({
-      studentId: req.user._id,
-      courseId,
-    });
-
-    const refreshedTopics =
-      syncSummary.masteryUpdated > 0
-        ? await TopicMastery.find({ student: req.user._id, course: courseId })
-            .sort({ weaknessScore: -1, confidence: -1 })
-            .lean()
-        : allTopics;
-
-    const weakTopics = enrichWeakTopics(refreshedTopics.slice(0, weakLimit));
-
-    const materials = await Material.find({ courseNo: course.courseNo })
-      .select("title type fileUrl textContent courseNo courseTitle topicTags")
-      .lean();
-
-    const allRecommendations = buildRecommendationsForCourse({
-      materials,
-      weakTopics,
-      topicLimit: weakLimit,
-      perTopic,
-      topN: recommendationTopN,
-    });
-    const pagedRecommendations = paginateItems(
-      allRecommendations,
-      recommendationPage,
-      recommendationLimit,
-    );
-
-    const avgMastery = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.masteryScore || 0), 0) /
-        refreshedTopics.length
-      : 0;
-    const avgConfidence = refreshedTopics.length
-      ? refreshedTopics.reduce((acc, row) => acc + Number(row.confidence || 0), 0) /
-        refreshedTopics.length
-      : 0;
-
-    const payload = {
-      course: {
+    const syncSummary = await ensureMasteryFromObservedEvents({ studentId: student, courseId });
+    const [{ recommendations, weakTopics, course }, allTopics] = await Promise.all([
+      recommendForStudent({
+        userId: student,
         courseId,
-        courseNo: course.courseNo,
-        courseTitle: course.courseTitle,
-      },
+        limit: topN,
+        perTopic: readNumber(req.query.perTopic, RECOMMENDATIONS_PER_TOPIC, 5),
+      }),
+      TopicMastery.find({ student, course: courseId }).lean(),
+    ]);
+    const shownTopics = enrichWeakTopics(weakTopics.slice(0, weakLimit));
+    const paged = paginateItems(
+      recommendations,
+      readNumber(req.query.page, 1, Infinity),
+      readNumber(req.query.limit, topN, 20),
+    );
+    const overallMastery = average(allTopics, "masteryScore");
+
+    res.json({
+      course: { courseId, courseNo: course.courseNo, courseTitle: course.courseTitle },
       generatedAt: new Date().toISOString(),
       masterySummary: {
-        totalTopics: refreshedTopics.length,
-        overallMastery: Number(avgMastery.toFixed(4)),
-        overallWeakness: Number((1 - avgMastery).toFixed(4)),
-        averageConfidence: Number(avgConfidence.toFixed(4)),
-        highRiskTopics: refreshedTopics.filter((row) => Number(row.weaknessScore || 0) >= 0.65)
-          .length,
+        totalTopics: allTopics.length,
+        overallMastery: Number(overallMastery.toFixed(4)),
+        overallWeakness: Number((1 - overallMastery).toFixed(4)),
+        averageConfidence: Number(average(allTopics, "confidence").toFixed(4)),
+        highRiskTopics: allTopics.filter((row) => row.weaknessScore >= 0.65).length,
       },
-      confidenceBands: buildConfidenceBands(refreshedTopics),
-      signalSummary: {
-        topicsDiscovered: syncSummary.topicsDiscovered,
-        masteryUpdated: syncSummary.masteryUpdated,
-        totalSignals: syncSummary.topicsDiscovered,
-      },
+      confidenceBands: buildConfidenceBands(allTopics),
+      signalSummary: { ...syncSummary, totalSignals: syncSummary.topicsDiscovered },
       weakTopics: {
-        items: weakTopics,
+        items: shownTopics,
         pagination: {
           page: 1,
           limit: weakLimit,
-          total: refreshedTopics.length,
-          pages: Math.max(1, Math.ceil(refreshedTopics.length / weakLimit)),
+          total: weakTopics.length,
+          pages: Math.max(1, Math.ceil(weakTopics.length / weakLimit)),
         },
       },
-      recommendations: {
-        items: pagedRecommendations.data,
-        pagination: pagedRecommendations.pagination,
-      },
+      recommendations: { items: paged.data, pagination: paged.pagination },
       explanationDetails: {
-        weakTopicReasonCodes: weakTopics.map((item) => ({
-          topicId: item.topicId,
-          reasonCodes: item.reasonCodes || [],
+        weakTopicReasonCodes: shownTopics.map(({ topicId, reasonCodes }) => ({
+          topicId,
+          reasonCodes,
         })),
       },
-    };
-
-    res.json(payload);
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
 export const getMyExplainabilityByCourse = async (req, res) => {
   try {
     const { courseId } = req.params;
-    const weakLimit = Math.max(1, Math.min(Number(req.query.weakLimit || 5), 20));
-    const recommendationTopN = Math.max(1, Math.min(Number(req.query.topN || 3), 20));
-    const perTopic = Math.max(1, Math.min(Number(req.query.perTopic || 3), 5));
-    const traceLimit = Math.max(4, Math.min(Number(req.query.traceLimit || 12), 40));
+    const student = req.user._id;
+    const topicCount = readNumber(req.query.weakLimit, 5, 20);
+    const traceLimit = readNumber(req.query.traceLimit, 12, 40, 4);
 
-    const [course, masteryRows] = await Promise.all([
-      Course.findById(courseId).select("courseNo courseTitle").lean(),
-      TopicMastery.find({ student: req.user._id, course: courseId })
-        .sort({ weaknessScore: -1, confidence: -1 })
+    const [{ recommendations, course, topicNames }, masteryRows] = await Promise.all([
+      recommendForStudent({
+        userId: student,
+        courseId,
+        limit: readNumber(req.query.topN, 3, 20),
+        perTopic: readNumber(req.query.perTopic, RECOMMENDATIONS_PER_TOPIC, 5),
+      }),
+      TopicMastery.find({ student, course: courseId })
+        .sort({ masteryScore: 1, topicId: 1 })
+        .limit(topicCount)
         .lean(),
     ]);
-
-    if (!course?.courseNo) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-
-    const weakTopics = enrichWeakTopics(masteryRows.slice(0, weakLimit));
-    const materials = await Material.find({ courseNo: course.courseNo })
-      .select("title type fileUrl textContent courseNo courseTitle topicTags")
-      .lean();
-
-    const recommendations = buildRecommendationsForCourse({
-      materials,
-      weakTopics,
-      topicLimit: weakLimit,
-      perTopic,
-      topN: recommendationTopN,
-    });
-
-    const recentEvents = await LearningEvent.find({
-      student: req.user._id,
-      course: courseId,
-      eventType: { $in: ["question_attempt", "assignment_attempt"] },
-    })
-      .sort({ eventTimestamp: -1 })
-      .limit(200)
-      .lean();
-
-    const chronologicalEvents = [...recentEvents].reverse();
-    const sequenceTraces = weakTopics.slice(0, 3).map((topic) =>
-      buildSequenceContributionTrace({
-        events: chronologicalEvents,
-        topicId: topic.topicId,
-        limit: traceLimit,
-      }),
+    const masteryExplanations = await Promise.all(
+      masteryRows.map(async (row) =>
+        explainMastery({
+          row,
+          events: await findResults({ studentId: student, courseId, topicId: row.topicId }),
+          topicName: topicNames.get(toTopicSlug(row.topicId)),
+          limit: traceLimit,
+        }),
+      ),
     );
 
-    const localTabular = weakTopics.map((row) => buildTabularLocalExplanation(row));
-    const globalTabular = buildTabularGlobalExplanation(masteryRows);
-    const recommendationExplanations = summarizeRecommendationDrivers(recommendations, weakTopics);
-    const topActions = buildTopActionSummary(sequenceTraces);
-
     res.json({
-      course: {
-        courseId,
-        courseNo: course.courseNo,
-        courseTitle: course.courseTitle,
-      },
+      course: { courseId, courseNo: course.courseNo, courseTitle: course.courseTitle },
       generatedAt: new Date().toISOString(),
-      modelHints: {
-        tabular: "shap_style_proxy",
-        sequence: "attention_like_recency_trace",
-      },
-      tabularExplainability: {
-        global: globalTabular,
-        local: localTabular,
-      },
-      sequenceExplainability: {
-        traces: sequenceTraces,
-      },
-      recommendationExplainability: recommendationExplanations,
-      topContributingActions: topActions,
+      masteryExplanations,
+      recommendationExplainability: summarizeRecommendationDrivers(recommendations),
+      topContributingActions: summarizeActions(masteryExplanations),
       metadata: {
-        weakTopicsAnalyzed: weakTopics.length,
+        topicsAnalyzed: masteryRows.length,
         recommendationsAnalyzed: recommendations.length,
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

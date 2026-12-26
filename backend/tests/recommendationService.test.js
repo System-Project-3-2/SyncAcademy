@@ -2,109 +2,98 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  extractWeakTopics,
-  scoreMaterialsAgainstWeakTopics,
-  buildCourseFallbackRecommendations,
   canRequesterAccessRecommendations,
+  newestMaterials,
+  rankMaterials,
+  selectWeakTopics,
 } from "../services/recommendationService.js";
 
-test("extractWeakTopics keeps only mastery < 0.5 with attempts >= 3", () => {
-  const rows = [
-    { topicId: "cellular_networks", masteryScore: 0.25, stats: { attempts: 3 } },
-    { topicId: "signals", masteryScore: 0.49, stats: { attempts: 2 } },
-    { topicId: "modulation", masteryScore: 0.7, stats: { attempts: 8 } },
-  ];
-
-  const weak = extractWeakTopics(rows);
-  assert.equal(weak.length, 1);
-  assert.equal(weak[0].topicId, "cellular_networks");
-  assert.equal(weak[0].accuracy, 0.25);
+const topic = (topicId, masteryScore, attempts = 5) => ({
+  topicId,
+  masteryScore,
+  confidence: 0.7,
+  stats: { attempts },
+});
+const material = (_id, tags, fields = {}) => ({
+  _id,
+  title: `Material ${_id}`,
+  topicTags: Object.entries(tags).map(([topicId, confidence]) => ({ topicId, confidence })),
+  ...fields,
 });
 
-test("scoreMaterialsAgainstWeakTopics sorts descending by summed (1 - accuracy)", () => {
-  const weakTopics = [
-    { topicId: "cellular_networks", accuracy: 0.2 },
-    { topicId: "wireless_communication", accuracy: 0.4 },
-  ];
-
-  const materials = [
-    {
-      _id: "m1",
-      title: "Cellular Basics",
-      topicTags: [{ topicId: "cellular_networks", confidence: 0.9 }],
-    },
-    {
-      _id: "m2",
-      title: "Wireless + Cellular Overview",
-      topicTags: [
-        { topicId: "cellular_networks", confidence: 0.8 },
-        { topicId: "wireless_communication", confidence: 0.8 },
-      ],
-    },
-  ];
-
-  const topicNameMap = new Map([
-    ["cellular_networks", "Cellular Networks"],
-    ["wireless_communication", "Wireless Communication"],
-  ]);
-
-  const out = scoreMaterialsAgainstWeakTopics({
-    materials,
-    weakTopics,
-    topicNameMap,
-    limit: 5,
-  });
-
-  assert.equal(out.length, 2);
-  assert.equal(out[0].materialId, "m2");
-  assert.ok(out[0].matchScore > out[1].matchScore);
-  assert.deepEqual(out[0].matchedTopics, ["Cellular Networks", "Wireless Communication"]);
+test("weak topics have results below the limit, weakest first", () => {
+  const rows = [topic("a", 0.4), topic("b", 0.1), topic("c", 0.5), topic("d", 0.2, 0)];
+  assert.deepEqual(
+    selectWeakTopics(rows).map((row) => row.topicId),
+    ["b", "a"],
+  );
 });
 
-test("scoreMaterialsAgainstWeakTopics excludes empty topicTags (fallback-only eligibility)", () => {
-  const out = scoreMaterialsAgainstWeakTopics({
+test("the score follows the documented formula and shows its numbers", () => {
+  const [first, second] = rankMaterials({
+    weakTopics: [topic("radio_waves", 0.2), topic("networks", 0.4)],
     materials: [
-      { _id: "m1", title: "No Tags", topicTags: [] },
-      { _id: "m2", title: "Missing Tags" },
+      material("one", { "radio-waves": 0.9 }),
+      material("both", { "radio-waves": 0.9, networks: 0.5, sports: 1 }),
     ],
-    weakTopics: [{ topicId: "cellular_networks", accuracy: 0.2 }],
-    topicNameMap: new Map([["cellular_networks", "Cellular Networks"]]),
-    limit: 5,
+    topicNames: new Map([["radio-waves", "Radio Waves"]]),
   });
 
-  assert.equal(out.length, 0);
+  // 0.8 * 0.9 = 0.72 and 0.6 * 0.5 = 0.3
+  assert.deepEqual([first.materialId, first.score], ["both", 0.804]);
+  assert.deepEqual([second.materialId, second.score], ["one", 0.72]);
+  assert.deepEqual(first.matchedTopics, ["Radio Waves", "networks"]);
+  assert.deepEqual(first.topics[0], {
+    topicId: "radio_waves",
+    topicName: "Radio Waves",
+    mastery: 0.2,
+    weakness: 0.8,
+    tagConfidence: 0.9,
+    contribution: 0.72,
+  });
+  const product = first.topics.reduce((rest, t) => rest * (1 - t.contribution), 1);
+  assert.ok(Math.abs(1 - product - first.score) < 0.0001);
+  assert.match(first.reason, /Radio Waves: your mastery 20%, tag 90% sure/);
 });
 
-test("buildCourseFallbackRecommendations returns course-level materials up to limit", () => {
-  const out = buildCourseFallbackRecommendations(
+test("only materials tagged with a weak topic are recommended", () => {
+  const recommend = (materials) =>
+    rankMaterials({ materials, weakTopics: [topic("trees", 0.2)] }).length;
+  assert.equal(recommend([material("m", {}), { _id: "n", title: "trees" }]), 0);
+  assert.equal(recommend([material("m", { sorting: 1 })]), 0);
+  assert.equal(recommend([material("m", { trees: 0.1 })]), 1);
+});
+
+test("one topic doesn't fill the whole list", () => {
+  const list = rankMaterials({
+    weakTopics: [topic("trees", 0.1), topic("sorting", 0.4)],
+    materials: [
+      ...["1", "2", "3", "4"].map((id) => material(id, { trees: 1 })),
+      material("5", { sorting: 1 }),
+    ],
+    perTopic: 2,
+  });
+  assert.deepEqual(
+    list.map((item) => item.topicId),
+    ["trees", "trees", "sorting"],
+  );
+});
+
+test("without weak topics the newest materials are offered", () => {
+  const out = newestMaterials(
     [
       { _id: "m1", title: "Older", updatedAt: "2023-01-01T00:00:00.000Z" },
       { _id: "m2", title: "Newer", updatedAt: "2024-01-01T00:00:00.000Z" },
     ],
     1,
   );
-
-  assert.equal(out.length, 1);
-  assert.equal(out[0].materialId, "m2");
-  assert.equal(out[0].matchScore, 0);
-  assert.deepEqual(out[0].matchedTopics, []);
+  assert.deepEqual([out.length, out[0].materialId, out[0].score], [1, "m2", 0]);
 });
 
-test("canRequesterAccessRecommendations enforces self-or-admin authorization", () => {
-  const sameUser = canRequesterAccessRecommendations({
-    requester: { _id: "user1", role: "student" },
-    targetUserId: "user1",
-  });
-  const admin = canRequesterAccessRecommendations({
-    requester: { _id: "admin1", role: "admin" },
-    targetUserId: "user2",
-  });
-  const denied = canRequesterAccessRecommendations({
-    requester: { _id: "user1", role: "student" },
-    targetUserId: "user2",
-  });
-
-  assert.equal(sameUser, true);
-  assert.equal(admin, true);
-  assert.equal(denied, false);
+test("recommendations are for the student and admins", () => {
+  const allowed = (_id, role) =>
+    canRequesterAccessRecommendations({ requester: { _id, role }, targetUserId: "user1" });
+  assert.equal(allowed("user1", "student"), true);
+  assert.equal(allowed("admin1", "admin"), true);
+  assert.equal(allowed("user2", "student"), false);
 });
