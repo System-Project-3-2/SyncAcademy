@@ -7,10 +7,11 @@
  *   huggingface  hosted, needs HUGGINGFACE_API_KEY
  *   openai       hosted, needs OPENAI_API_KEY
  *
- * Vectors from different models can't be compared. After changing the provider or
- * the model, materials must be uploaded again.
+ * Vectors from different models can't be compared, so each chunk records its model.
+ * After changing the provider or the model, run: npm run chunks:reembed
  */
 import OpenAI from "openai";
+import { DEFAULT_EMBEDDING_MODELS } from "../config/aiConfig.js";
 import { UserFacingError } from "../utils/aiErrors.js";
 
 const unavailable = (reason) => new UserFacingError(`AI search is unavailable: ${reason}`, 503);
@@ -26,11 +27,14 @@ const send = async (provider, url, options) => {
   try {
     return await fetch(url, options);
   } catch (error) {
-    console.error(`[Embeddings] ${provider} is unreachable:`, error.cause?.message || error.message);
+    console.error(
+      `[Embeddings] ${provider} is unreachable:`,
+      error.cause?.message || error.message,
+    );
     throw unavailable(
       provider === "Ollama"
         ? "Ollama is not running. Start it with 'ollama serve' and try again."
-        : `${provider} could not be reached. Please try again later.`
+        : `${provider} could not be reached. Please try again later.`,
     );
   }
 };
@@ -42,7 +46,6 @@ let openai;
 const PROVIDERS = {
   ollama: {
     modelVariable: "OLLAMA_EMBEDDING_MODEL",
-    defaultModel: "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16",
     embed: async (text, model) => {
       const baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
       const response = await send("Ollama", `${baseUrl}/api/embed`, {
@@ -51,7 +54,9 @@ const PROVIDERS = {
         body: JSON.stringify({ model, input: text }),
       });
       if (response.status === 404) {
-        throw unavailable(`the embedding model is not installed. Run 'ollama pull ${model}' and try again.`);
+        throw unavailable(
+          `the embedding model is not installed. Run 'ollama pull ${model}' and try again.`,
+        );
       }
       if (!response.ok) throw new Error(`Ollama embedding error: ${await response.text()}`);
       return (await response.json()).embeddings[0];
@@ -60,7 +65,6 @@ const PROVIDERS = {
 
   huggingface: {
     modelVariable: "HUGGINGFACE_EMBEDDING_MODEL",
-    defaultModel: "BAAI/bge-small-en-v1.5",
     embed: async (text, model) => {
       const key = requireKey("HUGGINGFACE_API_KEY", "huggingface");
       const response = await send(
@@ -74,7 +78,7 @@ const PROVIDERS = {
             "x-wait-for-model": "true",
           },
           body: JSON.stringify({ inputs: text }),
-        }
+        },
       );
       if (!response.ok) throw new Error(`Hugging Face API error: ${await response.text()}`);
       const embedding = await response.json();
@@ -85,7 +89,6 @@ const PROVIDERS = {
 
   openai: {
     modelVariable: "OPENAI_EMBEDDING_MODEL",
-    defaultModel: "text-embedding-3-large",
     embed: async (text, model) => {
       openai ??= new OpenAI({ apiKey: requireKey("OPENAI_API_KEY", "openai") });
       const response = await openai.embeddings.create({ model, input: text });
@@ -96,18 +99,25 @@ const PROVIDERS = {
 
 export const EMBEDDING_PROVIDERS = Object.keys(PROVIDERS);
 
+// The same published weights in another file format, so their vectors can be compared
+const SAME_MODEL = {
+  [DEFAULT_EMBEDDING_MODELS.ollama]: DEFAULT_EMBEDDING_MODELS.huggingface,
+};
+
 /** The provider and model in use. Read each time, so tests can change them. */
 export const embeddingConfig = () => {
   const name = (process.env.EMBEDDING_PROVIDER || "huggingface").trim().toLowerCase();
   const provider = PROVIDERS[name];
   if (!provider) {
     throw unavailable(
-      `EMBEDDING_PROVIDER is "${name}", but it must be one of: ${EMBEDDING_PROVIDERS.join(", ")}.`
+      `EMBEDDING_PROVIDER is "${name}", but it must be one of: ${EMBEDDING_PROVIDERS.join(", ")}.`,
     );
   }
+  const model = process.env[provider.modelVariable] || DEFAULT_EMBEDDING_MODELS[name];
   return {
     provider: name,
-    model: process.env[provider.modelVariable] || provider.defaultModel,
+    model,
+    vectorModel: SAME_MODEL[model] || model, // recorded with each chunk
     embed: provider.embed,
   };
 };
@@ -117,7 +127,14 @@ export const embedText = async (text) => {
   return embed(text, model);
 };
 
-// ── Tutor questions (cached) ─────────────────────────────────────────────────
+/** Embed text that will be searched, with what is needed to compare it later. */
+export const embedPassage = async (text) => {
+  const { vectorModel } = embeddingConfig();
+  const embedding = await embedText(text);
+  return { embedding, embeddingModel: vectorModel, embeddingDimension: embedding.length };
+};
+
+// ── Questions (cached) ─────────────────────────────────────────────────
 
 // bge models separate related from unrelated text better when questions (not
 // passages) start with this instruction.

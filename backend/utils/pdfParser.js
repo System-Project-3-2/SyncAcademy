@@ -54,20 +54,17 @@ const getPdfDocumentLoader = async () => {
   return pdfjsGetDocument;
 };
 
-const extractPdfText = async (filePath) => {
+/** @returns {Promise<string[]>} the text of each page */
+export const extractPdfPages = async (filePath) => {
   const dataBuffer = await fs.readFile(filePath);
   const getDocument = await getPdfDocumentLoader();
   const pdf = await getDocument({ data: new Uint8Array(dataBuffer) }).promise;
 
-  let fullText = "";
+  const pages = [];
   for (let i = 1; i <= pdf.numPages; i += 1) {
     const page = await pdf.getPage(i);
     const textContent = await page.getTextContent();
-    const pageText = textContent.items.map((item) => item.str).join(" ");
-    fullText += `${pageText}\n`;
+    pages.push(textContent.items.map((item) => item.str).join(" "));
   }
-
-  return fullText.trim();
+  return pages;
 };
-
-export default extractPdfText;

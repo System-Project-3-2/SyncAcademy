@@ -6,18 +6,7 @@
  * Rust" scores as high as "Singleton pattern"), so the score is combined with a
  * check that the question's key terms really appear in the retrieved chunks.
  */
-
-const numberFromEnv = (name, fallback) => {
-  const value = Number.parseFloat(process.env[name]);
-  return Number.isFinite(value) ? value : fallback;
-};
-
-// Defaults were tuned with scripts/tuneChatThresholds.js on the real materials.
-export const ROUTING = {
-  strongScore: numberFromEnv("RAG_STRONG_SCORE", 0.7),
-  partialScore: numberFromEnv("RAG_PARTIAL_SCORE", 0.65),
-  strongTermCoverage: numberFromEnv("RAG_STRONG_TERM_COVERAGE", 0.7),
-};
+import { aiSettings } from "../config/aiConfig.js";
 
 // ── Key terms ─────────────────────────────────────────────────────────────────
 
@@ -35,7 +24,7 @@ const FILLER_WORDS = new Set(
   then there these they thing things this those three through to too two type types understand
   until up us use used uses using various versus very vs want was way we were what whats when where
   whether which while who whose why will with within without word words work working works would write
-  yes you your`.split(/\s+/)
+  yes you your`.split(/\s+/),
 );
 
 const tokenize = (text) => text.match(/[\p{L}\p{N}]+/gu) || [];
@@ -72,10 +61,11 @@ export const measureTermCoverage = (question, chunks) => {
 
 // ── Question kinds ────────────────────────────────────────────────────────────
 
-const OWN_MATERIAL = "lectures?|notes?|slides?|materials?|class(?:es)?|chapters?|assignments?|quiz(?:zes)?";
+const OWN_MATERIAL =
+  "lectures?|notes?|slides?|materials?|class(?:es)?|chapters?|assignments?|quiz(?:zes)?";
 const ABOUT_OWN_MATERIAL = new RegExp(
   `\\b(?:latest|newest|recent|current|today'?s?|this week'?s?)\\s+(?:\\w+\\s+)?(?:${OWN_MATERIAL})\\b`,
-  "i"
+  "i",
 );
 const CURRENT_FACT = [
   /\b(?:today|tonight|yesterday|tomorrow|right now|currently|nowadays|breaking news|news|up[- ]to[- ]date)\b/i,
@@ -104,15 +94,18 @@ export const isFactLookup = (question) => {
   if (/^who(?:'s|\s+\w+)/i.test(q)) return true;
   if (/^(?:when|where)\s+(?:did|was|were|is|are)\b/i.test(q)) return true;
   if (/\b(?:what|which) year\b/i.test(q)) return true;
-  return /\bhow (?:many|much|old|tall|high|far)\b/i.test(q) && extractKeyTerms(q).some((t) => t.proper);
+  return (
+    /\bhow (?:many|much|old|tall|high|far)\b/i.test(q) && extractKeyTerms(q).some((t) => t.proper)
+  );
 };
 
 /** "What topics are covered in the uploaded materials?" is answered from the material list. */
 export const asksAboutMaterialList = (question) =>
   new RegExp(
     `\\b(?:what|which|list|show)\\b.*\\b(?:uploaded|available|my|course|have)\\b.*\\b(?:${OWN_MATERIAL}|topics?|courses?)\\b`,
-    "i"
-  ).test(question) && /\b(?:uploaded|available|do i have|topics|which courses|what courses)\b/i.test(question);
+    "i",
+  ).test(question) &&
+  /\b(?:uploaded|available|do i have|topics|which courses|what courses)\b/i.test(question);
 
 const UNSURE_ANSWER =
   /\b(?:i (?:do not|don't|am not|'m not|could not|couldn't|cannot|can't) (?:have|know|sure|aware|find|provide|verify|confirm)|i'm not (?:sure|aware|familiar)|(?:my )?knowledge cut-?off)\b/i;
@@ -123,15 +116,23 @@ export const soundsUnsure = (answer) => UNSURE_ANSWER.test(answer.slice(0, 200))
 // ── Routing ───────────────────────────────────────────────────────────────────
 
 /**
+ * @param {number|null} params.bestScore - best similarity, or null if the retrieval
+ *   strategy has none (bm25). Then only the key terms decide.
  * @returns {{match: 'strong'|'partial'|'none', useWeb: boolean, coverage: number}}
  */
-export const chooseRoute = ({ question, chunks, bestScore }) => {
+export const chooseRoute = ({ question, chunks, bestScore, settings = aiSettings().tutor }) => {
   const { coverage, missingProperName } = measureTermCoverage(question, chunks);
+  const isRelated =
+    bestScore === null
+      ? coverage >= settings.partialTermCoverage
+      : bestScore >= settings.partialScore && coverage > 0;
 
   let match = "none";
-  if (chunks.length > 0 && bestScore >= ROUTING.partialScore && coverage > 0) {
+  if (chunks.length > 0 && isRelated) {
     const fullyCovered =
-      bestScore >= ROUTING.strongScore && coverage >= ROUTING.strongTermCoverage && !missingProperName;
+      (bestScore === null || bestScore >= settings.strongScore) &&
+      coverage >= settings.strongTermCoverage &&
+      !missingProperName;
     match = fullyCovered ? "strong" : "partial";
   }
 

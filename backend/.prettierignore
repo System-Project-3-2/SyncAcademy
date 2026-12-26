@@ -5,20 +5,3 @@ storage/
 artifacts/
 ml/
 package-lock.json
-# Being rewritten in Phase 4; format and remove these lines when it is merged
-services/ragService.js
-services/adaptiveRetriever.js
-services/queryAnalyzer.js
-services/answerRouter.js
-services/followUpRewriter.js
-services/selfEvaluator.js
-services/webSearchService.js
-services/ollamaService.js
-services/embeddingServices.js
-controllers/searchController.js
-controllers/chatController.js
-models/materialChunkModel.js
-models/chatSessionModel.js
-utils/cosineSimilarity.js
-utils/chunkText.js
-config/tutorPrompt.js

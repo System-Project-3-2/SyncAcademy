@@ -1,54 +1,16 @@
 // SPDX-License-Identifier: MIT
-import MaterialChunk from "../models/materialChunkModel.js";
+import { aiSettings } from "../config/aiConfig.js";
 import Material from "../models/materialModel.js";
 import SearchHistory from "../models/searchHistoryModel.js";
-import { embedText } from "../services/embeddingServices.js";
-import { cosineSimilarity } from "../utils/cosineSimilarity.js";
+import { retrieve } from "../services/retrieval/index.js";
 import { sendError } from "../utils/aiErrors.js";
 import { buildMaterialScope } from "../utils/courseAccess.js";
 import { escapeRegex, parsePagination } from "../utils/validation.js";
 
-// ==================== Search Configuration ====================
-const SEARCH_CONFIG = {
-  MIN_QUERY_LENGTH: 3,            // Minimum characters for a valid query
-  MIN_SIMILARITY_THRESHOLD: Number(process.env.SEARCH_MIN_SIMILARITY_THRESHOLD || 0.4),
-  MIN_HYBRID_SCORE_THRESHOLD: Number(process.env.SEARCH_MIN_HYBRID_THRESHOLD || 0.42),
-  MIN_TOKEN_OVERLAP_RATIO: Number(process.env.SEARCH_MIN_TOKEN_OVERLAP_RATIO || 0.08),
-  MIN_SHORT_QUERY_TOKEN_OVERLAP_RATIO: Number(process.env.SEARCH_MIN_SHORT_QUERY_TOKEN_OVERLAP_RATIO || 0.34),
-  SHORT_QUERY_TOKEN_LIMIT: Number(process.env.SEARCH_SHORT_QUERY_TOKEN_LIMIT || 3),
+const QUERY_RULES = {
+  MIN_LENGTH: 3,
   MIN_MEANINGFUL_WORDS: 2,
   MAX_NON_ALNUM_RATIO: 0.45,
-  MIN_TOP_SCORE_FOR_VALID_RESULTS: Number(process.env.SEARCH_MIN_TOP_SCORE || 0.45),
-  MAX_CHUNKS_TO_CONSIDER: 50,     // Top N scored chunks to consider before grouping
-  MAX_MATCHES_PER_MATERIAL: 5,    // Max matched text snippets per material
-  MAX_RESULTS: 20,                // Max materials in final results
-};
-
-const STOP_WORDS = new Set([
-  "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "was", "were", "what", "when", "where", "which", "with", "why", "your", "you",
-]);
-
-const tokenize = (text) => {
-  if (!text) return [];
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .map((w) => w.trim())
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
-};
-
-const calculateTokenOverlapRatio = (queryTokens, text) => {
-  if (!queryTokens.length || !text) return 0;
-  const querySet = new Set(queryTokens);
-  const textSet = new Set(tokenize(text));
-  if (!textSet.size) return 0;
-
-  let overlapCount = 0;
-  for (const token of querySet) {
-    if (textSet.has(token)) overlapCount += 1;
-  }
-  return overlapCount / querySet.size;
 };
 
 /**
@@ -58,15 +20,15 @@ const calculateTokenOverlapRatio = (queryTokens, text) => {
 const validateQuery = (query) => {
   const trimmed = query.trim();
 
-  if (trimmed.length < SEARCH_CONFIG.MIN_QUERY_LENGTH) {
+  if (trimmed.length < QUERY_RULES.MIN_LENGTH) {
     return {
       valid: false,
-      message: `Search query must be at least ${SEARCH_CONFIG.MIN_QUERY_LENGTH} characters long`,
+      message: `Search query must be at least ${QUERY_RULES.MIN_LENGTH} characters long`,
     };
   }
 
   const words = trimmed.split(/\s+/).filter((w) => /[a-zA-Z]{2,}/.test(w));
-  if (words.length < SEARCH_CONFIG.MIN_MEANINGFUL_WORDS) {
+  if (words.length < QUERY_RULES.MIN_MEANINGFUL_WORDS) {
     return {
       valid: false,
       message: "Please enter a meaningful query with at least two real words",
@@ -75,10 +37,11 @@ const validateQuery = (query) => {
 
   const nonAlnumChars = (trimmed.match(/[^a-zA-Z0-9\s]/g) || []).length;
   const nonAlnumRatio = trimmed.length ? nonAlnumChars / trimmed.length : 1;
-  if (nonAlnumRatio > SEARCH_CONFIG.MAX_NON_ALNUM_RATIO) {
+  if (nonAlnumRatio > QUERY_RULES.MAX_NON_ALNUM_RATIO) {
     return {
       valid: false,
-      message: "Query appears invalid. Please use meaningful words related to your course materials.",
+      message:
+        "Query appears invalid. Please use meaningful words related to your course materials.",
     };
   }
 
@@ -91,6 +54,38 @@ const validateQuery = (query) => {
   }
 
   return { valid: true };
+};
+
+/** One result per material, in the order of its best chunk. */
+const groupByMaterial = (ranked, { minTopScore, maxChunks, maxMatchesPerMaterial, maxResults }) => {
+  // If even the best match is weak, the question isn't about these materials.
+  // Similarities are missing when the strategy only matches words (bm25).
+  const similarities = ranked.map((chunk) => chunk.similarity).filter((value) => value !== null);
+  const bestSimilarity = similarities.reduce((best, value) => Math.max(best, value), -1);
+  if (similarities.length > 0 && bestSimilarity < minTopScore) return [];
+
+  const materials = new Map();
+  for (const chunk of ranked.slice(0, maxChunks)) {
+    const relevance = chunk.similarity ?? chunk.overlap;
+    if (!materials.has(chunk.materialId)) {
+      materials.set(chunk.materialId, {
+        materialId: chunk.materialId,
+        title: chunk.title || chunk.courseTitle,
+        courseTitle: chunk.courseTitle,
+        courseNo: chunk.courseNo,
+        course: chunk.courseNo,
+        type: chunk.type,
+        fileUrl: chunk.fileUrl,
+        originalFileName: chunk.originalFileName,
+        relevanceScore: relevance,
+        matches: [],
+      });
+    }
+    const material = materials.get(chunk.materialId);
+    material.relevanceScore = Math.max(material.relevanceScore, relevance);
+    if (material.matches.length < maxMatchesPerMaterial) material.matches.push(chunk.text);
+  }
+  return [...materials.values()].slice(0, maxResults);
 };
 
 export const semanticSearch = async (req, res) => {
@@ -107,109 +102,14 @@ export const semanticSearch = async (req, res) => {
       return res.status(400).json({ message: validation.message });
     }
 
-    const normalizedQuery = query.trim();
-    const queryEmbedding = await embedText(normalizedQuery);
-    const queryTokens = tokenize(normalizedQuery);
-
-    const materialFilter = await buildMaterialScope(req.user, { courseNo, type });
-
-    // Fetch chunks with filtered materials
-    const chunks = await MaterialChunk.find().populate({
-      path: "materialId",
-      match: materialFilter, //acts as where clause
+    const { retrieval, search } = aiSettings();
+    const { results: ranked } = await retrieve({
+      queries: [query.trim()],
+      materialScope: await buildMaterialScope(req.user, { courseNo, type }),
+      strategy: retrieval.searchStrategy,
     });
 
-    // Remove unmatched materials
-    const validChunks = chunks.filter((c) => c.materialId);
-
-    const scored = validChunks.map((chunk) => {
-      const semanticScore = cosineSimilarity(queryEmbedding, chunk.embedding);
-      const lexicalSignal = calculateTokenOverlapRatio(
-        queryTokens,
-        `${chunk.materialId.title || ""} ${chunk.materialId.courseTitle || ""} ${chunk.chunkText || ""}`
-      );
-      const hybridScore = semanticScore * 0.8 + lexicalSignal * 0.2;
-
-      return {
-        materialId: chunk.materialId._id.toString(),
-        title: chunk.materialId.title,
-        courseTitle: chunk.materialId.courseTitle,
-        courseNo: chunk.materialId.courseNo,
-        type: chunk.materialId.type,
-        fileUrl: chunk.materialId.fileUrl,
-        originalFileName: chunk.materialId.originalFileName,
-        text: chunk.chunkText,
-        score: semanticScore,
-        lexicalSignal,
-        hybridScore,
-      };
-    });
-
-    const isShortQuery = queryTokens.length <= SEARCH_CONFIG.SHORT_QUERY_TOKEN_LIMIT;
-
-    // Hybrid confidence gate:
-    // - short queries must have explicit lexical anchor (prevents off-topic semantic drift)
-    // - longer queries use hybrid confidence with lexical signal
-    const relevantScored = scored.filter(
-      (item) => {
-        if (item.score < SEARCH_CONFIG.MIN_SIMILARITY_THRESHOLD) {
-          return false;
-        }
-
-        if (isShortQuery) {
-          return item.lexicalSignal >= SEARCH_CONFIG.MIN_SHORT_QUERY_TOKEN_OVERLAP_RATIO;
-        }
-
-        return (
-          item.hybridScore >= SEARCH_CONFIG.MIN_HYBRID_SCORE_THRESHOLD &&
-          item.lexicalSignal >= SEARCH_CONFIG.MIN_TOKEN_OVERLAP_RATIO
-        );
-      }
-    );
-
-    // Sort by score descending
-    relevantScored.sort((a, b) => b.score - a.score);
-
-    // If the best candidate confidence is too weak, treat as out-of-domain/noise.
-    if (!relevantScored.length || relevantScored[0].score < SEARCH_CONFIG.MIN_TOP_SCORE_FOR_VALID_RESULTS) {
-      return res.json([]);
-    }
-
-    // Take top N chunks for grouping
-    const topChunks = relevantScored.slice(0, SEARCH_CONFIG.MAX_CHUNKS_TO_CONSIDER);
-
-    // Group by material
-    const grouped = {};
-    for (const item of topChunks) {
-      if (!grouped[item.materialId]) {
-        grouped[item.materialId] = {
-          materialId: item.materialId,
-          title: item.title || item.courseTitle,
-          courseTitle: item.courseTitle,
-          courseNo: item.courseNo,
-          course: item.courseNo,
-          type: item.type,
-          fileUrl: item.fileUrl,
-          originalFileName: item.originalFileName,
-          relevanceScore: item.score,
-          matches: [],
-        };
-      } else {
-        // Keep the best (max) similarity score
-        if (item.score > grouped[item.materialId].relevanceScore) {
-          grouped[item.materialId].relevanceScore = item.score;
-        }
-      }
-      // Limit matches per material to avoid overloading
-      if (grouped[item.materialId].matches.length < SEARCH_CONFIG.MAX_MATCHES_PER_MATERIAL) {
-        grouped[item.materialId].matches.push(item.text);
-      }
-    }
-
-    // Sort results by relevance score and limit
-    const results = Object.values(grouped)
-      .sort((a, b) => b.relevanceScore - a.relevanceScore)
-      .slice(0, SEARCH_CONFIG.MAX_RESULTS);
+    const results = groupByMaterial(ranked, search);
 
     // Save search to history (non-blocking, best-effort)
     try {
@@ -284,18 +184,9 @@ export const getSearchSuggestions = async (req, res) => {
 
     // Search in material titles, course titles, and course numbers
     const [titleMatches, courseMatches, materialTitleMatches, recentSearches] = await Promise.all([
-      inScope({ courseTitle: regex })
-        .select("title courseTitle courseNo")
-        .limit(5)
-        .lean(),
-      inScope({ courseNo: regex })
-        .select("title courseTitle courseNo")
-        .limit(5)
-        .lean(),
-      inScope({ title: regex })
-        .select("title courseTitle courseNo")
-        .limit(5)
-        .lean(),
+      inScope({ courseTitle: regex }).select("title courseTitle courseNo").limit(5).lean(),
+      inScope({ courseNo: regex }).select("title courseTitle courseNo").limit(5).lean(),
+      inScope({ title: regex }).select("title courseTitle courseNo").limit(5).lean(),
       SearchHistory.find({ user: req.user._id, query: regex })
         .sort({ createdAt: -1 })
         .limit(3)

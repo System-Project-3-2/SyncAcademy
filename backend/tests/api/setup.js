@@ -46,7 +46,12 @@ nodemailer.createTransport = () => ({ sendMail: async (mail) => sentEmails.push(
 
 /** Prompts the tutor or quiz generator sent to the model. */
 export const modelPrompts = [];
-export const fakeModel = { isOnline: true, quizReply: "{}" };
+export const fakeModel = {
+  isOnline: true,
+  quizReply: "{}",
+  /** What the tutor's model writes. A test may replace this. */
+  tutorReply: () => "Answer from the course materials.",
+};
 
 // Texts that share words get similar vectors
 const fakeEmbedding = (text) => {
@@ -70,7 +75,7 @@ globalThis.fetch = async (url, options = {}) => {
     if (target.endsWith("/api/tags")) return Response.json({ models: [{ name: "llama3.1" }] });
     modelPrompts.push(body.messages.map((m) => m.content).join("\n"));
     // The tutor streams its answers; the quiz generator asks for one JSON reply
-    const content = body.stream ? "Answer from the course materials." : fakeModel.quizReply;
+    const content = body.stream ? fakeModel.tutorReply(body.messages) : fakeModel.quizReply;
     return Response.json({ message: { content } });
   }
   throw new Error(`Tests must not call ${target}`);
@@ -182,7 +187,7 @@ export const createCourse = (teacher, fields = {}) => {
   });
 };
 
-export const createMaterial = async (course, teacher, text, fields = {}) => {
+export const createMaterial = async (course, teacher, text, fields = {}, chunkFields = {}) => {
   const material = await Material.create({
     title: `Notes for ${course.courseNo}`,
     courseTitle: course.courseTitle,
@@ -198,6 +203,7 @@ export const createMaterial = async (course, teacher, text, fields = {}) => {
     materialId: material._id,
     chunkText: text,
     embedding: fakeEmbedding(text),
+    ...chunkFields,
   });
   return material;
 };
