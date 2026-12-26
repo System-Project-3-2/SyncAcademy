@@ -10,12 +10,14 @@
 <text x="298" y="50" font-size="13" fill="#191919">Strengths change halfway</text>
 <path d="M62 356H660" stroke="#e2e2e2"/>
 <text x="54" y="360" font-size="13" fill="#666666" text-anchor="end">0.0</text>
-<path d="M62 268H660" stroke="#e2e2e2"/>
-<text x="54" y="272" font-size="13" fill="#666666" text-anchor="end">0.2</text>
-<path d="M62 180H660" stroke="#e2e2e2"/>
-<text x="54" y="184" font-size="13" fill="#666666" text-anchor="end">0.4</text>
+<path d="M62 290H660" stroke="#e2e2e2"/>
+<text x="54" y="294" font-size="13" fill="#666666" text-anchor="end">0.2</text>
+<path d="M62 224H660" stroke="#e2e2e2"/>
+<text x="54" y="228" font-size="13" fill="#666666" text-anchor="end">0.4</text>
+<path d="M62 158H660" stroke="#e2e2e2"/>
+<text x="54" y="162" font-size="13" fill="#666666" text-anchor="end">0.6</text>
 <path d="M62 92H660" stroke="#e2e2e2"/>
-<text x="54" y="96" font-size="13" fill="#666666" text-anchor="end">0.6</text>
+<text x="54" y="96" font-size="13" fill="#666666" text-anchor="end">0.8</text>
 <text x="121.8" y="376" font-size="13" fill="#666666" text-anchor="middle">1</text>
 <text x="241.4" y="376" font-size="13" fill="#666666" text-anchor="middle">3</text>
 <text x="361" y="376" font-size="13" fill="#666666" text-anchor="middle">10</text>
@@ -24,29 +26,29 @@
 <text x="361" y="400" font-size="13" fill="#666666" text-anchor="middle">Half-life of a result (newer quizzes or assignments). Simulated students</text>
 <text x="18" y="224" font-size="13" fill="#666666" text-anchor="middle" transform="rotate(-90 18 224)">nDCG@5 (mean, 95% interval)</text>
 <g stroke="#257de0" fill="none">
-<path d="M119.8 151.3V139.6" stroke-width="1.5"/>
-<path d="M239.4 126.7V117.2" stroke-width="1.5"/>
-<path d="M359 121.7V112.5" stroke-width="1.5"/>
-<path d="M478.6 121.7V112.3" stroke-width="1.5"/>
-<path d="M598.2 122.3V113.1" stroke-width="1.5"/>
-<path d="M119.8 145.5L239.4 122L359 117.1L478.6 117L598.2 117.6" stroke-width="2" stroke-linejoin="round"/>
+<path d="M119.8 189.5V180.8" stroke-width="1.5"/>
+<path d="M239.4 157.2V149.8" stroke-width="1.5"/>
+<path d="M359 149.7V141.4" stroke-width="1.5"/>
+<path d="M478.6 148.8V140.3" stroke-width="1.5"/>
+<path d="M598.2 149.5V140.6" stroke-width="1.5"/>
+<path d="M119.8 185.1L239.4 153.6L359 145.9L478.6 144.8L598.2 145.3" stroke-width="2" stroke-linejoin="round"/>
 </g>
-<path transform="translate(119.8 145.5)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
-<path transform="translate(239.4 122)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
-<path transform="translate(359 117.1)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
-<path transform="translate(478.6 117)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
-<path transform="translate(598.2 117.6)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
+<path transform="translate(119.8 185.1)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
+<path transform="translate(239.4 153.6)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
+<path transform="translate(359 145.9)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
+<path transform="translate(478.6 144.8)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
+<path transform="translate(598.2 145.3)" d="M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0" fill="#257de0" stroke="#fff"/>
 <g stroke="#f47230" fill="none">
-<path d="M123.8 157.8V145.6" stroke-width="1.5"/>
-<path d="M243.4 157.4V147.8" stroke-width="1.5"/>
-<path d="M363 173.6V163.2" stroke-width="1.5"/>
-<path d="M482.6 178.6V168.1" stroke-width="1.5"/>
-<path d="M602.2 187.6V177.6" stroke-width="1.5"/>
-<path d="M123.8 151.7L243.4 152.7L363 168.5L482.6 173.4L602.2 182.7" stroke-width="2" stroke-linejoin="round"/>
+<path d="M123.8 200.9V191.2" stroke-width="1.5"/>
+<path d="M243.4 192.6V182.1" stroke-width="1.5"/>
+<path d="M363 201.2V190.5" stroke-width="1.5"/>
+<path d="M482.6 204.9V194.2" stroke-width="1.5"/>
+<path d="M602.2 208.1V198.2" stroke-width="1.5"/>
+<path d="M123.8 196.1L243.4 187.4L363 195.9L482.6 199.7L602.2 203.3" stroke-width="2" stroke-linejoin="round"/>
 </g>
-<path transform="translate(123.8 151.7)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
-<path transform="translate(243.4 152.7)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
-<path transform="translate(363 168.5)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
-<path transform="translate(482.6 173.4)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
-<path transform="translate(602.2 182.7)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
+<path transform="translate(123.8 196.1)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
+<path transform="translate(243.4 187.4)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
+<path transform="translate(363 195.9)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
+<path transform="translate(482.6 199.7)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
+<path transform="translate(602.2 203.3)" d="M-4 -4h8v8h-8z" fill="#f47230" stroke="#fff"/>
 </svg>

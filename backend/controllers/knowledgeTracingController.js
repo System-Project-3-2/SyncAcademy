@@ -212,11 +212,11 @@ export const getMyMaterialRecommendations = async (req, res) => {
       weakTopics: enrichWeakTopics(weakTopics.slice(0, topicLimit)),
       recommendations: paged.data,
       pagination: paged.pagination,
-      ...(weakTopics.length
+      ...(recommendations.length
         ? {}
         : {
             message:
-              "No weak topics found. Recommendations follow quizzes and graded assignments that show a weak topic.",
+              "No recommendations yet. They follow quizzes and graded assignments on topics that have materials.",
           }),
       metadata: { topN, topicLimit, perTopic },
       signalSummary: {

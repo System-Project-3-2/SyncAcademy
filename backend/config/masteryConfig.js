@@ -20,6 +20,12 @@ export const MASTERY = Object.freeze({
 /** Topics with a lower mastery than this are weak. */
 export const WEAK_BELOW = 0.5;
 
+/**
+ * From this many results in a course, recommendations go on with the student's lowest
+ * topics after the weak ones. Earlier, the lowest topic says too little.
+ */
+export const LOWEST_TOPICS_AFTER = 4;
+
 /** Topics and materials per topic that a list of recommendations draws on. */
 export const RECOMMENDATION_TOPICS = 5;
 export const RECOMMENDATIONS_PER_TOPIC = 3;

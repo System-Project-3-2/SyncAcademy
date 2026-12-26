@@ -5,6 +5,7 @@ import {
   canRequesterAccessRecommendations,
   newestMaterials,
   rankMaterials,
+  selectTopicsToRecommend,
   selectWeakTopics,
 } from "../services/recommendationService.js";
 
@@ -29,9 +30,25 @@ test("weak topics have results below the limit, weakest first", () => {
   );
 });
 
+test("with enough results the lowest topics follow the weak ones", () => {
+  const chosen = (...rows) => selectTopicsToRecommend(rows).map((row) => row.topicId);
+  assert.deepEqual(chosen(topic("a", 0.9, 2), topic("b", 0.4, 1)), ["b"], "3 results");
+  assert.deepEqual(chosen(topic("a", 0.9, 2), topic("b", 0.4, 2)), ["b", "a"], "4 results");
+  assert.deepEqual(chosen(topic("a", 0.9, 4), topic("b", 0.6, 4)), ["b", "a"], "none is weak");
+  assert.deepEqual(chosen(topic("a", 0.9, 4), topic("b", 0.5, 0)), ["a"], "b has no results");
+});
+
+test("a recommendation says whether its topic is weak", () => {
+  const codes = rankMaterials({
+    chosenTopics: [topic("trees", 0.2), topic("sorting", 0.8)],
+    materials: [material("1", { trees: 1 }), material("2", { sorting: 1 })],
+  }).map((item) => item.reasonCodes[0]);
+  assert.deepEqual(codes, ["TARGETS_WEAK_TOPIC", "TARGETS_LOWEST_TOPIC"]);
+});
+
 test("the score follows the documented formula and shows its numbers", () => {
   const [first, second] = rankMaterials({
-    weakTopics: [topic("radio_waves", 0.2), topic("networks", 0.4)],
+    chosenTopics: [topic("radio_waves", 0.2), topic("networks", 0.4)],
     materials: [
       material("one", { "radio-waves": 0.9 }),
       material("both", { "radio-waves": 0.9, networks: 0.5, sports: 1 }),
@@ -56,9 +73,9 @@ test("the score follows the documented formula and shows its numbers", () => {
   assert.match(first.reason, /Radio Waves: your mastery 20%, tag 90% sure/);
 });
 
-test("only materials tagged with a weak topic are recommended", () => {
+test("only materials tagged with a chosen topic are recommended", () => {
   const recommend = (materials) =>
-    rankMaterials({ materials, weakTopics: [topic("trees", 0.2)] }).length;
+    rankMaterials({ materials, chosenTopics: [topic("trees", 0.2)] }).length;
   assert.equal(recommend([material("m", {}), { _id: "n", title: "trees" }]), 0);
   assert.equal(recommend([material("m", { sorting: 1 })]), 0);
   assert.equal(recommend([material("m", { trees: 0.1 })]), 1);
@@ -66,7 +83,7 @@ test("only materials tagged with a weak topic are recommended", () => {
 
 test("one topic doesn't fill the whole list", () => {
   const list = rankMaterials({
-    weakTopics: [topic("trees", 0.1), topic("sorting", 0.4)],
+    chosenTopics: [topic("trees", 0.1), topic("sorting", 0.4)],
     materials: [
       ...["1", "2", "3", "4"].map((id) => material(id, { trees: 1 })),
       material("5", { sorting: 1 }),
@@ -79,7 +96,7 @@ test("one topic doesn't fill the whole list", () => {
   );
 });
 
-test("without weak topics the newest materials are offered", () => {
+test("the newest materials can be offered instead", () => {
   const out = newestMaterials(
     [
       { _id: "m1", title: "Older", updatedAt: "2023-01-01T00:00:00.000Z" },

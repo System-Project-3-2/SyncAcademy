@@ -445,7 +445,7 @@ const AdaptiveTutorRecommendations = () => {
                   <Stack spacing={1}>
                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                       {globalDrivers.length === 0 && (
-                        <Chip size="small" variant="outlined" label="Shown when a weak topic has materials" />
+                        <Chip size="small" variant="outlined" label="Shown when your lowest topics have materials" />
                       )}
                       {globalDrivers.slice(0, 3).map((driver) => (
                         <Chip

@@ -572,10 +572,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 7.4: the generator got `topicsPerCourse` for this evaluation. Existing seeds still give the same data. Recency is also tested on students whose strengths are drawn again halfway, because otherwise it could not help | Claude |
 | 2026-12-26 | Phase 6 labelling page, first tried in a browser during Phase 7. Fixed: number keys did nothing until the page was clicked; every part was saved as `a.csv`; a second download was refused; a half-finished file or one of another part looked like "no differences". Files are now called `search-a.csv` and go into `evaluation/labels/`. The report was tried with made-up labels in a separate copy: every table is written | Claude |
 | 2026-12-26 | 6.2: Claude compared the 90 questions with the book. All 60 answerable ones are covered, and none of the 30 off-topic ones is answered. This does not replace the check by Niloy and Jony | Claude |
+| 2026-12-26 | 7.3: the rule was changed after all. From 4 results in a course, a student's other topics follow the weak ones, lowest first. On new seeds nDCG@5 rises from 0.485 to 0.547. The seeds were replaced, because the rule was chosen with others, so earlier numbers in this log differ. It is still not better than the plain average | Jony |
 
 ### Follow-up from Phase 7
 
-- [ ] **Niloy and Jony:** decide whether to recommend materials on the lowest topics even when they are above 0.5, instead of the newest materials. In the simulation this is better from about 4 results on. If you change it, run the evaluation again.
+- [x] Recommend materials on the lowest topics even when they are above 0.5. Decided by Jony (see the decision log).
 - [ ] Phase 12: convert the SVG figures to PDF for the paper.
 
 ### Follow-up from Phase 6

@@ -67,7 +67,7 @@ export const summarizeActions = (explanations = [], limit = 5) => {
   };
 };
 
-/** The weak topics behind a list of recommendations, with their average contribution. */
+/** The topics behind a list of recommendations, with their average contribution. */
 export const summarizeRecommendationDrivers = (recommendations = []) => {
   const byTopic = new Map();
   for (const { topics } of recommendations) {

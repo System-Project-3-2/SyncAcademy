@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** What is varied. Everything else stays as in the main condition. */
-export const SEEDS = Array.from({ length: 30 }, (_, i) => `recommendation-${i + 1}`);
+/** Not the seeds with which the rule for choosing topics was decided. */
+export const SEEDS = Array.from({ length: 30 }, (_, i) => `test-${i + 1}`);
 export const STUDENTS = 100;
 
 export const MAIN = "main";

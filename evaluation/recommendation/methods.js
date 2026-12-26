@@ -6,6 +6,7 @@
 import {
   newestMaterials,
   rankMaterials,
+  selectTopicsToRecommend,
   selectWeakTopics,
 } from "../../backend/services/recommendationService.js";
 import { createRandom } from "../../backend/synthetic/random.js";
@@ -38,17 +39,15 @@ const accuracyRows = (events) =>
     stats: { attempts: results.length },
   }));
 
-/** What the student sees: materials on weak topics, or the newest ones if there are none. */
-const recommend = (rows, materials, weakBelow) => {
+/** What the student sees: materials on the chosen topics, or the newest ones if there are none. */
+const recommend = (rows, materials, select = selectTopicsToRecommend) => {
   const found = rankMaterials({
     materials,
-    weakTopics: selectWeakTopics(rows, weakBelow),
+    chosenTopics: select(rows),
     limit: LIST_LENGTH,
   });
   return ids(found.length > 0 ? found : newestMaterials(materials, LIST_LENGTH));
 };
-
-const EVERY_TOPIC = Infinity;
 
 /** Materials with the highest value first, in a random order when the values are equal. */
 const rankBy = (materials, valueOf, id) =>
@@ -93,13 +92,9 @@ export const METHODS = {
     rank: ({ materials, events }, parameters) =>
       recommend(masteryRows(events, parameters), materials),
   },
-  accuracyAll: {
-    label: "Plain average, no weakness limit",
-    rank: ({ materials, events }) => recommend(accuracyRows(events), materials, EVERY_TOPIC),
-  },
-  oursAll: {
-    label: "SyncAcademy, no weakness limit",
+  weakOnly: {
+    label: "SyncAcademy, weak topics only",
     rank: ({ materials, events }, parameters) =>
-      recommend(masteryRows(events, parameters), materials, EVERY_TOPIC),
+      recommend(masteryRows(events, parameters), materials, (rows) => selectWeakTopics(rows)),
   },
 };
