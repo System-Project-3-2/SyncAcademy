@@ -128,7 +128,9 @@ export const chooseRoute = ({ question, chunks, bestScore, settings = aiSettings
       : bestScore >= settings.partialScore && coverage > 0;
 
   let match = "none";
-  if (chunks.length > 0 && isRelated) {
+  if (chunks.length > 0 && !settings.relevanceGate) {
+    match = "strong";
+  } else if (chunks.length > 0 && isRelated) {
     const fullyCovered =
       (bestScore === null || bestScore >= settings.strongScore) &&
       coverage >= settings.strongTermCoverage &&

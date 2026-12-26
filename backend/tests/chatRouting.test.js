@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import test from "node:test";
+import { aiSettings } from "../config/aiConfig.js";
 import {
   asksAboutMaterialList,
   chooseRoute,
@@ -25,6 +26,12 @@ test("strong, partial and no match are told apart", () => {
   assert.equal(match("What is photosynthesis?", 0.7), "none"); // score alone is not enough
   assert.equal(match("What is the Singleton design pattern?", 0.5), "none");
   assert.equal(match("What is HTTP?", 0, []), "none");
+
+  // The evaluation can turn the check off
+  const settings = { ...aiSettings().tutor, relevanceGate: false };
+  const ungated = { question: "What is photosynthesis?", bestScore: 0.1, settings };
+  assert.equal(chooseRoute({ ...ungated, chunks: singleton }).match, "strong");
+  assert.equal(chooseRoute({ ...ungated, chunks: [] }).match, "none");
 });
 
 test("the web is used only for current facts and uncovered fact lookups", () => {

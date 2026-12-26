@@ -7,6 +7,8 @@ import path from "node:path";
 import PptxGenJS from "pptxgenjs";
 import { aiSettings } from "../config/aiConfig.js";
 import { chooseRoute } from "../services/answerRouter.js";
+import { findChunks } from "../services/ragService.js";
+import { createLibrary, hasConfidentMatch, retrieve } from "../services/retrieval/index.js";
 import { matchWords } from "../services/retrieval/lexical.js";
 import { STRATEGIES } from "../services/retrieval/strategies.js";
 import { tokenize } from "../services/retrieval/text.js";
@@ -84,6 +86,42 @@ test("without similarity scores the route depends on the key terms", () => {
   assert.equal(match("What is a binary heap?", "a binary heap is a tree"), "strong");
   assert.equal(match("What is a binary heap?", "a heap is a tree"), "partial");
   assert.equal(match("How do volcanoes erupt under water?", "water flows"), "none");
+});
+
+test("search and the tutor can run on chunks that are not in the database", async () => {
+  const chunk = (id, chunkText, embedding, position) => ({ id, chunkText, embedding, position });
+  const library = createLibrary([
+    {
+      material: { _id: "m1", title: "Heaps" },
+      chunks: [
+        chunk("far", "bread recipes need yeast and flour", [0, 1], 1),
+        chunk("near", "a binary heap keeps the smallest element on top", [2, 0], 0),
+      ],
+    },
+  ]);
+  const sources = { loadLibrary: async () => library, embed: async () => [1, 0] };
+  const queries = ["binary heap"];
+  const { results } = await retrieve({ queries, strategy: "dense", ...sources });
+  assert.deepEqual(
+    results.map((r) => [r.chunkId, r.similarity]),
+    [["near", 1]],
+  );
+
+  const all = { ...settings, minSimilarity: -1 };
+  const idsFor = async (relevanceGate) => {
+    const options = { retrieval: all, tutor: { ...tutor, minChunkWords: 1, relevanceGate } };
+    return (await findChunks(queries, {}, options, sources)).chunks.map((c) => c.chunkId);
+  };
+  assert.deepEqual(await idsFor(true), ["near"]);
+  assert.deepEqual(await idsFor(false), ["near", "far"]);
+});
+
+test("a weak best match counts as no match, unless there are no similarities", () => {
+  const withSimilarity = (...values) => values.map((similarity) => ({ similarity }));
+  assert.equal(hasConfidentMatch(withSimilarity(0.3, 0.5), 0.45), true);
+  assert.equal(hasConfidentMatch(withSimilarity(0.3, null), 0.45), false);
+  assert.equal(hasConfidentMatch(withSimilarity(null), 0.45), true);
+  assert.equal(hasConfidentMatch([], 0), false);
 });
 
 test("chunks know their pages, and their text is cut as before", () => {

@@ -1,0 +1,542 @@
+[
+  {
+    "id": "q01",
+    "text": "What is the difference between an interface and an implementation of a data structure?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q02",
+    "text": "What does big-O notation tell us about running time?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q03",
+    "text": "What is amortized running time and how is it different from worst-case time?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q04",
+    "text": "Which operations does the SSet interface support?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q05",
+    "text": "How does an array-based stack add an element in the middle?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q06",
+    "text": "Why does resizing the backing array take constant amortized time per operation?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q07",
+    "text": "How can a queue be stored in an array without shifting elements?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q08",
+    "text": "What is modular arithmetic used for in a circular array?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q09",
+    "text": "How does a deque built from two stacks keep both sides balanced?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q10",
+    "text": "How does RootishArrayStack avoid wasting space?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q11",
+    "text": "What happens if I add a node at the end of a singly linked list?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q12",
+    "text": "Why is removing the last element of a singly linked list slow?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q13",
+    "text": "What is a dummy node in a doubly linked list good for?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q14",
+    "text": "How does a space-efficient linked list store several elements in one node?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q15",
+    "text": "When should I choose a linked list instead of an array?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q16",
+    "text": "How does searching in a skiplist work?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q17",
+    "text": "How is the height of a new skiplist node decided?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q18",
+    "text": "What is the expected length of a search path in a skiplist?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q19",
+    "text": "How does hashing with chaining deal with collisions?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q20",
+    "text": "What is multiplicative hashing?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q21",
+    "text": "How does linear probing find an element?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q22",
+    "text": "Why does a linear probing table need a special value for deleted entries?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q23",
+    "text": "How should I compute a hash code for an object with several fields?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q24",
+    "text": "How can we make a good hash code for a string or an array?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q25",
+    "text": "What is tabulation hashing?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q26",
+    "text": "What is the height and depth of a node in a binary tree?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q27",
+    "text": "How can I traverse a binary tree without recursion?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q28",
+    "text": "How do you delete a node with two children from a binary search tree?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q29",
+    "text": "How does adding a new value to a binary search tree work?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q30",
+    "text": "Why can an unbalanced binary search tree become slow?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q31",
+    "text": "What is a treap?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q32",
+    "text": "How do rotations keep the heap order when a node is added to a treap?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q33",
+    "text": "What is the expected search time in a random binary search tree?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q34",
+    "text": "When does a scapegoat tree rebuild a subtree?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q35",
+    "text": "How is the scapegoat node found after an insertion?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q36",
+    "text": "What are the rules for colouring nodes in a red-black tree?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q37",
+    "text": "How does a red-black tree correspond to a 2-4 tree?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q38",
+    "text": "How tall can a red-black tree with n nodes get?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q39",
+    "text": "How does a left-leaning red-black tree fix colours after adding a node?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q40",
+    "text": "How are the children of a node located when a heap is stored in an array?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q41",
+    "text": "How does removing the smallest element from a binary heap work?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q42",
+    "text": "How are two meldable heaps merged?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q43",
+    "text": "How does merge sort work and how many comparisons does it make?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q44",
+    "text": "How does quicksort choose a pivot and split the array?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q45",
+    "text": "What is the lower bound for sorting by comparisons?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q46",
+    "text": "Compare merge sort, quicksort and heap sort",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q47",
+    "text": "How can counting sort be faster than n log n?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q48",
+    "text": "Why must counting sort be stable when it is used in radix sort?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q49",
+    "text": "What is the difference between an adjacency matrix and adjacency lists?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q50",
+    "text": "How does breadth-first search use a queue?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q51",
+    "text": "How can depth-first search detect a cycle in a graph?",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q52",
+    "text": "How much memory does an adjacency matrix need?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q53",
+    "text": "What is a binary trie?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q54",
+    "text": "How does an x-fast trie search faster than a binary trie?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q55",
+    "text": "Why are B-trees suited to data stored on disk?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q56",
+    "text": "How does a B-tree split a node when it becomes too full?",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q57",
+    "text": "heap sort in place",
+    "kind": "answerable",
+    "split": "dev"
+  },
+  {
+    "id": "q58",
+    "text": "linear probing load factor",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q59",
+    "text": "skiplist space usage",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "q60",
+    "text": "shortest path unweighted graph",
+    "kind": "answerable",
+    "split": "test"
+  },
+  {
+    "id": "x01",
+    "text": "How does the TCP three-way handshake work?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x02",
+    "text": "What is a deadlock in an operating system?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x03",
+    "text": "How does the knapsack dynamic programming solution work?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x04",
+    "text": "How do I normalise a database table to third normal form?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x05",
+    "text": "What does a compiler do during lexical analysis?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x06",
+    "text": "How does backpropagation train a neural network?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x07",
+    "text": "How do I find a minimum spanning tree with Kruskal's algorithm?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x08",
+    "text": "What is Huffman coding?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x09",
+    "text": "How does a Bloom filter work?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x10",
+    "text": "What is polymorphism in object-oriented programming?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x11",
+    "text": "How does RSA encryption keep messages secret?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x12",
+    "text": "What is the difference between a process and a thread?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x13",
+    "text": "How does virtual memory paging work?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x14",
+    "text": "What is a foreign key in SQL?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x15",
+    "text": "How does the A* search algorithm use a heuristic?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x16",
+    "text": "How do I centre a div with CSS?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x17",
+    "text": "What is the difference between supervised and unsupervised learning?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x18",
+    "text": "How does photosynthesis work?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x19",
+    "text": "What causes inflation in an economy?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x20",
+    "text": "How do vaccines protect against disease?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x21",
+    "text": "What is Newton's second law of motion?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x22",
+    "text": "How do I solve a quadratic equation?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x23",
+    "text": "What were the main causes of the First World War?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x24",
+    "text": "How does a transistor amplify a signal?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x25",
+    "text": "What is the difference between mitosis and meiosis?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x26",
+    "text": "How do I write a cover letter for a job?",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x27",
+    "text": "What is the boiling point of ethanol?",
+    "kind": "off-topic",
+    "split": "dev"
+  },
+  {
+    "id": "x28",
+    "text": "convolutional neural network layers",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x29",
+    "text": "operating system scheduling algorithms",
+    "kind": "off-topic",
+    "split": "test"
+  },
+  {
+    "id": "x30",
+    "text": "how to bake bread",
+    "kind": "off-topic",
+    "split": "dev"
+  }
+]

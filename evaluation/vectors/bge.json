@@ -1,0 +1,10 @@
+{
+  "model": "bge-small-en-v1.5",
+  "ollamaModel": "hf.co/CompendiumLabs/bge-small-en-v1.5-gguf:F16",
+  "vectorModel": "BAAI/bge-small-en-v1.5",
+  "dimension": 384,
+  "passages": 945,
+  "questions": 99,
+  "textHash": "f122a9f60ed6bba577b315ba7aa07474306aa1a22562bc0a8b85045d9d19c9e1",
+  "sha256": "afce6c608187848c6056b15e00395f8256349bf2cb7617a8a9ba63d774aecbe8"
+}

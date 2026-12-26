@@ -46,12 +46,13 @@ let lastWarmUp = 0;
 // ── Retrieval ─────────────────────────────────────────────────────────────────
 
 /** The chunks good enough to answer from, best first. */
-export const findChunks = async (queries, materialScope, { retrieval, tutor }) => {
+export const findChunks = async (queries, materialScope, { retrieval, tutor }, sources = {}) => {
   const { results } = await retrieve({
     queries,
     materialScope,
     strategy: retrieval.tutorStrategy,
     settings: retrieval,
+    ...sources,
   });
   const seen = new Set();
   const ranked = results.filter(
@@ -67,7 +68,9 @@ export const findChunks = async (queries, materialScope, { retrieval, tutor }) =
     return { chunks: ranked.slice(0, tutor.maxChunks), bestScore: null };
   }
   const bestScore = similarities.reduce((best, value) => Math.max(best, value), 0);
-  const minScore = Math.max(tutor.partialScore, bestScore - tutor.maxScoreGap);
+  const minScore = tutor.relevanceGate
+    ? Math.max(tutor.partialScore, bestScore - tutor.maxScoreGap)
+    : -1;
   return {
     chunks: ranked.filter((c) => c.similarity >= minScore).slice(0, tutor.maxChunks),
     bestScore,
@@ -75,7 +78,7 @@ export const findChunks = async (queries, materialScope, { retrieval, tutor }) =
 };
 
 /** Never throws: when the materials can't be searched the tutor can still answer. */
-const searchMaterials = async (question, queries, materialScope, settings) => {
+const searchMaterials = async (question, queries, materialScope, settings, sources) => {
   try {
     if (asksAboutMaterialList(question)) {
       const materials = await findMaterials(materialScope);
@@ -87,7 +90,7 @@ const searchMaterials = async (question, queries, materialScope, settings) => {
       }
     }
     if (extractKeyTerms(question).length === 0) return { chunks: [], bestScore: 0 }; // "Hello"
-    return await findChunks(queries, materialScope, settings);
+    return await findChunks(queries, materialScope, settings, sources);
   } catch (error) {
     console.error("[Chat] Material search failed:", error.message);
     return { chunks: [], bestScore: 0, failed: true };
@@ -239,6 +242,9 @@ export const warmUp = async (materialScope) => {
  * @param {object} params.materialScope - Material query limiting what this user may read
  * @param {(event: object) => void} [params.onEvent] - receives route, token and reset events
  * @param {AbortSignal} [params.signal]
+ * @param {object} [params.settings] - from aiSettings()
+ * @param {{loadLibrary?: Function, embed?: Function, searchWeb?: Function}} [params.sources] -
+ *   evaluation only: replaces the database, the embedding service or the web
  * @returns {Promise<{answer: string, sources: Array, metadata: object}>}
  */
 export const answerQuestion = async ({
@@ -247,11 +253,12 @@ export const answerQuestion = async ({
   materialScope,
   onEvent = () => {},
   signal,
+  settings = aiSettings(),
+  sources: { searchWeb: findPages = searchWeb, ...library } = {},
 }) => {
   // Checked here, because a failed search is otherwise tolerated
   if (!materialScope) throw new Error("materialScope is required");
 
-  const settings = aiSettings();
   const materialsOnly = settings.tutor.answerScope === "materials";
   const startedAt = Date.now();
   const latency = {};
@@ -273,7 +280,7 @@ export const answerQuestion = async ({
   // 2. Materials
   const { queryType, complexity, expandedQueries } = analyzeQuery(standaloneQuestion);
   const found = await timed("retrieval", () =>
-    searchMaterials(standaloneQuestion, expandedQueries, materialScope, settings),
+    searchMaterials(standaloneQuestion, expandedQueries, materialScope, settings, library),
   );
   const { materialList, bestScore = 0 } = found;
 
@@ -294,7 +301,7 @@ export const answerQuestion = async ({
   let webAttempted = false;
   const findOnWeb = () => {
     webAttempted = true;
-    return timed("webSearch", () => searchWeb(standaloneQuestion));
+    return timed("webSearch", () => findPages(standaloneQuestion));
   };
 
   // 5. Answer
@@ -395,6 +402,7 @@ export const answerQuestion = async ({
       coverage: evaluation.coverage,
       supported: evaluation.supported,
       parseFailed: evaluation.parse_failed,
+      passed: evaluation.pass,
     }),
   };
 

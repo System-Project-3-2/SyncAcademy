@@ -45,7 +45,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
-| 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Not started |
+| 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | In progress: the tools and model outputs are done; Niloy and Jony must label (`evaluation/README.md`) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Not started |
 | 8 | Knowledge-tracing research pipeline | **Niloy** | 5 | Not started |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
@@ -197,7 +197,7 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 - [ ] **0.6 Overlap.** Confirm that no other paper based on this work is published or under review.
 - [ ] **0.7 Database.** The Atlas host in Jony's `.env` did not resolve at first on 2026-12-25, but did later that day. Confirm that it works. Development should use a separate database from the live site.
 - [ ] **0.8 Deployed site.** Redeploy with the login fix and `NODE_ENV=production`. Review the admin accounts and remove any that nobody recognises. Rotate `JWT_SECRET`, which signs everyone out.
-- [ ] **0.9 Evaluation corpus.** Choose lecture material we may redistribute, such as openly licensed textbooks or our own slides. Teachers' slides need written permission.
+- [x] **0.9 Evaluation corpus.** Choose lecture material we may redistribute, such as openly licensed textbooks or our own slides. Teachers' slides need written permission.
 - [ ] **0.10 Pilot.** Decide whether to run Phase 10, and ask early what approval KUET requires.
 
 **Done when:** each decision is recorded in the decision log.
@@ -339,13 +339,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **Needs people:** two annotators. **Needs Ollama:** 6.4 and 6.5 only.
 
-- [ ] **6.1 Corpus** from 0.9, with sources, licences and checksums.
+- [x] **6.1 Corpus** from 0.9, with sources, licences and checksums.
 - [ ] **6.2 Question set.** At least 60 answerable questions and at least 30 off-topic ones. Claude can draft questions, but **people must judge relevance**. Both annotators label independently. Report agreement (Cohen's kappa) and resolve differences by discussion.
 - [ ] **6.3 Search evaluation.** Compare all strategies from 4.2. Report Precision@5, Recall@10, nDCG@10 and MRR, with bootstrap confidence intervals and paired tests. Tune thresholds on a development split, and report only on the held-out test split.
 - [ ] **6.4 Tutor evaluation.** Two people rate groundedness, correctness and refusal of off-topic questions. Compare with the relevance gate off, self-evaluation on, and no retrieval. Report wrongly refused answerable questions as well.
 - [ ] **6.5 Quiz evaluation.** Two people rate a sample for a correct answer key, a single correct option, clarity and support in the source. Report the 20% overlap filter only as a filter, never as quality.
-- [ ] **6.6 Speed.** Record latency, hardware, model name, quantisation and software versions.
-- [ ] **6.7 One command** regenerates every table from stored labels and outputs, and writes CSV and LaTeX.
+- [x] **6.6 Speed.** Record latency, hardware, model name, quantisation and software versions.
+- [x] **6.7 One command** regenerates every table from stored labels and outputs, and writes CSV and LaTeX.
 - [ ] **6.8 Re-embedding check.** Repeat search evaluation with a second embedding model.
 
 **Acceptance**
@@ -556,6 +556,23 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 5.7: synthetic results are learning events without quiz attempts, so synthetic students can still take the quizzes | Claude |
 | 2026-12-26 | 5.9: an answer reported by the old quiz page is removed only if the server recorded the same answer | Claude |
 | 2026-12-26 | The committed `ml/data` files are not labelled, because their origin is still unknown (G18, Phase 8). New exports have a `synthetic` column | Claude |
+| 2026-12-26 | 0.9, 6.1: the corpus is *Open Data Structures* (Java edition) by Pat Morin, CC BY 2.5 Canada, 14 chapters. Source and checksum are in `evaluation/corpus/corpus.json` | Niloy |
+| 2026-12-26 | 6.2: Niloy and Jony label independently. Phase 6 is merged before the labels exist and stays in progress. No scores are written until the labels are complete | Niloy |
+| 2026-12-26 | 6.2: Claude drafted 60 answerable and 30 off-topic questions: 30 for tuning, 60 for testing. Check them **before** labelling; changing one later means labelling again | Claude |
+| 2026-12-26 | 6.3: 1,387 passages must be judged. They are the first ten of every strategy, embedding model and setting that can be reported, so no reported passage is without a label | Claude |
+| 2026-12-26 | 6.4: self-evaluation has no retries or blocking in the application, so its row counts the answers it rejects as refusals. It is not a separate run. The tutor's default mode, materials and general knowledge, is compared as well. Web search is off, because its results change | Claude |
+| 2026-12-26 | 6.4: the application got one setting for the evaluation, `relevanceGate`. It can't be changed from outside and is always on in normal use | Claude |
+| 2026-12-26 | 6.5: the quiz questions were generated twice, both times all 40. The first run did not record why a passage gave no question, and one request timed out. It gave 30 usable questions, 26 kept by the filter; the stored second run gave 32 and 28. The other 8 replies had no usable question; the ones inspected had more or fewer than four options | Claude |
+| 2026-12-26 | 6.6: speed was measured on Niloy's 8 GB PC with little free memory. The tutor and quiz times come from 12 requests each | Claude |
+| 2026-12-26 | 6.8: the second embedding model is `all-MiniLM-L6-v2`. The search thresholds were chosen for `bge-small-en-v1.5`, so each model is also reported with thresholds tuned on the development questions | Claude |
+
+### Follow-up from Phase 6
+
+- [ ] **Niloy and Jony:** read `evaluation/questions.json` and agree on it before labelling.
+- [ ] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
+- [ ] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
+- [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10).
+- [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone.
 
 ### Follow-up from Phase 5
 

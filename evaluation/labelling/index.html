@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SyncAcademy labelling</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0;
+        color: #1c2430;
+        background: #f4f6f9;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid #d5dbe4;
+        padding: 12px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+        align-items: center;
+      }
+      main {
+        max-width: 900px;
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      h1 {
+        font-size: 1.3rem;
+        margin: 0 0 12px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #d5dbe4;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+      .text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .place {
+        color: #5a6677;
+        font-size: 0.85rem;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0 0 14px;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0;
+      }
+      fieldset label {
+        display: block;
+        padding: 4px 0;
+        cursor: pointer;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 6px 12px;
+      }
+      :focus-visible {
+        outline: 3px solid #1d5fd1;
+        outline-offset: 2px;
+      }
+      progress {
+        width: 160px;
+      }
+      .notes {
+        background: #fff7e0;
+        border-color: #e5cf8a;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label
+        >Part
+        <select id="kind">
+          <option value="search">Search</option>
+          <option value="tutor">Tutor</option>
+          <option value="quiz">Quiz</option>
+        </select>
+      </label>
+      <label
+        >I am
+        <select id="who">
+          <option value="">choose…</option>
+          <option value="a">annotator a</option>
+          <option value="b">annotator b</option>
+          <option value="final">both, resolving differences</option>
+        </select>
+      </label>
+      <button id="save" type="button">Save CSV</button>
+      <label>Open CSV <input id="open" type="file" accept=".csv" multiple /></label>
+      <span
+        ><progress id="bar" value="0" max="1"></progress> <span id="count" role="status"></span
+      ></span>
+    </header>
+    <main>
+      <p id="message" class="card notes" role="alert" hidden></p>
+      <section id="task" hidden>
+        <h1 id="heading" tabindex="-1"></h1>
+        <div id="context"></div>
+        <div id="item" class="card"></div>
+        <div id="earlier" class="card notes" hidden></div>
+        <form id="form" class="card"></form>
+        <button id="back" type="button">Back</button>
+        <button id="next" type="button">Next</button>
+        <button id="unlabelled" type="button">Go to the next one without a label</button>
+        <p class="place">
+          Keys: a number chooses an answer to the first open question. Enter goes on.
+        </p>
+      </section>
+    </main>
+    <script src="tasks/search.js"></script>
+    <script src="tasks/tutor.js"></script>
+    <script src="tasks/quiz.js"></script>
+    <script src="labelling.js"></script>
+  </body>
+</html>
