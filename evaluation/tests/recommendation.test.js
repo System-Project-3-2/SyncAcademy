@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { WEAK_BELOW } from "../../backend/config/masteryConfig.js";
 import { buildCases } from "../recommendation/cases.js";
 import { drawLineChart } from "../recommendation/chart.js";
 import { CONDITIONS, MAIN, SAME_AS_MAIN } from "../recommendation/conditions.js";
@@ -62,16 +61,17 @@ test("materials on the two truly weakest topics are relevant", () => {
   assert.equal(METRICS["Weakest topic first"](["good", "best"], { grades }), 0);
 });
 
-test("SyncAcademy recommends weak topics, and the newest materials without any", () => {
+test("weak topics come first, then the lowest ones, and the newest materials without results", () => {
   const materials = [
     material("m1", "trees"),
     material("m2", "graphs"),
     material("m3", "sorting", 9),
   ];
   const events = [event("trees", 0, 1), event("graphs", 1, 1)];
-  assert.ok(WEAK_BELOW <= 0.5);
   assert.deepEqual(METHODS.ours.rank({ materials, events }), ["m1"]);
-  assert.deepEqual(METHODS.oursAll.rank({ materials, events }), ["m1", "m2"]);
+  const more = [...events, event("trees", 0, 2), event("graphs", 1, 2)];
+  assert.deepEqual(METHODS.ours.rank({ materials, events: more }), ["m1", "m2"]);
+  assert.deepEqual(METHODS.weakOnly.rank({ materials, events: more }), ["m1"]);
   assert.equal(METHODS.ours.rank({ materials, events: [events[1]] })[0], "m3");
 });
 
@@ -81,10 +81,10 @@ test("recency counts for SyncAcademy and not for the plain average", () => {
     ...[0, 0, 0, 1, 1, 1].map((score, i) => event("trees", score, i)),
     ...[1, 1, 1, 0, 0, 0].map((score, i) => event("graphs", score, i)),
   ];
-  assert.deepEqual(METHODS.ours.rank({ materials, events }, { halfLife: 1 }), ["m2"]);
+  assert.deepEqual(METHODS.ours.rank({ materials, events }, { halfLife: 1 }), ["m2", "m1"]);
   assert.deepEqual(
-    METHODS.accuracyAll.rank({ materials, events }),
-    METHODS.oursAll.rank({ materials, events }, { halfLife: Infinity }),
+    METHODS.accuracy.rank({ materials, events }),
+    METHODS.ours.rank({ materials, events }, { halfLife: Infinity }),
   );
 });
 

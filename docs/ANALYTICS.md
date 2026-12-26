@@ -37,14 +37,16 @@ The latest 300 results on a topic are used. If `KT_MODEL_SERVICE_URL` is set, an
 
 ## Weak topics and recommendations
 
-A topic is weak if its mastery is below 0.5 and the student has at least one result on it. Every endpoint and page uses the same formula:
+A topic is weak if its mastery is below 0.5 and the student has at least one result on it.
+
+Materials are recommended for weak topics. From 4 results in a course, the student's other topics follow, lowest first, so a student without weak topics is helped too. Every endpoint and page uses the same formula:
 
 ```
 contribution of a topic = (1 - mastery) * confidence of the material's tag
-score of a material     = 1 - product(1 - contribution), over the weak topics it is tagged with
+score of a material     = 1 - product(1 - contribution), over the chosen topics it is tagged with
 ```
 
-- The five weakest topics are used, and at most three materials have the same main topic.
+- The five lowest topics are used, and at most three materials have the same main topic.
 - Only tagged materials can be recommended.
 - `/recommendations/:userId/:courseId` offers the newest materials, with score 0, when nothing fits.
 

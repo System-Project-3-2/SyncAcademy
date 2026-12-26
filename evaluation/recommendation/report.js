@@ -70,7 +70,7 @@ export const makeTables = (scores) => {
       })),
     );
   const conditions = Object.keys(CONDITIONS).filter((key) => !SAME_AS_MAIN.includes(key));
-  const main = ["random", "popular", "accuracy", OURS, "oursAll"];
+  const main = ["random", "popular", "accuracy", OURS, "weakOnly"];
 
   return [
     {
@@ -127,7 +127,7 @@ export const makeTables = (scores) => {
             cells: { Problem: tag.label, Share: `${share * 100}%` },
           })),
         ),
-        ["accuracy", OURS, "oursAll"],
+        ["accuracy", OURS, "weakOnly"],
       ),
     },
     {
@@ -143,7 +143,7 @@ export const makeTables = (scores) => {
             },
           })),
         ),
-        [OURS, "oursAll"],
+        [OURS, "weakOnly"],
       ),
     },
     {
@@ -183,9 +183,9 @@ export const makeFigures = (scores) => {
       xLabel: "Quiz answers and assignments per student",
       yLabel,
       ticks: RESULT_COUNTS,
-      series: ["oursAll", OURS, "accuracy", "random"].map((method) => ({
+      series: [OURS, "accuracy", "weakOnly", "random"].map((method) => ({
         label: METHODS[method].label,
-        color: { ours: "blue", accuracy: "orange", oursAll: "aqua", random: "gray" }[method],
+        color: { ours: "blue", accuracy: "orange", weakOnly: "aqua", random: "gray" }[method],
         points: RESULT_COUNTS.map((count) => point(resultsKey(count), method)),
       })),
     },

@@ -149,6 +149,31 @@ test("per-course mastery pages need enrolment", async () => {
   }
 });
 
+test("a student without weak topics gets materials on the lowest one", async () => {
+  const notes = await createMaterial(course, teacher, "Notes on routing");
+  await notes.updateOne({ topicTags: [{ topicId: "routing", source: "manual", confidence: 1 }] });
+  await createMaterial(course, teacher, "Newer and untagged");
+  const learn = (attempts) =>
+    TopicMastery.findOneAndUpdate(
+      { student: student._id, course: course._id, topicId: "routing" },
+      { masteryScore: 0.8, weaknessScore: 0.2, confidence: 0.6, stats: { attempts } },
+      { upsert: true },
+    );
+  const recommended = async () =>
+    (await as(student).get(`/recommendations/${student._id}/${course._id}`)).body;
+
+  await learn(3);
+  assert.equal((await recommended()).recommendations[0].matchScore, 0, "too few results");
+  await learn(4);
+  const { recommendations, weakTopics } = await recommended();
+  assert.deepEqual(
+    recommendations.map((item) => [item.materialId, item.matchScore]),
+    [[String(notes._id), 0.2]],
+  );
+  assert.deepEqual(weakTopics, [], "it isn't called weak");
+  await notes.deleteOne();
+});
+
 const createQuiz = (fields = {}) =>
   Quiz.create({
     course: course._id,

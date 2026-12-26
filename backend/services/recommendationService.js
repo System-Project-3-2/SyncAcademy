@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 /**
- * Recommends materials on a student's weak topics. Every endpoint uses rankMaterials().
+ * Recommends materials on a student's weakest topics. Every endpoint uses rankMaterials().
  *
  *   contribution of a topic = (1 - mastery) * confidence of the material's tag
- *   score of a material     = 1 - product(1 - contribution), over the weak topics it covers
+ *   score of a material     = 1 - product(1 - contribution), over the chosen topics it covers
  *
  * With one matching topic the score is that contribution. Each further one raises it,
  * and it never passes 1. The answer lists the numbers that were used.
  */
 import {
+  LOWEST_TOPICS_AFTER,
   RECOMMENDATION_TOPICS,
   RECOMMENDATIONS_PER_TOPIC,
   WEAK_BELOW,
@@ -47,23 +48,32 @@ export const selectWeakTopics = (masteryRows = [], weakBelow = WEAK_BELOW) =>
     );
 
 /**
+ * The topics to recommend materials for, weakest first: the weak ones, and with enough
+ * results also the others, so that a student without weak topics is still helped.
+ */
+export const selectTopicsToRecommend = (masteryRows = []) => {
+  const results = masteryRows.reduce((sum, row) => sum + (row.stats?.attempts || 0), 0);
+  return selectWeakTopics(masteryRows, results >= LOWEST_TOPICS_AFTER ? Infinity : WEAK_BELOW);
+};
+
+/**
  * @param {object} input
  * @param {Array<object>} input.materials - Only tagged materials can be recommended
- * @param {Array<object>} input.weakTopics - Mastery records, weakest first
+ * @param {Array<object>} input.chosenTopics - Mastery records, weakest first
  * @param {Map<string, string>} [input.topicNames] - Names by topic slug
  * @param {number} [input.topicLimit] - How many of the weakest topics to use
  * @param {number} [input.perTopic] - Most materials whose main topic is the same
  */
 export const rankMaterials = ({
   materials = [],
-  weakTopics = [],
+  chosenTopics = [],
   topicNames = new Map(),
   limit = DEFAULT_LIMIT,
   topicLimit = RECOMMENDATION_TOPICS,
   perTopic = RECOMMENDATIONS_PER_TOPIC,
 }) => {
-  const weakBySlug = new Map(
-    weakTopics.slice(0, topicLimit).map((topic) => [toTopicSlug(topic.topicId), topic]),
+  const chosenBySlug = new Map(
+    chosenTopics.slice(0, topicLimit).map((topic) => [toTopicSlug(topic.topicId), topic]),
   );
 
   const candidates = [];
@@ -71,7 +81,7 @@ export const rankMaterials = ({
     // A topic can be tagged more than once, with different subtopics
     const best = new Map();
     for (const tag of normalizeTopicTags(material.topicTags)) {
-      const topic = weakBySlug.get(tag.topicId);
+      const topic = chosenBySlug.get(tag.topicId);
       if (!topic || tag.confidence <= (best.get(tag.topicId)?.tagConfidence ?? 0)) continue;
       const mastery = clamp01(topic.masteryScore);
       best.set(tag.topicId, {
@@ -113,7 +123,10 @@ export const rankMaterials = ({
       confidence: topics[0].masteryConfidence,
       matchedTopics: topics.map((topic) => topic.topicName),
       topics: topics.map(({ masteryConfidence, ...topic }) => topic),
-      reasonCodes: ["TARGETS_WEAK_TOPIC", "EXPLICIT_TOPIC_TAG_MATCH"],
+      reasonCodes: [
+        topics[0].mastery < WEAK_BELOW ? "TARGETS_WEAK_TOPIC" : "TARGETS_LOWEST_TOPIC",
+        "EXPLICIT_TOPIC_TAG_MATCH",
+      ],
       reason: topics
         .map(
           (t) =>
@@ -123,7 +136,7 @@ export const rankMaterials = ({
     }));
 };
 
-/** Newest materials, for a student without weak topics. */
+/** Newest materials, for a student with too few results to choose topics. */
 export const newestMaterials = (materials = [], limit = DEFAULT_LIMIT) =>
   [...materials]
     .sort(newestFirst)
@@ -148,7 +161,7 @@ export const loadTopicNames = async (courseId) => {
 /**
  * @returns {Promise<{recommendations: Array<object>, weakTopics: Array<object>,
  *   materials: Array<object>, course: object, topicNames: Map<string, string>}>}
- *   `recommendations` is empty when nothing covers a weak topic.
+ *   `recommendations` is empty when nothing covers a chosen topic.
  */
 export const recommendForStudent = async ({ userId, courseId, ...options }) => {
   const course = await Course.findById(courseId).select("courseNo courseTitle").lean();
@@ -161,10 +174,10 @@ export const recommendForStudent = async ({ userId, courseId, ...options }) => {
       .lean(),
     loadTopicNames(courseId),
   ]);
-  const weakTopics = selectWeakTopics(masteryRows);
+  const chosenTopics = selectTopicsToRecommend(masteryRows);
   return {
-    recommendations: rankMaterials({ materials, weakTopics, topicNames, ...options }),
-    weakTopics,
+    recommendations: rankMaterials({ materials, chosenTopics, topicNames, ...options }),
+    weakTopics: selectWeakTopics(masteryRows),
     materials,
     course,
     topicNames,
