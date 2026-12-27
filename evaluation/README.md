@@ -4,7 +4,7 @@ Recommendations are measured on their own, with simulated students: see [recomme
 
 The rest of this page is about search, the AI tutor and quiz generation, measured with the application's own code. No database is used.
 
-**Status:** the corpus, questions, scripts and model outputs are here. The relevance and quality labels are not, because only people may give them. Until then `results/` holds only the tables that need no labels.
+**Status:** complete. The corpus, questions, scripts, model outputs, labels and result tables are here.
 
 ## Reproduce the tables
 
@@ -15,7 +15,7 @@ npm --prefix backend ci
 npm --prefix evaluation run report
 ```
 
-This writes each table to `results/` as CSV and LaTeX, and lists the tables that still wait for labels.
+This writes each table to `results/` as CSV and LaTeX. If labels are missing, it says which.
 
 ## What is measured
 
@@ -56,6 +56,33 @@ How to grade a passage:
 | Answers the question | A student could answer from this passage alone                                     |
 
 **Known limits:** the tutor's answers are shown without the name of the set-up, but their wording can give it away. Answers are judged against the same passages in every set-up, also when the tutor saw none.
+
+## How these labels were made
+
+Two of the authors labelled in **two rounds**, because the rules were not clear to them in the first one.
+
+1. Each labelled everything alone. Agreement was low.
+2. After clarifying the rules, each went through their own labels alone and changed those that seemed wrong. For search both did this. For the tutor and quiz only annotator b did. Before this round they had seen how often their labels differed, and for some questions in which direction.
+3. They resolved the remaining differences together.
+
+| Part   | Question           | Kappa, round 1 | Kappa, round 2 |
+| ------ | ------------------ | -------------- | -------------- |
+| Search | Grade              | 0.25           | 0.74           |
+| Tutor  | Answered           | 0.84           | 0.84           |
+| Tutor  | Grounded           | 0.39           | 0.53           |
+| Tutor  | Correct            | 0.00           | 0.30           |
+| Quiz   | Correct key        | 0.56           | 0.62           |
+| Quiz   | One correct option | 0.35           | 0.67           |
+| Quiz   | Clear              | 0.24           | 0.87           |
+| Quiz   | Supported          | 0.62           | 0.69           |
+
+`results/agreement.csv` has round 2. The files of round 1 were not kept, so its values can't be calculated again. **Report both rounds** wherever agreement is reported.
+
+What to keep in mind when reading the results:
+
+- About three quarters of the search passages are graded "Helps", so Precision@5 is high for every strategy.
+- Some passages that both graded alike may still be wrong. Only differences were discussed.
+- Agreement on whether the tutor's answers are correct is low.
 
 ## Make new outputs
 
