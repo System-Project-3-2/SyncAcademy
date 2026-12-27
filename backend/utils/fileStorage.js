@@ -64,6 +64,19 @@ export const deleteFile = async (url) => {
   if (filePath) await fs.rm(filePath, { force: true });
 };
 
+/** Delete several files. Returns how many could not be deleted. */
+export const deleteFiles = async (urls) => {
+  const unique = [...new Set(urls.filter(Boolean))];
+  const results = await Promise.allSettled(unique.map(deleteFile));
+  return results.filter(({ status }) => status === "rejected").length;
+};
+
+/** The files attached to a notice, discussion or reply, and to the replies below it. */
+export const attachmentUrls = ({ attachments = [], replies = [] }) => [
+  ...attachments.map(({ fileUrl }) => fileUrl),
+  ...replies.flatMap(attachmentUrls),
+];
+
 // ── Signed links ─────────────────────────────────────────────────────────────
 
 const DEFAULT_LIFETIME = 60 * 60;

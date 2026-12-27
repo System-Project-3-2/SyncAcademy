@@ -21,6 +21,8 @@ The first public release. Changes since the course project that was handed in ea
 
 - **One formula for mastery and one for recommendations.** Newer results count more, and each recommendation shows its numbers. Older scores must be calculated again.
 - Joining a course needs its secret code. The course number no longer works.
+- **Deleting an account deletes everything about the person.** Before, only the account itself was removed. Courses of a teacher get a new owner.
+- The website no longer loads its font from Google.
 - Marks affect mastery only while the result is published.
 - Browsers can use the API only from addresses in `FRONTEND_URL` or `CORS_ORIGINS`.
 
@@ -28,6 +30,7 @@ The first public release. Changes since the course project that was handed in ea
 
 - Some people could open course materials or private feedback that were not meant for them.
 - Quiz answers were counted twice.
+- Files of deleted notices, discussions and marked submissions stayed in storage.
 - The earlier knowledge-tracing pipeline used the student's identity as an input and mixed results of different students. Its numbers must not be used.
 
 ### After updating an older installation
@@ -35,6 +38,8 @@ The first public release. Changes since the course project that was handed in ea
 Back up the database, then run in `backend/`, each command with `-- --dry-run` first where it is offered:
 
 ```bash
+npm run users:erase-deleted -- --dry-run
+npm run users:erase-deleted
 npm run kt:remove-unpublished-grades
 npm run chunks:reembed -- --dry-run
 npm run chunks:reembed

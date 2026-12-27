@@ -83,4 +83,4 @@ If you use SyncAcademy in research, cite it with the details in [CITATION.cff](C
 
 [MIT](Licence.txt). SyncAcademy was written by Niloy Chowdhury and Md. Tariful Islam Jony at the Department of Computer Science and Engineering, Khulna University of Engineering & Technology, Bangladesh, supervised by Nabil Faiyaz Sadi.
 
-The evaluation uses *Open Data Structures* by Pat Morin ([CC BY 2.5 Canada](https://creativecommons.org/licenses/by/2.5/ca/)).
+The evaluation uses *Open Data Structures* by Pat Morin ([CC BY 2.5 Canada](https://creativecommons.org/licenses/by/2.5/ca/)). The website uses the font [Inter](https://rsms.me/inter/) (SIL Open Font License 1.1).

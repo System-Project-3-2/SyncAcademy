@@ -48,7 +48,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Labelled and reported; a few follow-ups are open (section 9) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
-| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Written and checked; the video, a tutor screenshot and an install by an outsider need people (section 9) |
+| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to 11.0) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
 | 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
@@ -412,7 +412,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [x] **9.7 `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`**, and a code of conduct.
 - [x] **9.8 Privacy note:** what is stored, what is sent to outside services (Hugging Face, OpenAI, Cloudinary), and how to delete it.
 - [x] **9.9 Resolve every row of section 5**, and update or archive `PROJECT_SUMMARY.md`. Keep the submitted course report as a historical document, clearly marked.
-- [ ] **9.10 Short demo video** (recorded by a person).
+- [ ] **9.10 Short demo video** (recorded by a person). Moved to 11.0.
 
 **Acceptance**
 
@@ -438,6 +438,15 @@ The target is a reviewer with Docker and no accounts who has the system running 
 ## Phase 11: Release v1.0.0
 
 **Owner:** Niloy. **Branch:** `phase-11-release`
+
+**11.0 Left over from Phase 9.** Niloy does these:
+
+- [ ] **Outsider test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only. Record where they get stuck, and fix it. This can be the same run as 11.1.
+- [ ] **Demo video** (9.10): record a short one, and link it in the README.
+- [ ] **Tutor screenshot:** with Ollama running, replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
+- [ ] **Private vulnerability reporting:** enable it on GitHub under Settings, Security. This needs the repository admin. `SECURITY.md` depends on it.
+- [ ] **`CITATION.cff`:** check both names, and add both ORCID iDs (ask Jony for theirs). 11.5 and 11.6 add the release date and DOI.
+- [ ] **Live site:** it still runs an old version, whose API has no `/api/health`. Deploy the current one, and follow "After updating an older installation" in `CHANGELOG.md`. Until then the README does not link to it.
 
 - [ ] **11.1 Clean install test** on a machine that has never run the project. Fix every problem found.
 - [ ] **11.2 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
@@ -587,17 +596,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 9.4: `docs/openapi.json` is checked against the real routes: every address, whether it needs a sign-in, and which roles may use it. The fields of requests and answers are not checked | Claude |
 | 2026-12-28 | 9.3: the screenshots show the demo course. Search used `bm25`, because no embedding model was running. The tutor is shown without an answer, not with an invented one | Claude |
 | 2026-12-28 | Links, headings, `npm` commands and settings named in the documentation are checked by `backend/tests/docs.test.js` | Claude |
+| 2026-12-28 | Deleting an account now deletes everything about the person, instead of offering it as a choice: pages for events and student lists expect that every student in them exists. Courses and their content go to a co-teacher, or else to the administrator. `npm run users:erase-deleted` cleans up after older deletions | Claude |
+| 2026-12-28 | Files of deleted notices, discussions, replies, marked submissions and replaced pictures are now deleted too. The font Inter is part of the website and no longer loaded from Google | Claude |
+| 2026-12-28 | The open items from Phase 9 move to Phase 11, for Niloy | Jony |
 
 ### Follow-up from Phase 9
 
-- [ ] **Someone outside the team** installs SyncAcademy with `docs/INSTALL.md` only. Record where they get stuck, and fix it.
-- [ ] **9.10:** record a short demo video, and link it in the README.
-- [ ] **Niloy, with Ollama running:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
-- [ ] **Before the pilot (Phase 10):** a function that deletes everything about one person. Deleting an account now leaves results, conversations and posts behind (`docs/PRIVACY.md`). Deleting a notice or discussion also leaves its attached files.
-- [ ] **Before the pilot, optional:** put the Inter font into the website instead of loading it from Google.
-- [ ] **Repository admin, on GitHub:** enable "Private vulnerability reporting" under Settings, Security. `SECURITY.md` depends on it.
-- [ ] **Both:** check your names in `CITATION.cff` and add your ORCID iDs. Phase 11 adds the DOI and release date.
-- [ ] **Both:** the live site still runs an old version, whose API has no `/api/health`. Deploy the current one and follow "After updating an older installation" in `CHANGELOG.md`. Until then the README does not link to it.
+Moved to Phase 11 (11.0), which Niloy does. The two code tasks are done (see the decision log).
 
 ### Follow-up from Phase 7
 

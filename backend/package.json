@@ -15,6 +15,7 @@
     "format": "prettier --write \"**/*.{js,json}\"",
     "format:check": "prettier --check \"**/*.{js,json}\"",
     "seed:demo": "node scripts/seedDemo.js",
+    "users:erase-deleted": "node scripts/eraseDeletedUsers.js",
     "topic-tags:backfill": "node scripts/backfillTopicTags.js",
     "topic-tags:seed": "node scripts/seedTopicTaxonomy.js",
     "topic-tags:repair": "node scripts/repairTopicTags.js",

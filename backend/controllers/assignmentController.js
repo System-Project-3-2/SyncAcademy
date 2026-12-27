@@ -5,7 +5,7 @@
  */
 import Assignment from "../models/assignmentModel.js";
 import Submission from "../models/submissionModel.js";
-import { deleteFile, parseRemovedFiles, saveFile } from "../utils/fileStorage.js";
+import { deleteFile, deleteFiles, parseRemovedFiles, saveFile } from "../utils/fileStorage.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
 import { notifyEnrolledStudents } from "../utils/notificationHelper.js";
@@ -282,15 +282,10 @@ export const deleteAssignment = async (req, res) => {
 
     // Delete submission files
     const submissions = await Submission.find({ assignment: assignment._id }).lean();
-    for (const sub of submissions) {
-      if (sub.fileUrl) {
-        try {
-          await deleteFile(sub.fileUrl);
-        } catch {
-          /* best effort */
-        }
-      }
-    }
+    await deleteFiles([
+      assignment.resultSheetUrl,
+      ...submissions.flatMap((sub) => [sub.fileUrl, sub.evaluatedFileUrl]),
+    ]);
 
     // Cascade delete submissions
     await Submission.deleteMany({ assignment: assignment._id });
@@ -376,8 +371,10 @@ export const generateResultSheet = async (req, res) => {
     const pdfUrl = await saveFile(await createResultSheet(assignment));
 
     // Store URL on assignment
+    const oldSheet = assignment.resultSheetUrl;
     assignment.resultSheetUrl = pdfUrl;
     await assignment.save();
+    await deleteFiles([oldSheet]);
 
     res.json({ resultSheetUrl: pdfUrl });
   } catch (error) {

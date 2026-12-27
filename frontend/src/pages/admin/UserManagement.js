@@ -74,6 +74,7 @@ const UserManagement = () => {
     idNumber: '',
   });
   const [formErrors, setFormErrors] = useState({});
+  const [confirmEmail, setConfirmEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Stats state
@@ -245,8 +246,8 @@ const UserManagement = () => {
   const handleDeleteUser = async () => {
     try {
       setIsSubmitting(true);
-      await adminService.deleteUser(selectedUser._id);
-      toast.success('User deleted successfully');
+      const { message } = await adminService.deleteUser(selectedUser._id);
+      toast.success(message);
       setDeleteDialogOpen(false);
       setSelectedUser(null);
       fetchUsers();
@@ -275,6 +276,7 @@ const UserManagement = () => {
   // Open delete dialog
   const openDeleteDialog = (user) => {
     setSelectedUser(user);
+    setConfirmEmail('');
     setDeleteDialogOpen(true);
   };
 
@@ -708,6 +710,20 @@ const UserManagement = () => {
             Are you sure you want to delete{' '}
             <strong>{selectedUser?.name}</strong>? This action cannot be undone.
           </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+            This also deletes their submissions, marks, quiz results, conversations and posts, with
+            the replies below their discussions.
+            {selectedUser?.role !== 'student' &&
+              ' Their courses, materials, quizzes and assignments go to a co-teacher, or to you if there is none.'}
+          </Typography>
+          <TextField
+            fullWidth
+            size="small"
+            sx={{ mt: 2 }}
+            label={`Type ${selectedUser?.email} to confirm`}
+            value={confirmEmail}
+            onChange={(e) => setConfirmEmail(e.target.value)}
+          />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
@@ -715,7 +731,7 @@ const UserManagement = () => {
             variant="contained"
             color="error"
             onClick={handleDeleteUser}
-            disabled={isSubmitting}
+            disabled={isSubmitting || confirmEmail.trim().toLowerCase() !== selectedUser?.email?.toLowerCase()}
           >
             {isSubmitting ? 'Deleting...' : 'Delete'}
           </Button>

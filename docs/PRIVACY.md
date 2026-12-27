@@ -36,7 +36,6 @@ With the settings in `.env.example` and in Docker, the server itself sends only 
 | Cloudinary | `STORAGE_PROVIDER=cloudinary`, or not set while its keys are filled in | All uploaded files: materials, submissions, pictures |
 | Gmail | `EMAIL_USER` and `EMAIL_PASS` are set | Email addresses, codes and notifications |
 | Google Docs viewer | Files are on Cloudinary, and somebody opens the preview of a Word or PowerPoint file, or of any file under **All Materials** | A link to the file, which it reads |
-| Google Fonts | The website is opened | The address (IP) of the visitor's computer. No course data |
 | Your own prediction service | `KT_MODEL_SERVICE_URL` is set | Database ids of student and course, and results on a topic |
 
 A question can contain anything a student types, so personal details in it are sent along. The language model itself always runs in Ollama, at the address in `OLLAMA_BASE_URL`. If that is another company's server, it gets all questions and the passages used to answer them.
@@ -55,22 +54,27 @@ These services have their own rules on what they keep. Deleting something in Syn
 | An assignment | Submissions and their files |
 | A quiz | All attempts |
 | An event | Registrations and marks |
-| A notice or discussion | Comments, but **not the attached files** |
+| A notice or discussion | Comments and attached files |
 | A synthetic dataset | Everything that belongs to it |
-| **An account** | **Nothing else** |
+| An account | Everything about the person, see below |
 
 Answered feedback is deleted automatically after a day.
 
-**To delete everything about one person,** deleting the account is not enough. There is no button for the rest yet. Find the person's `_id` in `users` **before** deleting the account, back up the database, and remove what refers to it with a tool such as `mongosh`:
+**To delete everything about one person,** delete the account under **User Management**. This can't be undone. It removes:
 
-| Collections | Field |
-|---|---|
-| `enrollments`, `submissions`, `quizattempts`, `learningevents`, `topicmasteries`, `eventregistrations`, `eventmarks`, `feedbacks` | `student` |
-| `chatsessions`, `searchhistories` | `user` |
-| `notifications` | `recipient` |
-| `announcements`, `discussions` | `author`, and inside comments, replies and votes |
+- the account and picture
+- enrolments, submissions, marks, quiz attempts, learning events and mastery scores
+- conversations, search history, notifications and feedback
+- discussions they started, with all replies, and their comments, replies and votes elsewhere
+- the files of all of these, and result sheets that list them (the teacher can make new ones)
 
-Delete the files named in the person's `submissions` as well, and the picture named in `avatar`. Backups keep old data until they are deleted too.
+What a teacher made for a course stays: courses, materials, quizzes, assignments and events go to a co-teacher, or else to the administrator who deletes the account. Notices stay without a name.
+
+What it can't find: a name that somebody else typed, for example in a comment, and notifications from before the person changed their name.
+
+Version 1.0.0 is the first that does this. If accounts were deleted before, `npm run users:erase-deleted` in `backend/` removes what they left behind. Try it with `-- --dry-run` first.
+
+Backups, and copies at [other services](#what-is-sent-to-other-services), keep old data until they are deleted too.
 
 ## For whoever runs an installation
 

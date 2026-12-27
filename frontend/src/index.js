@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/inter'; // served with the website, not by Google
 import './index.css';
 import App from './App';
 
