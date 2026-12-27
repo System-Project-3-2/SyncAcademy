@@ -48,7 +48,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Labelled and reported; a few follow-ups are open (section 9) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
-| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
+| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Written and checked; the video, a tutor screenshot and an install by an outsider need people (section 9) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
 | 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
@@ -142,7 +142,7 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G16 | **Measured in Phase 6:** the filter does not show quality. Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
 | G17 | **Fixed in Phase 8.** ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
 | G18 | **Fixed in Phase 8.** The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
-| G19 | **Phase 5 part done.** The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
+| G19 | **Phases 5 and 9 done**, the paper (12) is left. The report describes features that differ from the code (section 5) | `docs/course-report/report.tex` | 5, 9, 12 |
 | G20 | **Fixed in Phase 5.** AI-generated quiz questions without a teacher's tag become `unknown_topic`, so their results cannot lead to topic-based recommendations | `quizController.js` | 5 |
 
 ---
@@ -153,16 +153,16 @@ A paper that describes something the code does not do can be rejected for that a
 
 | Report says | Code does | Decision |
 |---|---|---|
-| Embedding model is `all-MiniLM-L6-v2` | Uses `bge-small-en-v1.5` | Correct the text (9) |
-| Auto-tagging combines alias overlap and embedding similarity | Names and aliases. Embeddings are built, but off and not measured | Drop it, unless `npm run topic-tags:evaluate` shows that it helps (5) |
-| Materials are auto-tagged on upload | **Built in Phase 5.** Suggested when the teacher chooses none, then confirmed by the teacher | Describe it as suggestions (9) |
-| Topic scores use exponential recency weights | **Built in Phase 5** | Use the formula in `docs/ANALYTICS.md` (12) |
+| Embedding model is `all-MiniLM-L6-v2` | Uses `bge-small-en-v1.5` | **Done.** Correct in the documentation. The paper names `bge-small-en-v1.5` (12) |
+| Auto-tagging combines alias overlap and embedding similarity | Names and aliases. Embeddings are built, but off and not measured | **Done.** Documented as names only. Claim similarity only if `npm run topic-tags:evaluate` shows that it helps (5) |
+| Materials are auto-tagged on upload | **Built in Phase 5.** Suggested when the teacher chooses none, then confirmed by the teacher | **Done.** Described as suggestions |
+| Topic scores use exponential recency weights | **Built in Phase 5** | **Done** in the documentation. Use the formula in `docs/ANALYTICS.md` (12) |
 | Recommendation rank is the mean of (1 - score) over a material's tags | **One formula since Phase 5.** It is not that mean | Use the formula in `docs/ANALYTICS.md` (12) |
-| Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | No such table since the tutor rewrite: up to 3 chunks, similarity at least 0.65 and within 0.08 of the best | Drop the table. Describe `config/aiConfig.js` instead (9) |
-| Simple queries produce 2 sub-queries | Simple queries produce 1 | Correct the text (9) |
+| Simple queries: top 3, threshold 0.42. Moderate: 5, 0.40. Complex: 8, 0.38 | No such table since the tutor rewrite: up to 3 chunks, similarity at least 0.65 and within 0.08 of the best | **Done.** The documentation has no such table and points to `config/aiConfig.js` |
+| Simple queries produce 2 sub-queries | Simple queries produce 1 | **Done.** Not claimed anywhere |
 | Quiz questions inherit topic tags from the source material | **Built in Phase 5** | Keep the claim (12) |
-| "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | Defined in `docs/RETRIEVAL.md` (4). Compare variants (6) |
-| Precision@5 0.74, grounded 87%, quiz 83%, MRR 0.68 | Not reproducible from the repository | **Do not reuse. Replace with new results** (6, 7) |
+| "Hybrid" search | Lexical overlap filters results, but ranking uses cosine only | **Done.** Defined in `docs/RETRIEVAL.md` and compared in Phase 6. The paper says `gated`, not "hybrid" (12) |
+| Precision@5 0.74, grounded 87%, quiz 83%, MRR 0.68 | Not reproducible from the repository | **Done.** Replaced with the results of Phases 6 and 7. Do not reuse the old numbers (12) |
 
 ---
 
@@ -403,15 +403,15 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Owner:** Jony. **Branch:** `phase-9-docs`
 **Main files:** `README.md`, `docs/`
 
-- [ ] **9.1 README:** purpose, screenshot, quick start, features, evaluation commands, licence, citation. Remove "To Be Confirmed" entries and planning content. Move long sections into `docs/`.
-- [ ] **9.2 Installation guide** with and without Docker, plus troubleshooting.
-- [ ] **9.3 User manual** for each role, with current screenshots.
-- [ ] **9.4 API reference** as OpenAPI, checked in CI against the real routes.
-- [ ] **9.5 Developer guide:** architecture diagram, data model, and how to add a retrieval strategy, embedding provider or recommender.
-- [ ] **9.6 Research guide:** generate data, run evaluations, export events, run a study.
-- [ ] **9.7 `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`**, and a code of conduct.
-- [ ] **9.8 Privacy note:** what is stored, what is sent to outside services (Hugging Face, OpenAI, Cloudinary), and how to delete it.
-- [ ] **9.9 Resolve every row of section 5**, and update or archive `PROJECT_SUMMARY.md`. Keep the submitted course report as a historical document, clearly marked.
+- [x] **9.1 README:** purpose, screenshot, quick start, features, evaluation commands, licence, citation. Remove "To Be Confirmed" entries and planning content. Move long sections into `docs/`.
+- [x] **9.2 Installation guide** with and without Docker, plus troubleshooting.
+- [x] **9.3 User manual** for each role, with current screenshots.
+- [x] **9.4 API reference** as OpenAPI, checked in CI against the real routes.
+- [x] **9.5 Developer guide:** architecture diagram, data model, and how to add a retrieval strategy, embedding provider or recommender.
+- [x] **9.6 Research guide:** generate data, run evaluations, export events, run a study.
+- [x] **9.7 `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`**, and a code of conduct.
+- [x] **9.8 Privacy note:** what is stored, what is sent to outside services (Hugging Face, OpenAI, Cloudinary), and how to delete it.
+- [x] **9.9 Resolve every row of section 5**, and update or archive `PROJECT_SUMMARY.md`. Keep the submitted course report as a historical document, clearly marked.
 - [ ] **9.10 Short demo video** (recorded by a person).
 
 **Acceptance**
@@ -583,6 +583,21 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-27 | 6.3: no significant difference between the four search strategies, with either model. The paper must not say that ours is best. Tuned settings answer fewer off-topic questions (15% instead of 95% with `gated` and bge-small) | Claude |
 | 2026-12-27 | 6.4: the relevance gate refuses most off-topic questions (83%, and 0% without retrieval). Answers are not shown to be more correct with materials. There are 24 answerable questions per set-up, so the intervals are wide | Claude |
 | 2026-12-27 | 6.5: 28% of 32 quiz questions meet all four conditions, and 44% have a correct key. Describe generated questions as drafts that a teacher must check | Claude |
+| 2026-12-28 | Phase 9 written. The README is short, and long parts moved to `docs/`. The report, its template and pictures, and `PROJECT_SUMMARY.md` moved to `docs/course-report/`, with a list of where they differ from the software | Claude |
+| 2026-12-28 | 9.4: `docs/openapi.json` is checked against the real routes: every address, whether it needs a sign-in, and which roles may use it. The fields of requests and answers are not checked | Claude |
+| 2026-12-28 | 9.3: the screenshots show the demo course. Search used `bm25`, because no embedding model was running. The tutor is shown without an answer, not with an invented one | Claude |
+| 2026-12-28 | Links, headings, `npm` commands and settings named in the documentation are checked by `backend/tests/docs.test.js` | Claude |
+
+### Follow-up from Phase 9
+
+- [ ] **Someone outside the team** installs SyncAcademy with `docs/INSTALL.md` only. Record where they get stuck, and fix it.
+- [ ] **9.10:** record a short demo video, and link it in the README.
+- [ ] **Niloy, with Ollama running:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
+- [ ] **Before the pilot (Phase 10):** a function that deletes everything about one person. Deleting an account now leaves results, conversations and posts behind (`docs/PRIVACY.md`). Deleting a notice or discussion also leaves its attached files.
+- [ ] **Before the pilot, optional:** put the Inter font into the website instead of loading it from Google.
+- [ ] **Repository admin, on GitHub:** enable "Private vulnerability reporting" under Settings, Security. `SECURITY.md` depends on it.
+- [ ] **Both:** check your names in `CITATION.cff` and add your ORCID iDs. Phase 11 adds the DOI and release date.
+- [ ] **Both:** the live site still runs an old version, whose API has no `/api/health`. Deploy the current one and follow "After updating an older installation" in `CHANGELOG.md`. Until then the README does not link to it.
 
 ### Follow-up from Phase 7
 

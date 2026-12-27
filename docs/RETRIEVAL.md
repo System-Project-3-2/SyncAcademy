@@ -24,7 +24,8 @@ Set `SEARCH_RETRIEVAL_STRATEGY` and `RAG_RETRIEVAL_STRATEGY`.
 - **BM25** counts words in the chunk text only. Its statistics come from the materials the user may read.
 - **`gated` is what was called "hybrid" search.** Words only remove results. They don't change the order. `fusion` is the strategy where both decide the order.
 - **`bm25` needs no embedding model,** so search still works when AI is unavailable. Uploading does need one.
-- The defaults keep the behaviour from before the strategies existed. Phase 6 will compare them and choose.
+- **None of them is clearly best.** In the [evaluation](../evaluation/README.md), no difference between the strategies was significant. The defaults keep the behaviour from before the strategies existed.
+- With the default thresholds, search shows results for almost every off-topic question. Thresholds tuned on other questions of the same book reduced this from 95% to 15% for `gated`, but they may not fit other materials. `evaluation/results/search-tuning.csv` has them.
 
 If the question has parts, the tutor also embeds each part, and a chunk keeps its best similarity.
 
@@ -75,7 +76,7 @@ Time of one search, before and after Phase 4, with generated data: 384 dimension
 - "Later" is the median of 15 searches after Phase 4. Before, it is the median of 5, or a single search at 50,000 chunks.
 - The first search reads the chunks from the database. This happens after a server start, and for changed materials. With tens of thousands of chunks it is still slow for someone who can read everything.
 - Embedding the question is not included, because it doesn't depend on the number of chunks.
-- Measured on 2026-12-26 on a Ryzen 7 4700U laptop with 8 GB of memory, Windows 11, Node 24.15 and MongoDB 8.0.40 in Docker. Very little memory was free, so the 50,000 column, and first searches most of all, are rough. Phase 6.6 should repeat this on an idle computer.
+- Measured on 2026-12-26 on a Ryzen 7 4700U laptop with 8 GB of memory, Windows 11, Node 24.15 and MongoDB 8.0.40 in Docker. Very little memory was free, so the 50,000 column, and first searches most of all, are rough.
 
 To repeat it, start a throwaway MongoDB server and run in `backend/`:
 

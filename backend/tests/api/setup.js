@@ -129,7 +129,7 @@ after(async () => {
 
 // ── Test data ────────────────────────────────────────────────────────────────
 
-const { default: app } = await import("../../app.js");
+export const { default: app } = await import("../../app.js");
 const { signToken } = await import("../../utils/token.js");
 const model = async (name) => (await import(`../../models/${name}Model.js`)).default;
 
