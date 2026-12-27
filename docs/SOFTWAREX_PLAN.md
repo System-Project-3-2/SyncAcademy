@@ -48,7 +48,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Labelled and reported; a few follow-ups are open (section 9) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
-| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to 11.0) |
+| 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
 | 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
@@ -67,7 +67,7 @@ Ollama is installed on Niloy's PC, so **every task that needs a running Ollama m
 | Tutor and quiz evaluation runs, speed measurements | 6.4, 6.5, 6.6 |
 | Screenshots and video of the tutor and quiz generator | 9.3, 9.10 |
 | Hosting the model during the pilot | 10.3 |
-| Clean install test with AI features on | 11.1 |
+| Checks with Ollama, and the clean install test with AI features on | 11.4 to 11.8 |
 
 If Claude is implementing one of Jony's phases and a step needs Ollama, it must not install it. Finish the rest, and list that step for Niloy in the decision log.
 
@@ -412,7 +412,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [x] **9.7 `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`**, and a code of conduct.
 - [x] **9.8 Privacy note:** what is stored, what is sent to outside services (Hugging Face, OpenAI, Cloudinary), and how to delete it.
 - [x] **9.9 Resolve every row of section 5**, and update or archive `PROJECT_SUMMARY.md`. Keep the submitted course report as a historical document, clearly marked.
-- [ ] **9.10 Short demo video** (recorded by a person). Moved to 11.0.
+- [ ] **9.10 Short demo video** (recorded by a person). Moved to 11.9.
 
 **Acceptance**
 
@@ -439,22 +439,41 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **Owner:** Niloy. **Branch:** `phase-11-release`
 
-**11.0 Left over from Phase 9.** Niloy does these:
+**Work from top to bottom.** The paper's results must come from exactly the tagged version, so everything that can change code, labels or results comes before the tag. Steps A to C can overlap. Step D starts only when A to C are done.
 
-- [ ] **Outsider test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only. Record where they get stuck, and fix it. This can be the same run as 11.1.
-- [ ] **Demo video** (9.10): record a short one, and link it in the README.
-- [ ] **Tutor screenshot:** with Ollama running, replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
-- [ ] **Private vulnerability reporting:** enable it on GitHub under Settings, Security. This needs the repository admin. `SECURITY.md` depends on it.
-- [ ] **`CITATION.cff`:** check both names, and add both ORCID iDs (ask Jony for theirs). 11.5 and 11.6 add the release date and DOI.
-- [ ] **Live site:** it still runs an old version, whose API has no `/api/health`. Deploy the current one, and follow "After updating an older installation" in `CHANGELOG.md`. Until then the README does not link to it.
+**A. Decide and correct first** (Niloy and Jony together)
 
-- [ ] **11.1 Clean install test** on a machine that has never run the project. Fix every problem found.
-- [ ] **11.2 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
-- [ ] **11.3 Tidy the repository:** remove the report template PDF and other unrelated files, and stale branches after both owners confirm.
-- [ ] **11.4 Repository name.** Already renamed to `SyncAcademy`. Check that all links use it.
-- [ ] **11.5 Tag `v1.0.0`** and publish a GitHub release with notes.
-- [ ] **11.6 Archive on Zenodo** for a DOI, and add it to `CITATION.cff`.
-- [ ] **11.7 Regenerate all evaluation tables** from the tagged version.
+- [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`.
+- [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log.
+- [ ] **11.3 Decide on the classroom pilot** (Phase 10). The release does not wait for it. If the pilot changes the code, release `v1.0.1`, and use that version in the paper.
+
+**B. Check with Ollama running** (Niloy)
+
+- [ ] **11.4 Topic tags:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, make it the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
+- [ ] **11.5 Tutor and quiz generator by hand:** ask as a student, a teacher and an admin; sources must come only from courses that account can open. Generate a quiz for a whole course and one from a single material. Stop Ollama and repeat; both should say that the model is offline.
+- [ ] **11.6 Tutor screenshot:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
+- [ ] **11.7 Docker with Ollama:** run `docker compose --profile ollama up -d --build` once, with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container has never been tested.
+
+**C. Prepare the repository** (Niloy, unless a name is given)
+
+- [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it.
+- [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
+- [ ] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs.
+- [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
+- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`.
+- [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
+
+**D. Release** (Niloy). From here on, no other changes until the tag exists.
+
+- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`.
+- [ ] **11.15 Connect Zenodo to the repository before the release.** It archives only releases made after that.
+- [ ] **11.16 Tag `v1.0.0`:** put the date in `CHANGELOG.md` and `CITATION.cff`, then tag and publish a GitHub release with notes.
+- [ ] **11.17 DOI:** add the one from Zenodo to `CITATION.cff` and the README on `main`. The tag itself stays as it is.
+- [ ] **11.18 Check the tag:** in a fresh clone of `v1.0.0`, install it and make the tables again. They must not change.
+
+**E. After the release** (Niloy)
+
+- [ ] **11.19 Live site:** it still runs an old version. Back up the database and deploy `v1.0.0`. Then follow "After updating an older installation" in `CHANGELOG.md` and the open deployment items in the follow-ups of Phases 1, 2, 4 and 5. Link the site in the README when it works.
 
 **Acceptance:** the tag installs from scratch, CI is green, and the paper's results come from exactly this version.
 
@@ -506,13 +525,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | Must do | 0, 1, 2, 3, 5, 6, 7, 9, 11, 12, 13 |
 | Must do, can be reduced | 4 (at least 4.1 to 4.4 and 4.6), 8 (at least 8.1 to 8.4, or remove the ML folder and its claims) |
 | Strongly recommended | 10 |
-| Optional | 4.5, 6.8, 8.6, 11.4 |
+| Optional | 4.5, 6.8, 8.6 |
 
 ## 8. Main risks
 
 | Risk | Response |
 |---|---|
-| Reviewer cannot install it | Phases 2 and 11.1, tested by an outsider |
+| Reviewer cannot install it | Phases 2 and 11.8, tested by an outsider |
 | "Just another LMS" | Section 6 positioning, backed by Phases 5 to 8 |
 | Weak evaluation | Held-out test set, two annotators, confidence intervals, strong baselines |
 | New results are lower than the old report | Report them honestly; reproducible results matter more |
@@ -599,10 +618,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | Deleting an account now deletes everything about the person, instead of offering it as a choice: pages for events and student lists expect that every student in them exists. Courses and their content go to a co-teacher, or else to the administrator. `npm run users:erase-deleted` cleans up after older deletions | Claude |
 | 2026-12-28 | Files of deleted notices, discussions, replies, marked submissions and replaced pictures are now deleted too. The font Inter is part of the website and no longer loaded from Google | Claude |
 | 2026-12-28 | The open items from Phase 9 move to Phase 11, for Niloy | Jony |
+| 2026-12-28 | Phase 11 is sorted: what can change code, labels or results comes before the tag. Its tasks have new numbers | Jony |
 
 ### Follow-up from Phase 9
 
-Moved to Phase 11 (11.0), which Niloy does. The two code tasks are done (see the decision log).
+Moved to Phase 11, which Niloy does. The two code tasks are done (see the decision log).
 
 ### Follow-up from Phase 7
 
@@ -615,20 +635,20 @@ Moved to Phase 11 (11.0), which Niloy does. The two code tasks are done (see the
 - [ ] **Niloy and Jony:** get the latest `main` (the labelling page was fixed), then read `evaluation/questions.json` and agree on it before labelling.
 - [x] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
 - [x] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
-- [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels.
-- [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10).
-- [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone.
+- [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels. **Now 11.1.**
+- [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10). **Now 11.2.**
+- [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone. **Now 11.8.**
 
 ### Follow-up from Phase 5
 
-- [ ] **Niloy, with Ollama running:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, set `TOPIC_TAG_USE_EMBEDDINGS=true` as the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
+- [ ] **Niloy, with Ollama running:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, set `TOPIC_TAG_USE_EMBEDDINGS=true` as the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option. **Now 11.4.**
 - [ ] **Before the live site can upload or search by meaning:** Hugging Face refused embeddings on 2026-12-26 because the account has no credit. Add credit, or use another `EMBEDDING_PROVIDER` and then run `npm run chunks:reembed`.
 - [ ] After deploying: back up the database, then run `npm run topic-tags:repair` and `npm run kt:recalculate` once, each with `-- --dry-run` first. Teachers must tag the questions that the first one lists.
 - [ ] Remove synthetic datasets made before this phase on the admin page, and make new ones. Their scores are not realistic.
 
 ### Follow-up from Phase 1
 
-**Niloy, with Ollama running:**
+**Niloy, with Ollama running:** **Now 11.5.**
 
 - [ ] Ask the tutor questions as a student, a teacher and an admin. Sources must come only from courses that account can open.
 - [ ] Generate a quiz for a whole course, and one from a single chosen material.
@@ -644,7 +664,7 @@ Moved to Phase 11 (11.0), which Niloy does. The two code tasks are done (see the
 ### Follow-up from Phase 3
 
 - [x] **Niloy, when Phase 4 is merged:** remove the Phase 4 files from `backend/.prettierignore` and run `npm run format`.
-- [ ] **On GitHub (repository admin):** require the CI checks before merging into `main`.
+- [ ] **On GitHub (repository admin):** require the CI checks before merging into `main`. **Now 11.13.**
 
 ### Follow-up from Phase 4
 
@@ -653,7 +673,7 @@ Moved to Phase 11 (11.0), which Niloy does. The two code tasks are done (see the
 
 ### Follow-up from Phase 2
 
-- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker.
+- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker. **Now 11.7.**
 - [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
 
 **Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
