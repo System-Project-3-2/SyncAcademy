@@ -45,7 +45,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
-| 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | In progress: the tools and model outputs are done; Niloy and Jony must label (`evaluation/README.md`) |
+| 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Labelled and reported; a few follow-ups are open (section 9) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Not started |
@@ -138,8 +138,8 @@ Sources: the [SoftwareX review form](https://legacyfileshare.elsevier.com/promis
 | G12 | **Fixed in Phase 5.** Mastery barely moves: after 10 quizzes, 0% correct gives 0.41 and 100% correct gives 0.59 | `ktModelService.js`, `ktMasteryEngine.js` | 5 |
 | G13 | **Fixed in Phase 5.** Synthetic students have no topic-specific weakness. The weakest topic repeats across two samples 16.5% of the time, and chance is 16.7% | `syntheticDataController.js` | 5 |
 | G14 | **Fixed in Phase 5.** The generator is unseeded and creates no material chunks, so search and the tutor cannot use its materials | `syntheticDataController.js` | 5 |
-| G15 | **Phase 7 part done.** Reported results have no script or data in the repository | `report.tex` | 6, 7 |
-| G16 | Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
+| G15 | **Fixed in Phases 6 and 7.** Reported results have no script or data in the repository | `report.tex` | 6, 7 |
+| G16 | **Measured in Phase 6:** the filter does not show quality. Quiz "grounding" passes at 20% word overlap, which does not measure question quality | `quizGeneratorService.js` | 6 |
 | G17 | **Fixed in Phase 8.** ML training crashes on current pandas and scikit-learn. No `requirements.txt` | `backend/ml` | 8 |
 | G18 | **Fixed in Phase 8.** The origin of the committed KT dataset is undocumented | `backend/ml/data` | 8 |
 | G19 | **Phase 5 part done.** The report describes features that differ from the code (section 5) | `report.tex` | 5, 9, 12 |
@@ -340,13 +340,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 **Needs people:** two annotators. **Needs Ollama:** 6.4 and 6.5 only.
 
 - [x] **6.1 Corpus** from 0.9, with sources, licences and checksums.
-- [ ] **6.2 Question set.** At least 60 answerable questions and at least 30 off-topic ones. Claude can draft questions, but **people must judge relevance**. Both annotators label independently. Report agreement (Cohen's kappa) and resolve differences by discussion.
-- [ ] **6.3 Search evaluation.** Compare all strategies from 4.2. Report Precision@5, Recall@10, nDCG@10 and MRR, with bootstrap confidence intervals and paired tests. Tune thresholds on a development split, and report only on the held-out test split.
-- [ ] **6.4 Tutor evaluation.** Two people rate groundedness, correctness and refusal of off-topic questions. Compare with the relevance gate off, self-evaluation on, and no retrieval. Report wrongly refused answerable questions as well.
-- [ ] **6.5 Quiz evaluation.** Two people rate a sample for a correct answer key, a single correct option, clarity and support in the source. Report the 20% overlap filter only as a filter, never as quality.
+- [x] **6.2 Question set.** At least 60 answerable questions and at least 30 off-topic ones. Claude can draft questions, but **people must judge relevance**. Both annotators label independently. Report agreement (Cohen's kappa) and resolve differences by discussion.
+- [x] **6.3 Search evaluation.** Compare all strategies from 4.2. Report Precision@5, Recall@10, nDCG@10 and MRR, with bootstrap confidence intervals and paired tests. Tune thresholds on a development split, and report only on the held-out test split.
+- [x] **6.4 Tutor evaluation.** Two people rate groundedness, correctness and refusal of off-topic questions. Compare with the relevance gate off, self-evaluation on, and no retrieval. Report wrongly refused answerable questions as well.
+- [x] **6.5 Quiz evaluation.** Two people rate a sample for a correct answer key, a single correct option, clarity and support in the source. Report the 20% overlap filter only as a filter, never as quality.
 - [x] **6.6 Speed.** Record latency, hardware, model name, quantisation and software versions.
 - [x] **6.7 One command** regenerates every table from stored labels and outputs, and writes CSV and LaTeX.
-- [ ] **6.8 Re-embedding check.** Repeat search evaluation with a second embedding model.
+- [x] **6.8 Re-embedding check.** Repeat search evaluation with a second embedding model.
 
 **Acceptance**
 
@@ -579,6 +579,10 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-26 | 8.5: gradient boosting is scikit-learn's own, so XGBoost is no longer needed. The separate ablation script became part of the training script | Claude |
 | 2026-12-26 | 8.6 (optional) is not done. It needs a decision on a dataset and its terms, and a download | Claude |
 | 2026-12-26 | 8.8: the sequence models are trained in a CI job of their own. PyTorch was not installed on Jony's PC, so they are tested only there | Claude |
+| 2026-12-27 | 6.2: labelled in two rounds, because the rules were unclear in the first. Search kappa rose from 0.25 to 0.74. The paper must report both rounds, as in `evaluation/README.md` | Claude |
+| 2026-12-27 | 6.3: no significant difference between the four search strategies, with either model. The paper must not say that ours is best. Tuned settings answer fewer off-topic questions (15% instead of 95% with `gated` and bge-small) | Claude |
+| 2026-12-27 | 6.4: the relevance gate refuses most off-topic questions (83%, and 0% without retrieval). Answers are not shown to be more correct with materials. There are 24 answerable questions per set-up, so the intervals are wide | Claude |
+| 2026-12-27 | 6.5: 28% of 32 quiz questions meet all four conditions, and 44% have a correct key. Describe generated questions as drafts that a teacher must check | Claude |
 
 ### Follow-up from Phase 7
 
@@ -587,10 +591,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 ### Follow-up from Phase 6
 
-- [ ] **Niloy, before anyone labels the quiz part:** decide whether to improve the quiz generator first. 8 of 40 passages gave no usable question, and the replies inspected had more or fewer than four options. Ollama can be told to return exactly four (a JSON schema as `format`). This needs the model, and new outputs need new labels, so do it before labelling or not at all.
+- [ ] **Niloy, optional:** improve the quiz generator. It was labelled as it is. 8 of 40 passages gave no usable question, and the replies inspected had more or fewer than four options. Ollama can be told to return exactly four (a JSON schema as `format`). This needs the model, and new outputs need new labels.
 - [ ] **Niloy and Jony:** get the latest `main` (the labelling page was fixed), then read `evaluation/questions.json` and agree on it before labelling.
-- [ ] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
-- [ ] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
+- [x] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
+- [x] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
+- [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels.
 - [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10).
 - [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone.
 

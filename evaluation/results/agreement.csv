@@ -1,0 +1,9 @@
+Part,Question,n,Same answer,Cohen's kappa,Weighted kappa
+search,grade,1387,90.1%,0.739,0.738
+tutor,answered,144,96.5%,0.845,
+tutor,grounded,123,72.4%,0.529,0.569
+tutor,correct,123,63.4%,0.300,0.304
+quiz,keyCorrect,32,81.3%,0.621,
+quiz,singleCorrect,32,87.5%,0.668,
+quiz,clear,32,93.8%,0.874,
+quiz,supported,32,84.4%,0.688,
