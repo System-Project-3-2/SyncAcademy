@@ -137,7 +137,7 @@ Administrators can do what teachers can in every course, except events and invit
 
 ![User management](images/admin-users.png)
 
-> **Deleting an account removes only the account.** Submissions, results, conversations and posts stay in the database. See [how to remove them](PRIVACY.md#deleting-data).
+> **Deleting an account deletes everything about the person**: submissions, marks, conversations and posts. It can't be undone. Courses of a teacher go to a co-teacher, or to you. [What exactly happens](PRIVACY.md#deleting-data).
 
 ### Synthetic Data Lab
 

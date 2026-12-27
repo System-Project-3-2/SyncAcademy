@@ -5,7 +5,7 @@
  */
 import User from "../models/userModel.js";
 import bcrypt from "bcryptjs";
-import { saveFile } from "../utils/fileStorage.js";
+import { deleteFiles, saveFile } from "../utils/fileStorage.js";
 import { codeSentMessage, sendEmail } from "../utils/sendEmail.js";
 import { detectRoleFromEmail } from "../utils/detectRoleFromEmail.js";
 import { findUserByEmail } from "../utils/findUserByEmail.js";
@@ -208,8 +208,10 @@ export const uploadAvatar = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
+    const oldAvatar = user.avatar;
     user.avatar = avatarUrl;
     await user.save();
+    await deleteFiles([oldAvatar]);
 
     res.status(200).json({
       message: "Avatar updated successfully",

@@ -4,6 +4,7 @@
  * Handles all admin-related operations for user management
  */
 import User from "../models/userModel.js";
+import { erasePerson } from "../services/personalData.js";
 import { escapeRegex, parsePagination } from "../utils/validation.js";
 import bcrypt from "bcryptjs";
 
@@ -247,7 +248,7 @@ export const updateUser = async (req, res) => {
 };
 
 /**
- * Delete user
+ * Delete an account and everything about the person
  * @route DELETE /api/admin/users/:id
  * @access Admin only
  */
@@ -266,9 +267,14 @@ export const deleteUser = async (req, res) => {
       return res.status(400).json({ message: "You cannot delete your own account" });
     }
 
-    await User.findByIdAndDelete(id);
+    const { filesNotDeleted } = await erasePerson(user._id, req.user._id);
 
-    res.status(200).json({ message: "User deleted successfully" });
+    res.status(200).json({
+      message: filesNotDeleted
+        ? `User deleted, but ${filesNotDeleted} of their files could not be deleted from storage`
+        : "User deleted successfully",
+      filesNotDeleted,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

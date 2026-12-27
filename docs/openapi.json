@@ -888,8 +888,8 @@
       },
       "delete": {
         "tags": ["Administration"],
-        "summary": "Delete an account",
-        "description": "Removes the account only. What the user made stays, as docs/PRIVACY.md explains.",
+        "summary": "Delete an account and everything about the person",
+        "description": "Courses and their content go to a co-teacher, or else to the administrator who calls this. See docs/PRIVACY.md. `filesNotDeleted` is the number of files that the storage refused to delete.",
         "x-roles": ["admin"],
         "parameters": [
           {

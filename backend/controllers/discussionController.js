@@ -9,7 +9,7 @@ import User from "../models/userModel.js";
 import { canAccessCourse } from "../utils/courseAccess.js";
 import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
-import { parseRemovedFiles } from "../utils/fileStorage.js";
+import { attachmentUrls, deleteFiles, parseRemovedFiles } from "../utils/fileStorage.js";
 import { createNotification } from "../utils/notificationHelper.js";
 
 // ─── Discussion CRUD ──────────────────────────────────────────────────────────
@@ -169,14 +169,17 @@ export const updateDiscussion = async (req, res) => {
     if (content) discussion.content = content.trim();
     discussion.links = links.filter(Boolean);
 
+    const before = attachmentUrls(discussion);
     if (removeAttachments) {
       const toRemove = parseRemovedFiles(removeAttachments);
       discussion.attachments = discussion.attachments.filter((a) => !toRemove.includes(a.fileUrl));
     }
+    const kept = attachmentUrls(discussion);
     const newAttachments = await uploadAttachments(req.files || []);
     discussion.attachments = [...discussion.attachments, ...newAttachments];
 
     await discussion.save();
+    await deleteFiles(before.filter((url) => !kept.includes(url)));
     const populated = await Discussion.findById(discussion._id)
       .populate("author", "name email avatar role contribution")
       .populate("replies.user", "name email avatar role contribution")
@@ -209,6 +212,7 @@ export const deleteDiscussion = async (req, res) => {
     }
 
     await Discussion.findByIdAndDelete(req.params.id);
+    await deleteFiles(attachmentUrls(discussion));
     res.status(200).json({ message: "Discussion deleted" });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -365,6 +369,7 @@ export const deleteReply = async (req, res) => {
 
     discussion.replies = discussion.replies.filter((r) => r._id.toString() !== replyId);
     await discussion.save();
+    await deleteFiles(attachmentUrls(reply));
 
     const populated = await Discussion.findById(discussion._id)
       .populate("author", "name email avatar role contribution")

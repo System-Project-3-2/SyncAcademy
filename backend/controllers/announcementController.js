@@ -9,7 +9,7 @@ import Enrollment from "../models/enrollmentModel.js";
 import { canAccessCourse, canManageCourse } from "../utils/courseAccess.js";
 import { parsePagination } from "../utils/validation.js";
 import uploadAttachments from "../utils/uploadAttachments.js";
-import { parseRemovedFiles } from "../utils/fileStorage.js";
+import { attachmentUrls, deleteFiles, parseRemovedFiles } from "../utils/fileStorage.js";
 import { notifyEnrolledStudents, createNotification } from "../utils/notificationHelper.js";
 
 /**
@@ -177,16 +177,19 @@ export const updateAnnouncement = async (req, res) => {
     if (title) announcement.title = title.trim();
     if (content) announcement.content = content.trim();
     announcement.links = links.filter(Boolean);
+    const before = attachmentUrls(announcement);
     if (removeAttachments) {
       const toRemove = parseRemovedFiles(removeAttachments);
       announcement.attachments = announcement.attachments.filter(
         (a) => !toRemove.includes(a.fileUrl),
       );
     }
+    const kept = attachmentUrls(announcement);
     const newAttachments = await uploadAttachments(req.files || []);
     announcement.attachments = [...announcement.attachments, ...newAttachments];
 
     const updated = await announcement.save();
+    await deleteFiles(before.filter((url) => !kept.includes(url)));
     const populated = await Announcement.findById(updated._id)
       .populate("author", "name email avatar role contribution")
       .populate("comments.user", "name email avatar role contribution")
@@ -216,6 +219,7 @@ export const deleteAnnouncement = async (req, res) => {
     }
 
     await Announcement.findByIdAndDelete(req.params.id);
+    await deleteFiles(attachmentUrls(announcement));
     res.status(200).json({ message: "Announcement deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
