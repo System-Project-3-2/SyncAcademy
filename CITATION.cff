@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: If you use SyncAcademy in research, please cite it with these details.
+type: software
+title: "SyncAcademy: a learning management system with searchable materials, a course tutor and explainable recommendations"
+abstract: >-
+  SyncAcademy is an open-source learning management system that runs locally. It searches
+  course materials, answers questions from them, estimates mastery for each topic and
+  recommends materials. It includes simulated students and repeatable evaluations.
+authors:
+  - given-names: Niloy
+    family-names: Chowdhury
+    affiliation: Khulna University of Engineering & Technology
+  - given-names: Md. Tariful Islam
+    family-names: Jony
+    affiliation: Khulna University of Engineering & Technology
+version: 1.0.0
+license: MIT
+repository-code: https://github.com/System-Project-3-2/SyncAcademy
+keywords:
+  - learning management system
+  - retrieval-augmented generation
+  - semantic search
+  - learning analytics
+  - recommendation
+  - educational technology

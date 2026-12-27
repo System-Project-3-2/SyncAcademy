@@ -6,7 +6,7 @@
 #   docker compose up -d --build                     without them
 #   docker compose exec backend npm run seed:demo    adds demo accounts and a course
 #
-# Then open http://localhost:3000. See "Quick start with Docker" in README.md.
+# Then open http://localhost:3000. docs/INSTALL.md explains the rest.
 #
 # This setup is for trying the system out. It accepts connections from this computer
 # only, because the default secret and the demo passwords are public.
