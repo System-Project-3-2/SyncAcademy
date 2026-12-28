@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MIT
+# Installs SyncAcademy with its own Ollama container, as docs/INSTALL.md describes, and
+# uses each AI feature once. It downloads about 6 GB, so it runs only when the Docker
+# set-up changes, or by hand.
+name: Docker with Ollama
+
+on:
+  push:
+    branches: [main, "phase-*"]
+    paths:
+      - docker-compose.yml
+      - "*/Dockerfile"
+      - .github/workflows/docker-ollama.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ollama-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Docker install with Ollama
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and start
+        run: docker compose --profile ollama up -d --build
+      - name: Wait for the models
+        run: |
+          timeout 1200 docker compose logs -f ollama-models | tail -n 5
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq ollama-models)")" = 0
+          docker compose exec -T ollama ollama list
+      - name: Add the demo data, with searchable materials
+        run: docker compose exec -T backend npm run seed:demo | tee seed.log && grep -E '[1-9][0-9]* searchable chunks' seed.log
+      - name: Search, ask the tutor and generate a quiz
+        run: |
+          api=http://localhost:3000/api
+          json='Content-Type: application/json'
+          sign_in() {
+            curl -fsS $api/auth/login -H "$json" \
+              -d "{\"email\":\"$1@demo.example\",\"password\":\"Demo1234\"}" | jq -er .token
+          }
+          student="Authorization: Bearer $(sign_in student)"
+          teacher="Authorization: Bearer $(sign_in teacher)"
+
+          curl -fsS $api/search -H "$json" -H "$student" \
+            -d '{"query":"How does a hash table handle collisions?"}' > search.json
+          jq -e '[.. | .title? // empty] | any(. == "Hash Tables")' search.json
+
+          curl -fsS --max-time 600 $api/chat -H "$json" -H "$student" \
+            -d '{"message":"How does a hash table handle collisions?"}' > answer.json
+          jq -r .message.content answer.json
+          jq -e '.message.sources | length > 0' answer.json
+
+          course=$(curl -fsS $api/courses -H "$teacher" |
+            jq -er '[.. | objects | select(.courseNo? == "DEMO-101")][0]._id')
+          curl -fsS --max-time 600 $api/quizzes/generate -H "$json" -H "$teacher" \
+            -d "{\"courseId\":\"$course\",\"title\":\"Check\",\"numQuestions\":1}" > quiz.json
+          jq -e '[.. | .questionText? // empty] | length > 0' quiz.json
+          echo "::notice title=Docker with Ollama::search, tutor and quiz generator work"
+      - name: Show memory, disk space and logs
+        if: ${{ !cancelled() }}
+        run: |
+          free -h; df -h /
+          docker stats --no-stream
+          docker compose logs --no-color --tail 60

@@ -130,7 +130,7 @@ The API tests use a temporary database, never the one in `backend/.env`. Tell th
 | `npm test` in `evaluation/` | Metrics and statistics, with values worked out by hand |
 | `npm run format` in `backend/` or `evaluation/` | Prettier |
 
-GitHub Actions ([`ci.yml`](../.github/workflows/ci.yml)) runs all of this on Node 20, 22 and 24 for each pull request, repeats the evaluations and compares the results, and signs in to a Docker installation. At least 70% of the backend's lines must be covered.
+GitHub Actions ([`ci.yml`](../.github/workflows/ci.yml)) runs all of this on Node 20, 22 and 24 for each pull request, repeats the evaluations and compares the results, and signs in to a Docker installation. At least 70% of the backend's lines must be covered. When the Docker set-up changes, [`docker-ollama.yml`](../.github/workflows/docker-ollama.yml) also installs it with the Ollama container and uses search, the tutor and the quiz generator once.
 
 ## Add a retrieval strategy
 
