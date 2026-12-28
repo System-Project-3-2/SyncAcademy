@@ -443,8 +443,8 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **A. Decide and correct first** (Niloy and Jony together)
 
-- [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`. **The labelling page has a mode for this now** ("both, looking again at equal labels"), and the report uses `search-corrected.csv`. The looking itself is for Niloy and Jony. **Niloy chose another way on 2026-12-28:** the grades of the two people stay as they are, and an AI model's doubts are reported next to them (`evaluation/README.md`, "Check of the search grades by an AI model"). **Open:** Jony agrees to this.
-- [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log. **Suggestion from the present results:** keep `gated` and `dense`, and leave self-evaluation off. It refused 8% of the answerable questions and did not refuse more off-topic ones (83% with and without it). The AI check of 11.1 does not change this: `gated`, `dense` and `fusion` do not differ clearly there either. **Open:** Niloy and Jony confirm.
+- [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`. **The labelling page has a mode for this now** ("both, looking again at equal labels"), and the report uses `search-corrected.csv`. The looking itself is for Niloy and Jony. **Niloy chose another way on 2026-12-28:** the grades of the two people stay as they are, and an AI model's doubts are reported next to them (`evaluation/README.md`, "Check of the search grades by an AI model"). **Skipped by Niloy on 2026-12-28:** nothing more is done here.
+- [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log. **Suggestion from the present results:** keep `gated` and `dense`, and leave self-evaluation off. It refused 8% of the answerable questions and did not refuse more off-topic ones (83% with and without it). The AI check of 11.1 does not change this: `gated`, `dense` and `fusion` do not differ clearly there either. **Skipped by Niloy on 2026-12-28:** the defaults in the code stay as they are.
 - [ ] **11.3 Decide on the classroom pilot** (Phase 10). The release does not wait for it. If the pilot changes the code, release `v1.0.1`, and use that version in the paper.
 
 **B. Check with Ollama running** (Niloy)
@@ -465,7 +465,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **D. Release** (Niloy). From here on, no other changes until the tag exists.
 
-- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`. On 2026-12-28 they came out the same as the stored ones. Repeat this after 11.1.
+- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`. On 2026-12-28 they came out the same as the stored ones. 11.1 was skipped, so the labels are the same.
 - [ ] **11.15 Connect Zenodo to the repository before the release.** It archives only releases made after that.
 - [ ] **11.16 Tag `v1.0.0`:** put the date in `CHANGELOG.md` and `CITATION.cff`, then tag and publish a GitHub release with notes.
 - [ ] **11.17 DOI:** add the one from Zenodo to `CITATION.cff` and the README on `main`. The tag itself stays as it is.
@@ -628,6 +628,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 0.2: the third contributor in the git history, `CodingABoveHEAd`, uses the same email address as Niloy. Niloy should confirm that it is an older name of theirs | Claude |
 | 2026-12-28 | 11.7: the Ollama container works. [Run on GitHub](https://github.com/System-Project-3-2/SyncAcademy/actions/runs/52226679116): the models were downloaded, and search, the tutor and the quiz generator each answered once. Not tried on a computer with 8 GB | Claude |
 | 2026-12-28 | Recommendations: a dismissed material stays away until the student brings it back. The server reads this from the learning events, so no new data is stored. The ranking formula and its evaluation are the same. Teachers and admins no longer have the page, because they have no results of their own | Claude |
+| 2026-12-28 | 11.1 and 11.2 are skipped. The two people's labels, the AI check next to them and the present defaults (`gated`, `dense`, no self-evaluation) stay. The release doesn't wait for them. The paper still gives both P@5 values, 0.865 and 0.695 | Niloy |
 
 ### Follow-up from Phase 9
 
@@ -644,8 +645,8 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 - [ ] **Niloy and Jony:** get the latest `main` (the labelling page was fixed), then read `evaluation/questions.json` and agree on it before labelling.
 - [x] **Niloy and Jony, each alone:** label search, tutor and quiz with `evaluation/labelling/index.html`, then resolve the differences together. Steps are in `evaluation/README.md`.
 - [x] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
-- [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels. **Now 11.1.**
-- [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10). **Now 11.2.**
+- [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels. **Now 11.1, skipped.**
+- [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10). **Now 11.2, skipped.**
 - [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone. **Now 11.8.**
 
 ### Follow-up from Phase 5
