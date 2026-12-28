@@ -34,11 +34,12 @@ import {
   InfoOutlined as InfoIcon,
 } from '@mui/icons-material';
 import { PageHeader } from '../../components';
-import { useAuth } from '../../hooks';
+import { useAdaptiveInsights, useAuth } from '../../hooks';
 import enrollmentService from '../../services/enrollmentService';
 import materialService from '../../services/materialService';
 import ktService from '../../services/ktService';
 import { describeActions } from '../../utils/describeActions';
+import DismissedMaterials from './aiTutor/DismissedMaterials';
 
 const AdaptiveTutorRecommendations = () => {
   const theme = useTheme();
@@ -47,18 +48,12 @@ const AdaptiveTutorRecommendations = () => {
 
   const [courses, setCourses] = useState([]);
   const [selectedCourseId, setSelectedCourseId] = useState('');
-  const [insights, setInsights] = useState(null);
-  const [explainability, setExplainability] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [explainabilityLoading, setExplainabilityLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [dismissedIds, setDismissedIds] = useState(new Set());
+  const { insights, explainability, loading, explainabilityLoading, error, dismiss, restore } =
+    useAdaptiveInsights(selectedCourseId, 6);
   const [helpfulIds, setHelpfulIds] = useState(new Set());
 
   const weakTopics = insights?.weakTopics?.items || [];
-  const recommendations = (insights?.recommendations?.items || []).filter(
-    (item) => !dismissedIds.has(String(item.materialId))
-  );
+  const recommendations = insights?.recommendations?.items || [];
   const signalSummary = insights?.signalSummary || {};
   const globalDrivers = explainability?.recommendationExplainability?.globalDrivers || [];
   const increasedActions = explainability?.topContributingActions?.increasedMastery || [];
@@ -101,61 +96,6 @@ const AdaptiveTutorRecommendations = () => {
 
     loadCourses();
   }, []);
-
-  useEffect(() => {
-    const loadInsights = async () => {
-      if (!selectedCourseId) {
-        setInsights(null);
-        setError('');
-        return;
-      }
-
-      setLoading(true);
-      setError('');
-      try {
-        const data = await ktService.getInsights(selectedCourseId, {
-          weakLimit: 6,
-          topN: 3,
-          perTopic: 3,
-          page: 1,
-          limit: 3,
-        });
-        setInsights(data);
-      } catch (err) {
-        setInsights(null);
-        setError(err?.response?.data?.message || 'Unable to load recommendation insights right now.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadInsights();
-  }, [selectedCourseId]);
-
-  useEffect(() => {
-    const loadExplainability = async () => {
-      if (!selectedCourseId) {
-        setExplainability(null);
-        return;
-      }
-
-      setExplainabilityLoading(true);
-      try {
-        const data = await ktService.getExplainability(selectedCourseId, {
-          weakLimit: 5,
-          topN: 3,
-          traceLimit: 12,
-        });
-        setExplainability(data);
-      } catch {
-        setExplainability(null);
-      } finally {
-        setExplainabilityLoading(false);
-      }
-    };
-
-    loadExplainability();
-  }, [selectedCourseId]);
 
   const logRecommendationEvent = (recommendation, actionType) => {
     if (!selectedCourseId || !recommendation?.topicId) return;
@@ -204,13 +144,6 @@ const AdaptiveTutorRecommendations = () => {
     if (!materialId) return;
     setHelpfulIds((prev) => new Set(prev).add(materialId));
     logRecommendationEvent(recommendation, 'helpful');
-  };
-
-  const handleDismiss = (recommendation) => {
-    const materialId = String(recommendation?.materialId || '');
-    if (!materialId) return;
-    setDismissedIds((prev) => new Set(prev).add(materialId));
-    logRecommendationEvent(recommendation, 'dismiss');
   };
 
   const handleQuickCheck = (recommendation) => {
@@ -406,7 +339,7 @@ const AdaptiveTutorRecommendations = () => {
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Dismiss">
-                            <IconButton size="small" onClick={() => handleDismiss(rec)}>
+                            <IconButton size="small" onClick={() => dismiss(rec)}>
                               <DismissIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
@@ -428,6 +361,7 @@ const AdaptiveTutorRecommendations = () => {
                     </Paper>
                   ))}
                 </Stack>
+                <DismissedMaterials materials={insights?.recommendations?.dismissed} onRestore={restore} />
               </Box>
 
               <Box>

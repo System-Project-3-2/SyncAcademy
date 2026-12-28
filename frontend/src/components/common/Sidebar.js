@@ -66,7 +66,6 @@ const getNavItems = (role) => {
     teacher: [
       { text: 'Dashboard', icon: <DashboardIcon />, path: '/teacher/dashboard' },
       { text: 'AI Tutor', icon: <AITutorIcon />, path: '/teacher/ai-tutor' },
-      { text: 'Adaptive Recommendations', icon: <InsightsIcon />, path: '/teacher/adaptive-recommendations' },
       { text: 'My Materials', icon: <LibraryIcon />, path: '/teacher/materials' },
       { text: 'Upload Material', icon: <UploadIcon />, path: '/teacher/materials/upload' },
       { text: 'Courses', icon: <CourseIconNav />, path: '/teacher/courses' },
@@ -89,7 +88,6 @@ const getNavItems = (role) => {
     admin: [
       { text: 'Dashboard', icon: <DashboardIcon />, path: '/admin/dashboard' },
       { text: 'AI Tutor', icon: <AITutorIcon />, path: '/admin/ai-tutor' },
-      { text: 'Adaptive Recommendations', icon: <InsightsIcon />, path: '/admin/adaptive-recommendations' },
       { text: 'All Materials', icon: <LibraryIcon />, path: '/admin/materials' },
       { text: 'Courses', icon: <CourseIconNav />, path: '/admin/courses' },
       { text: 'User Management', icon: <PeopleIcon />, path: '/admin/users' },

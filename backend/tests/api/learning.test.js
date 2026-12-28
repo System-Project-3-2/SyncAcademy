@@ -174,6 +174,61 @@ test("a student without weak topics gets materials on the lowest one", async () 
   await notes.deleteOne();
 });
 
+test("a dismissed material stays away until the student brings it back", async () => {
+  const add = (title, confidence) =>
+    createMaterial(course, teacher, title, {
+      title,
+      topicTags: [{ topicId: "routing", source: "manual", confidence }],
+    });
+  const first = await add("First choice", 1);
+  const second = await add("Second choice", 0.6);
+  const classmate = await createUser("student");
+  await enroll(classmate, course);
+  for (const person of [student, classmate]) {
+    await TopicMastery.create({
+      student: person._id,
+      course: course._id,
+      topicId: "routing",
+      masteryScore: 0.2,
+      weaknessScore: 0.8,
+      stats: { attempts: 4 },
+    });
+  }
+  const insights = async (person = student) =>
+    (await as(person).get(`/api/kt/insights/${course._id}?topN=1`)).body;
+  const shown = async (person) =>
+    (await insights(person)).recommendations.items.map((item) => item.title);
+  const act = async (recommendationAction, target = first) => {
+    const event = view({ materialId: target._id, metadata: { recommendationAction } });
+    assert.equal((await as(student).post("/api/kt/events", event)).status, 201);
+  };
+
+  const before = await insights();
+  assert.deepEqual(before.recommendations.dismissed, []);
+  assert.deepEqual(await shown(), ["First choice"]);
+
+  await act("dismiss");
+  await act("open");
+  assert.deepEqual(await shown(), ["Second choice"], "the next best one takes its place");
+  const after = await insights();
+  assert.deepEqual(after.recommendations.dismissed, [
+    { materialId: String(first._id), title: "First choice", type: first.type, topicId: "routing" },
+  ]);
+  assert.deepEqual(after.masterySummary, before.masterySummary, "mastery is the same");
+  assert.deepEqual(await shown(classmate), ["First choice"], "others still get it");
+
+  await act("dismiss", second);
+  assert.deepEqual(await shown(), []);
+  const { body } = await as(student).get(`/recommendations/${student._id}/${course._id}`);
+  const newest = body.recommendations.map((item) => item.title);
+  assert.ok(newest.length > 0);
+  assert.ok(!newest.some((title) => title.endsWith("choice")), "nor among the newest ones");
+
+  await act("restore");
+  assert.deepEqual(await shown(), ["First choice"]);
+  await Promise.all([first.deleteOne(), second.deleteOne()]);
+});
+
 const createQuiz = (fields = {}) =>
   Quiz.create({
     course: course._id,

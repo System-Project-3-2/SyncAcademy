@@ -68,6 +68,7 @@ You can take each quiz **once**, while it is open. If there is a time limit, you
 - **Confidence** is how much of the score comes from your own results.
 - **Match** is high when you are weak on a topic and the material is clearly about it.
 - **Quick Check** asks the tutor for a few questions on the topic. They don't change your score.
+- **Dismiss** (the crossed-out eye) removes a material and shows the next best one. It stays away, and only for you, until you press its name under **Dismissed**. Your mastery doesn't change.
 
 The score is an estimate from few results, not a grade. Your marks are never changed by it. [The formulas](ANALYTICS.md) are public.
 

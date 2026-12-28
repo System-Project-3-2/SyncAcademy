@@ -42,7 +42,7 @@ import {
   Circle as StatusIcon,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../hooks';
+import { useAdaptiveInsights, useAuth } from '../../hooks';
 import chatService from '../../services/chatService';
 import enrollmentService from '../../services/enrollmentService';
 import materialService from '../../services/materialService';
@@ -72,12 +72,7 @@ const AITutor = () => {
   const [error, setError] = useState(null);
   const [courses, setCourses] = useState([]);
   const [selectedCourseId, setSelectedCourseId] = useState('');
-  const [insights, setInsights] = useState(null);
-  const [explainability, setExplainability] = useState(null);
-  const [insightsLoading, setInsightsLoading] = useState(false);
-  const [explainabilityLoading, setExplainabilityLoading] = useState(false);
-  const [insightsError, setInsightsError] = useState('');
-  const [dismissedRecommendationIds, setDismissedRecommendationIds] = useState(new Set());
+  const adaptive = useAdaptiveInsights(selectedCourseId, 5);
   const [helpfulRecommendationIds, setHelpfulRecommendationIds] = useState(new Set());
 
   const messagesEndRef = useRef(null);
@@ -123,8 +118,10 @@ const AITutor = () => {
     loadSessions();
   }, []);
 
-  // Load student courses for adaptive tutor panel
+  // Only students have results to base recommendations on
+  const isStudent = user?.role === 'student';
   useEffect(() => {
+    if (!isStudent) return;
     const loadCourses = async () => {
       try {
         const enrolledCourses = await enrollmentService.getMyEnrolledCourses();
@@ -142,65 +139,7 @@ const AITutor = () => {
     };
 
     loadCourses();
-  }, []);
-
-  // Pull adaptive mastery/recommendation insights for selected course
-  useEffect(() => {
-    const loadInsights = async () => {
-      if (!selectedCourseId) {
-        setInsights(null);
-        setInsightsError('');
-        return;
-      }
-
-      setInsightsLoading(true);
-      setInsightsError('');
-
-      try {
-        const data = await ktService.getInsights(selectedCourseId, {
-          weakLimit: 5,
-          topN: 3,
-          perTopic: 3,
-          page: 1,
-          limit: 3,
-        });
-        setInsights(data);
-      } catch (err) {
-        setInsights(null);
-        setInsightsError(err?.response?.data?.message || 'Unable to load adaptive insights right now.');
-      } finally {
-        setInsightsLoading(false);
-      }
-    };
-
-    loadInsights();
-  }, [selectedCourseId]);
-
-  // Pull explainability payload for recommendation transparency.
-  useEffect(() => {
-    const loadExplainability = async () => {
-      if (!selectedCourseId) {
-        setExplainability(null);
-        return;
-      }
-
-      setExplainabilityLoading(true);
-      try {
-        const data = await ktService.getExplainability(selectedCourseId, {
-          weakLimit: 5,
-          topN: 3,
-          traceLimit: 12,
-        });
-        setExplainability(data);
-      } catch {
-        setExplainability(null);
-      } finally {
-        setExplainabilityLoading(false);
-      }
-    };
-
-    loadExplainability();
-  }, [selectedCourseId]);
+  }, [isStudent]);
 
   // Health check with retry every 15 seconds while offline
   useEffect(() => {
@@ -400,25 +339,6 @@ const AITutor = () => {
     }
   };
 
-  const handleDismissRecommendation = (recommendation) => {
-    const materialId = String(recommendation?.materialId || '');
-    if (!materialId) return;
-    setDismissedRecommendationIds((prev) => new Set(prev).add(materialId));
-
-    if (selectedCourseId && recommendation?.topicId) {
-      ktService.logLearningEvent({
-        courseId: selectedCourseId,
-        topicId: recommendation.topicId,
-        sourceType: 'material',
-        eventType: 'material_view',
-        materialId,
-        materialType: recommendation.type,
-        materialTopicMatchScore: Number(recommendation.score || 0),
-        metadata: { recommendationAction: 'dismiss', reasonCodes: recommendation.reasonCodes || [] },
-      }).catch(() => {});
-    }
-  };
-
   const handleQuickCheck = (recommendation) => {
     const topicText = recommendation?.topicId || 'this topic';
     const materialText = recommendation?.title || 'the suggested material';
@@ -593,23 +513,25 @@ const AITutor = () => {
 
         {/* Messages Area */}
         <Box sx={{ flex: 1, overflow: 'auto', p: { xs: 1, sm: 2 } }}>
-          <AdaptiveTutorPanel
-            theme={theme}
-            courses={courses}
-            selectedCourseId={selectedCourseId}
-            onCourseChange={setSelectedCourseId}
-            insights={insights}
-            explainability={explainability}
-            loading={insightsLoading}
-            explainabilityLoading={explainabilityLoading}
-            error={insightsError}
-            dismissedIds={dismissedRecommendationIds}
-            helpfulIds={helpfulRecommendationIds}
-            onOpenMaterial={handleOpenMaterial}
-            onMarkHelpful={handleMarkHelpful}
-            onDismiss={handleDismissRecommendation}
-            onQuickCheck={handleQuickCheck}
-          />
+          {isStudent && (
+            <AdaptiveTutorPanel
+              theme={theme}
+              courses={courses}
+              selectedCourseId={selectedCourseId}
+              onCourseChange={setSelectedCourseId}
+              insights={adaptive.insights}
+              explainability={adaptive.explainability}
+              loading={adaptive.loading}
+              explainabilityLoading={adaptive.explainabilityLoading}
+              error={adaptive.error}
+              helpfulIds={helpfulRecommendationIds}
+              onOpenMaterial={handleOpenMaterial}
+              onMarkHelpful={handleMarkHelpful}
+              onDismiss={adaptive.dismiss}
+              onRestore={adaptive.restore}
+              onQuickCheck={handleQuickCheck}
+            />
+          )}
 
           {aiHealthy === false && (
             <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>

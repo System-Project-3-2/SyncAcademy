@@ -28,6 +28,7 @@ import {
   VisibilityOff as DismissIcon,
 } from '@mui/icons-material';
 import { describeActions } from '../../../utils/describeActions';
+import DismissedMaterials from './DismissedMaterials';
 
 const AdaptiveTutorPanel = ({
   theme,
@@ -39,17 +40,15 @@ const AdaptiveTutorPanel = ({
   loading,
   explainabilityLoading,
   error,
-  dismissedIds,
   helpfulIds,
   onOpenMaterial,
   onMarkHelpful,
   onDismiss,
+  onRestore,
   onQuickCheck,
 }) => {
   const weakTopics = insights?.weakTopics?.items || [];
-  const recommendations = (insights?.recommendations?.items || []).filter(
-    (item) => !dismissedIds.has(String(item.materialId))
-  );
+  const recommendations = insights?.recommendations?.items || [];
   const globalDrivers = explainability?.recommendationExplainability?.globalDrivers || [];
   const increasedActions = explainability?.topContributingActions?.increasedMastery || [];
   const decreasedActions = explainability?.topContributingActions?.decreasedMastery || [];
@@ -231,6 +230,7 @@ const AdaptiveTutorPanel = ({
                   </Paper>
                 ))}
               </Stack>
+              <DismissedMaterials materials={insights?.recommendations?.dismissed} onRestore={onRestore} />
             </Box>
 
             <Box>

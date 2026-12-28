@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** Topics, recommendations and synthetic data, as teachers, students and admins see them. */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { fakeApi, openPage, resetApp, signInAs } from './testUtils';
+import { apiError, fakeApi, openPage, resetApp, signInAs } from './testUtils';
 
 jest.mock('pdfjs-dist', () => ({ GlobalWorkerOptions: {} }));
 jest.mock('jspdf', () => ({ jsPDF: jest.fn() }));
@@ -92,6 +92,78 @@ test('a recommendation shows the numbers it was made from', async () => {
   expect(await screen.findByText('Trees • 72.0%')).toBeInTheDocument();
   expect(screen.getByText(/Wrong quiz answer on Trees \(-12 points\)/)).toBeInTheDocument();
   expect(screen.getByText(/Raised your mastery: Nothing yet/)).toBeInTheDocument();
+});
+
+describe('dismissing a recommendation', () => {
+  const material = { materialId: 'm1', title: 'Tree notes', topicId: 'trees', score: 0.7, reason: 'Weak' };
+  const next = { materialId: 'm2', title: 'More on trees', topicId: 'trees', score: 0.5, reason: 'Weak' };
+
+  /** A server that remembers what was dismissed. */
+  const fakeServer = () => {
+    let dismissed = false;
+    return fakeApi({
+      'GET /chat/health': { healthy: true, modelLoaded: true },
+      'GET /enrollments/my-courses': [{ _id: 'c1', courseNo: 'CSE-1', courseTitle: 'Data Structures' }],
+      'GET /kt/insights/c1': () => ({
+        weakTopics: { items: [] },
+        recommendations: { items: dismissed ? [next] : [material, next], dismissed: dismissed ? [material] : [] },
+      }),
+      'POST /kt/events': ({ metadata }) => {
+        dismissed = metadata.recommendationAction === 'dismiss';
+        return {};
+      },
+    });
+  };
+
+  test.each(['/student/adaptive-recommendations', '/student/ai-tutor'])('is remembered on %s', async (path) => {
+    Element.prototype.scrollIntoView = jest.fn();
+    signInAs('student');
+    const calls = fakeServer();
+    const { unmount } = openPage(path);
+    expect(await screen.findByText('Tree notes')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByLabelText('Dismiss')[0]);
+    await screen.findByLabelText('Recommend Tree notes again');
+    expect(screen.getAllByLabelText('Dismiss')).toHaveLength(1);
+
+    unmount();
+    openPage(path);
+    fireEvent.click(await screen.findByLabelText('Recommend Tree notes again'));
+    await waitFor(() => expect(screen.getAllByLabelText('Dismiss')).toHaveLength(2));
+    expect(screen.queryByText('Dismissed:')).not.toBeInTheDocument();
+    const events = calls.filter((call) => call.route === 'POST /kt/events').map((call) => call.body);
+    expect(events.map((event) => [event.courseId, event.materialId, event.metadata.recommendationAction])).toEqual([
+      ['c1', 'm1', 'dismiss'],
+      ['c1', 'm1', 'restore'],
+    ]);
+  });
+
+  test('says so when it could not be saved', async () => {
+    signInAs('student');
+    fakeApi({
+      'GET /enrollments/my-courses': [{ _id: 'c1', courseNo: 'CSE-1', courseTitle: 'Data Structures' }],
+      'GET /kt/insights/c1': { recommendations: { items: [material] } },
+      'POST /kt/events': apiError(500, 'No'),
+    });
+    openPage('/student/adaptive-recommendations');
+    fireEvent.click(await screen.findByLabelText('Dismiss'));
+    expect(await screen.findByText(/could not be updated/)).toBeInTheDocument();
+    expect(screen.getByText('Tree notes')).toBeInTheDocument();
+  });
+});
+
+test.each(['teacher', 'admin'])('recommendations are not offered to %ss', async (role) => {
+  Element.prototype.scrollIntoView = jest.fn();
+  signInAs(role);
+  const calls = fakeApi({ 'GET /chat/health': { healthy: true, modelLoaded: true } });
+  const { unmount } = openPage(`/${role}/ai-tutor`);
+  expect(await screen.findByPlaceholderText('Ask me anything...')).toBeInTheDocument();
+  expect(screen.getAllByText('Search Materials').length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Adaptive/)).not.toBeInTheDocument();
+  expect(calls.map((call) => call.route)).not.toContain('GET /enrollments/my-courses');
+
+  unmount();
+  openPage(`/${role}/adaptive-recommendations`);
+  expect(await screen.findByText('404')).toBeInTheDocument();
 });
 
 test('an admin repeats a synthetic dataset with its seed', async () => {

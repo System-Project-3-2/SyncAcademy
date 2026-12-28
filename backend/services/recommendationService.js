@@ -15,6 +15,7 @@ import {
   WEAK_BELOW,
 } from "../config/masteryConfig.js";
 import Course from "../models/courseModel.js";
+import LearningEvent from "../models/learningEventModel.js";
 import Material from "../models/materialModel.js";
 import TopicMastery from "../models/topicMasteryModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
@@ -158,27 +159,59 @@ export const loadTopicNames = async (courseId) => {
   return new Map(rows.map((row) => [toTopicSlug(row.topicId), row.topicName]));
 };
 
+/** The topic each dismissed material was recommended for, by material. A later "restore" undoes it. */
+const findDismissed = async (userId, courseId) => {
+  const events = await LearningEvent.find({
+    student: userId,
+    course: courseId,
+    materialId: { $ne: null },
+    "metadata.recommendationAction": { $in: ["dismiss", "restore"] },
+  })
+    .sort({ eventTimestamp: 1, _id: 1 })
+    .select("materialId topicId metadata.recommendationAction")
+    .lean();
+
+  const dismissed = new Map();
+  for (const { materialId, topicId, metadata } of events) {
+    if (metadata.recommendationAction === "dismiss") dismissed.set(String(materialId), topicId);
+    else dismissed.delete(String(materialId));
+  }
+  return dismissed;
+};
+
 /**
  * @returns {Promise<{recommendations: Array<object>, weakTopics: Array<object>,
- *   materials: Array<object>, course: object, topicNames: Map<string, string>}>}
- *   `recommendations` is empty when nothing covers a chosen topic.
+ *   materials: Array<object>, dismissed: Array<object>, course: object,
+ *   topicNames: Map<string, string>}>}
+ *   `recommendations` is empty when nothing covers a chosen topic. `materials` are those the
+ *   student didn't dismiss.
  */
 export const recommendForStudent = async ({ userId, courseId, ...options }) => {
   const course = await Course.findById(courseId).select("courseNo courseTitle").lean();
   if (!course?.courseNo) throw Object.assign(new Error("Course not found"), { status: 404 });
 
-  const [masteryRows, materials, topicNames] = await Promise.all([
+  const [masteryRows, allMaterials, topicNames, dismissedTopics] = await Promise.all([
     TopicMastery.find({ student: userId, course: courseId }).lean(),
     Material.find({ courseNo: course.courseNo })
       .select("title courseTitle type topicTags updatedAt createdAt")
       .lean(),
     loadTopicNames(courseId),
+    findDismissed(userId, courseId),
   ]);
+  const materials = allMaterials.filter(({ _id }) => !dismissedTopics.has(String(_id)));
   const chosenTopics = selectTopicsToRecommend(masteryRows);
   return {
     recommendations: rankMaterials({ materials, chosenTopics, topicNames, ...options }),
     weakTopics: selectWeakTopics(masteryRows),
     materials,
+    dismissed: allMaterials
+      .filter(({ _id }) => dismissedTopics.has(String(_id)))
+      .map((material) => ({
+        materialId: String(material._id),
+        title: titleOf(material),
+        type: material.type,
+        topicId: dismissedTopics.get(String(material._id)),
+      })),
     course,
     topicNames,
   };

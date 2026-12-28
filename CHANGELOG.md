@@ -30,6 +30,8 @@ The first public release. Changes since the course project that was handed in ea
 
 - Some people could open course materials or private feedback that were not meant for them.
 - Quiz answers were counted twice.
+- Dismissed recommendations came back after a reload. They now stay away until the student brings them back.
+- Teachers and admins had a recommendations page that could never show anything. Only students have it now.
 - Files of deleted notices, discussions and marked submissions stayed in storage.
 - The earlier knowledge-tracing pipeline used the student's identity as an input and mixed results of different students. Its numbers must not be used.
 
