@@ -627,6 +627,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 11.1: 6.3 said that no search strategies differ clearly. With the AI's changes `bm25` is worse than `gated` in nDCG@10 with bge-small, but not with MiniLM. The paper may mention this only as a result of the check | Claude |
 | 2026-12-28 | 0.2: the third contributor in the git history, `CodingABoveHEAd`, uses the same email address as Niloy. Niloy should confirm that it is an older name of theirs | Claude |
 | 2026-12-28 | 11.7: the Ollama container works. [Run on GitHub](https://github.com/System-Project-3-2/SyncAcademy/actions/runs/52226679116): the models were downloaded, and search, the tutor and the quiz generator each answered once. Not tried on a computer with 8 GB | Claude |
+| 2026-12-28 | Recommendations: a dismissed material stays away until the student brings it back. The server reads this from the learning events, so no new data is stored. The ranking formula and its evaluation are the same. Teachers and admins no longer have the page, because they have no results of their own | Claude |
 
 ### Follow-up from Phase 9
 

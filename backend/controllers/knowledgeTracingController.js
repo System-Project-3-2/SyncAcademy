@@ -296,7 +296,7 @@ export const getMyLearningInsights = async (req, res) => {
     const topN = readNumber(req.query.topN, 3, 20);
 
     const syncSummary = await ensureMasteryFromObservedEvents({ studentId: student, courseId });
-    const [{ recommendations, weakTopics, course }, allTopics] = await Promise.all([
+    const [{ recommendations, dismissed, weakTopics, course }, allTopics] = await Promise.all([
       recommendForStudent({
         userId: student,
         courseId,
@@ -334,7 +334,7 @@ export const getMyLearningInsights = async (req, res) => {
           pages: Math.max(1, Math.ceil(weakTopics.length / weakLimit)),
         },
       },
-      recommendations: { items: paged.data, pagination: paged.pagination },
+      recommendations: { items: paged.data, pagination: paged.pagination, dismissed },
       explanationDetails: {
         weakTopicReasonCodes: shownTopics.map(({ topicId, reasonCodes }) => ({
           topicId,

@@ -48,6 +48,7 @@ score of a material     = 1 - product(1 - contribution), over the chosen topics 
 
 - The five lowest topics are used, and at most three materials have the same main topic.
 - Only tagged materials can be recommended.
+- A material that the student dismissed is left out, and the next best one takes its place. It can be brought back. This is stored as a learning event with `metadata.recommendationAction` `dismiss` or `restore`, and the latest one counts. It doesn't change mastery.
 - `/recommendations/:userId/:courseId` offers the newest materials, with score 0, when nothing fits.
 
 Each recommendation lists `topics` with the mastery, tag confidence and contribution that were used. `/api/kt/explainability/:courseId` lists the results behind each mastery score. Their contributions add up to `mastery - 0.5`.
