@@ -42,6 +42,8 @@ const addPart = async (kind, ids, isComplete, makeTables) => {
   const labels = combineLabels(kind, ids, readLabels(kind));
   if (!labels.ready) return waiting.push(`${kind}: ${labels.problem}`);
   agreement.push(...agreementRows(kind, labels));
+  if (labels.corrected > 0)
+    console.log(`${kind}: ${labels.corrected} equal labels were corrected jointly`);
   return tables.push(...(await makeTables(labels.agreed)));
 };
 

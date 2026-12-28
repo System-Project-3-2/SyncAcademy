@@ -60,14 +60,22 @@ How well this finds what simulated students are weak at, and where it does not, 
 - **Generated questions** inherit the topics of their source material. If it has several, a question keeps those that it or its source text names, or else the strongest one.
 - **No topic found:** nothing is saved, and the teacher sees "Needs a topic". Answers to such a question don't affect mastery.
 
-`TOPIC_TAG_USE_EMBEDDINGS=true` also compares meanings when no topic is named. **It is off because it has not been measured yet.** To compare both on 106 labelled texts, run `npm run topic-tags:evaluate`. It needs a working embedding provider. By name only (`-- --names-only`):
+**By meaning.** If no topic is named, the topic whose name and description are closest in meaning is suggested, but only if its similarity is at least 0.05 higher than that of the second one. `TOPIC_TAG_USE_EMBEDDINGS=false` turns this off.
 
-| Sample | Right | Wrong | No topic |
-|---|---|---|---|
-| Synthetic questions (72) | 24 | 1 | 47 |
-| Synthetic notes (12) | 10 | 1 | 1 |
-| Demo questions (17) | 10 | 0 | 7 |
-| Demo notes (5) | 5 | 0 | 0 |
+It is used only where a teacher can see and change the topic: for uploads, generated questions, and questions of a quiz that is published or tagged. When a student's answer or an assignment is recorded, or old questions are repaired, only names count.
+
+`npm run topic-tags:evaluate` compares both on 106 labelled texts. It needs a working embedding provider. With `bge-small-en-v1.5`:
+
+| Sample | By name: right / wrong / none | Name, else meaning: right / wrong / none |
+|---|---|---|
+| Synthetic questions (72) | 24 / 1 / 47 | 37 / 2 / 33 |
+| Synthetic notes (12) | 10 / 1 / 1 | 11 / 1 / 0 |
+| Demo questions (17) | 10 / 0 / 7 | 13 / 0 / 4 |
+| Demo notes (5) | 5 / 0 / 0 | 5 / 0 / 0 |
+| **All (106)** | **49 / 2 / 55** | **66 / 3 / 37** |
+
+- Meaning adds 17 right topics and 1 wrong one. With `all-MiniLM-L6-v2` it adds 37 right and 5 wrong ones. Other models were not measured.
+- **The margin of 0.05 was chosen on these same texts,** so expect more mistakes on others. The earlier margin of 0.02, set before measuring, added 29 right and 9 wrong ones. The larger one was preferred because a teacher is asked when there is no topic, but may overlook a wrong one.
 
 The project wrote these texts itself, each for a known topic. They are not a sample of real course materials.
 

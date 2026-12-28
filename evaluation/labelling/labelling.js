@@ -7,6 +7,8 @@
   const $ = (id) => document.getElementById(id);
   const state = { kind: "search", who: "", list: [], index: 0, labels: {}, others: {} };
   const fields = () => window.TASKS[state.kind].fields;
+  /** Both people sit together: "final" for differences, "corrected" for equal labels. */
+  const isTogether = () => ["final", "corrected"].includes(state.who);
   const storageKey = (who = state.who) => `syncacademy-labels-${state.kind}-${who}`;
 
   const show = (text) => {
@@ -29,6 +31,8 @@
     const rows = state.list
       .map(({ item }) => [item.id, state.labels[item.id]])
       .filter(([, row]) => isDone(row))
+      // Equal labels that were looked at again but kept are not corrections
+      .filter(([id, row]) => state.who !== "corrected" || !isSame(row, state.others.a[id]))
       .map(([id, row]) => [id, ...fields().map((f) => (isAsked(f, row) ? row[f.name] : ""))]);
     // IDs and labels never contain commas or quotes
     return [["id", ...names], ...rows].map((cells) => cells.join(",")).join("\n") + "\n";
@@ -73,7 +77,7 @@
     state.list = inOwnOrder(tasks.groups).flatMap((group) =>
       inOwnOrder(group.items).map((item) => ({ group, item })),
     );
-    if (state.who === "final") {
+    if (isTogether()) {
       const { a, b } = state.others;
       if (!a || !b) {
         state.list = [];
@@ -91,8 +95,16 @@
             .join(" ") + " Finish this first, then open both files again.",
         );
       }
-      state.list = state.list.filter(({ item: { id } }) => !isSame(a[id], b[id]));
-      if (state.list.length === 0) return show("There are no differences to resolve.");
+      const looksAgain = state.who === "corrected";
+      // Search: a passage that both found to answer the question is not shown again
+      const isBest = (row) => state.kind === "search" && row.grade === "2";
+      state.list = state.list.filter(({ item: { id } }) =>
+        looksAgain ? isSame(a[id], b[id]) && !isBest(a[id]) : !isSame(a[id], b[id]),
+      );
+      if (state.list.length === 0)
+        return show(
+          looksAgain ? "There are no equal labels." : "There are no differences to resolve.",
+        );
     }
     state.index = Math.max(
       0,
@@ -160,8 +172,8 @@
       ),
       element("div", "text", item.text),
     );
-    $("earlier").hidden = state.who !== "final";
-    if (state.who === "final") {
+    $("earlier").hidden = !isTogether();
+    if (isTogether()) {
       const describe = (row) =>
         fields()
           .filter((f) => isAsked(f, row))
@@ -230,10 +242,11 @@
     for (const file of files) {
       const rows = parseCsv(await file.text());
       // "quiz-a.csv", also as "quiz-a (1).csv" when the browser renamed a second download
-      const [, name] = file.name.match(/^(?:[a-z]+-)?(a|b|final)(?: ?\(\d+\))?\.csv$/) || [];
+      const [, name] =
+        file.name.match(/^(?:[a-z]+-)?(a|b|final|corrected)(?: ?\(\d+\))?\.csv$/) || [];
       if (Object.keys(rows).some((id) => !ids.has(id)))
         return show(`${file.name} does not belong to the part chosen above.`);
-      if (state.who === "final" && (name === "a" || name === "b")) state.others[name] = rows;
+      if (isTogether() && (name === "a" || name === "b")) state.others[name] = rows;
       else if (name === state.who) {
         const kept = JSON.parse(localStorage.getItem(storageKey()) || "{}");
         localStorage.setItem(storageKey(), JSON.stringify({ ...rows, ...kept }));

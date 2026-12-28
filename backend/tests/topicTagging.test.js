@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
+  inferTopicTagsFromText,
   inheritTopicTags,
   matchTopics,
   mergeTopicTags,
@@ -15,6 +16,32 @@ const topics = [
   { topicId: "stacks-queues", topicName: "Stacks and Queues" },
   { topicId: "sorting", topicName: "Sorting" },
 ].map(toTopic);
+
+/** An embedding service that places each text of `vectors`, and counts the requests. */
+const realFetch = globalThis.fetch;
+const fakeEmbeddings = (vectors) => {
+  const asked = [];
+  process.env.EMBEDDING_PROVIDER = "ollama";
+  globalThis.fetch = async (url, { body }) => {
+    const { input } = JSON.parse(body);
+    asked.push(input);
+    return Response.json({ embeddings: [vectors[input] || [0, 0, 1]] });
+  };
+  return asked;
+};
+const reset = () => {
+  globalThis.fetch = async () => {
+    throw new Error("no embeddings in this test");
+  };
+  delete process.env.EMBEDDING_PROVIDER;
+  delete process.env.TOPIC_TAG_USE_EMBEDDINGS;
+};
+reset();
+afterEach(reset);
+test.after(() => {
+  globalThis.fetch = realFetch;
+});
+
 const idsIn = (text) => matchTopics(text, topics).map((match) => match.topicId);
 
 test("topics are found by name, in singular or plural", () => {
@@ -49,6 +76,35 @@ test("a question inherits the topics of its material", async () => {
 test("without topics on the material, the text decides, and nothing is invented", async () => {
   assert.deepEqual(await inherit({ questionText: "Is sorting stable?" }, []), ["sorting"]);
   assert.deepEqual(await inherit({ questionText: "Why?" }, []), []);
+});
+
+const near = [
+  { topicId: "sorting", topicName: "Sorting" },
+  { topicId: "hashing", topicName: "Hashing" },
+];
+const suggest = async (text, options) => {
+  // New topics each time, because their vectors are kept on them
+  const found = await inferTopicTagsFromText({ text, topics: near.map(toTopic), ...options });
+  return found.tags.map((tag) => tag.topicId);
+};
+
+test("without a name, a topic is suggested if its meaning is clearly the closest", async () => {
+  const vectors = { Sorting: [1, 0], Hashing: [0, 1], pivot: [1, 0.2], unclear: [1, 0.98] };
+  const asked = fakeEmbeddings(vectors);
+  assert.deepEqual(await suggest("pivot"), ["sorting"]);
+  assert.deepEqual(await suggest("unclear"), [], "two topics are about as close");
+  asked.length = 0;
+  assert.deepEqual(await suggest("hashing"), ["hashing"], "a name decides on its own");
+  assert.deepEqual(await suggest("pivot", { namesOnly: true }), []);
+  process.env.TOPIC_TAG_USE_EMBEDDINGS = "false";
+  assert.deepEqual(await suggest("pivot"), []);
+  assert.deepEqual(asked, [], "none of these needs embeddings");
+});
+
+test("nothing is suggested by meaning when embeddings don't work", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  process.env.EMBEDDING_PROVIDER = "ollama";
+  assert.deepEqual(await suggest("pivot"), []);
 });
 
 test("no unknown topic is saved", () => {

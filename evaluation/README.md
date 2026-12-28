@@ -45,6 +45,10 @@ Two people label **on their own**. Do not compare or discuss before both are don
 5. When both files are complete, sit together. Choose **both, resolving differences**, open both files of the part at once, agree on each difference, and save. That file, for example `search-final.csv`, goes into `labels/` too.
 6. Run the report command above. It says what is missing.
 
+**Equal labels can be wrong too.** To correct them, sit together and choose **both, looking again at equal labels**. Open both files, as in step 5. For search, it shows the passages that both graded "No help" or "Helps". Change only what you both find wrong, and save. The file has only the changes: put it into `labels/` as, for example, `search-corrected.csv`. The files of the two people stay as they are, and so does the agreement. The report command says how many labels were corrected.
+
+Only lower grades are looked at again in search, so corrections can only raise the scores. **Report how many there were,** and look at the passages of every question, not only at those of one strategy.
+
 Search has 1,387 passages. At 10 to 15 seconds each that is 4 to 6 hours per person. The tutor and quiz parts are much smaller, but each answer takes longer to check.
 
 How to grade a passage:

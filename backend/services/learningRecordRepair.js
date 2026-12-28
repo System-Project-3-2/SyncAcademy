@@ -81,6 +81,7 @@ export const repairTopicTags = async ({ dryRun = false } = {}) => {
           materialTags: tagsOf.get(await findSource(saved)) || [],
           topics,
           taggedBy: quiz.createdBy,
+          namesOnly: true,
         });
         if (saved.topicTags.length || found.length) isChanged = true;
         question.topicTags = found;

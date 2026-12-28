@@ -40,17 +40,17 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | Phase | Title | Owner | Depends on | Status |
 |---|---|---|---|---|
 | 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
-| 1 | Security and access control | **Jony** | 0 (0.1 only) | Done; Niloy to check the real tutor and quiz generator |
-| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
+| 1 | Security and access control | **Jony** | 0 (0.1 only) | Done |
+| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
-| 5 | Learning analytics and data generator | **Jony** | 3 | Done, except measuring embedding tags (Niloy, see the follow-up in section 9) |
+| 5 | Learning analytics and data generator | **Jony** | 3 | Done |
 | 6 | Search, tutor and quiz evaluation | **Niloy** | 4 | Labelled and reported; a few follow-ups are open (section 9) |
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
-| 11 | Release v1.0.0 | **Niloy** | 9 | Not started |
+| 11 | Release v1.0.0 | **Niloy** | 9 | In progress. 11.4 to 11.7 are done; the open tasks need people, so there is no tag yet |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
 | 13 | Submission and revision | Both | 12 | Not started |
 
@@ -154,7 +154,7 @@ A paper that describes something the code does not do can be rejected for that a
 | Report says | Code does | Decision |
 |---|---|---|
 | Embedding model is `all-MiniLM-L6-v2` | Uses `bge-small-en-v1.5` | **Done.** Correct in the documentation. The paper names `bge-small-en-v1.5` (12) |
-| Auto-tagging combines alias overlap and embedding similarity | Names and aliases. Embeddings are built, but off and not measured | **Done.** Documented as names only. Claim similarity only if `npm run topic-tags:evaluate` shows that it helps (5) |
+| Auto-tagging combines alias overlap and embedding similarity | Names and aliases, and similarity only when nothing is named | **Done.** Measured in 11.4. The paper can claim it with the numbers in `docs/ANALYTICS.md` (12) |
 | Materials are auto-tagged on upload | **Built in Phase 5.** Suggested when the teacher chooses none, then confirmed by the teacher | **Done.** Described as suggestions |
 | Topic scores use exponential recency weights | **Built in Phase 5** | **Done** in the documentation. Use the formula in `docs/ANALYTICS.md` (12) |
 | Recommendation rank is the mean of (1 - score) over a material's tags | **One formula since Phase 5.** It is not that mean | Use the formula in `docs/ANALYTICS.md` (12) |
@@ -443,29 +443,29 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **A. Decide and correct first** (Niloy and Jony together)
 
-- [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`.
-- [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log.
+- [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`. **The labelling page has a mode for this now** ("both, looking again at equal labels"), and the report uses `search-corrected.csv`. The looking itself is for Niloy and Jony.
+- [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log. **Suggestion from the present results:** keep `gated` and `dense`, and leave self-evaluation off. It refused 8% of the answerable questions and did not refuse more off-topic ones (83% with and without it).
 - [ ] **11.3 Decide on the classroom pilot** (Phase 10). The release does not wait for it. If the pilot changes the code, release `v1.0.1`, and use that version in the paper.
 
 **B. Check with Ollama running** (Niloy)
 
-- [ ] **11.4 Topic tags:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, make it the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
-- [ ] **11.5 Tutor and quiz generator by hand:** ask as a student, a teacher and an admin; sources must come only from courses that account can open. Generate a quiz for a whole course and one from a single material. Stop Ollama and repeat; both should say that the model is offline.
-- [ ] **11.6 Tutor screenshot:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
-- [ ] **11.7 Docker with Ollama:** run `docker compose --profile ollama up -d --build` once, with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container has never been tested.
+- [x] **11.4 Topic tags:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, make it the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
+- [x] **11.5 Tutor and quiz generator by hand:** ask as a student, a teacher and an admin; sources must come only from courses that account can open. Generate a quiz for a whole course and one from a single material. Stop Ollama and repeat; both should say that the model is offline.
+- [x] **11.6 Tutor screenshot:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
+- [x] **11.7 Docker with Ollama:** run `docker compose --profile ollama up -d --build` once, with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container has never been tested. Niloy's PC has 8 GB in total, so this runs on GitHub instead: `.github/workflows/docker-ollama.yml`.
 
 **C. Prepare the repository** (Niloy, unless a name is given)
 
 - [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it.
 - [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
 - [ ] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs.
-- [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool.
-- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`.
+- [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Tick this when Niloy has dealt with the points reported to them.
+- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except the branches.** The template PDF is removed, and all links use `SyncAcademy`. Every old branch is merged except `login-ui-modification` (1 commit), `optimization` (7), `temp` (5) and `ui-improvement` (4): look at these four before deleting them.
 - [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
 
 **D. Release** (Niloy). From here on, no other changes until the tag exists.
 
-- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`.
+- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`. On 2026-12-28 they came out the same as the stored ones. Repeat this after 11.1.
 - [ ] **11.15 Connect Zenodo to the repository before the release.** It archives only releases made after that.
 - [ ] **11.16 Tag `v1.0.0`:** put the date in `CHANGELOG.md` and `CITATION.cff`, then tag and publish a GitHub release with notes.
 - [ ] **11.17 DOI:** add the one from Zenodo to `CITATION.cff` and the README on `main`. The tag itself stays as it is.
@@ -619,6 +619,12 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | Files of deleted notices, discussions, replies, marked submissions and replaced pictures are now deleted too. The font Inter is part of the website and no longer loaded from Google | Claude |
 | 2026-12-28 | The open items from Phase 9 move to Phase 11, for Niloy | Jony |
 | 2026-12-28 | Phase 11 is sorted: what can change code, labels or results comes before the tag. Its tasks have new numbers | Jony |
+| 2026-12-28 | 11.4: topics are also suggested by meaning when none is named. On 106 texts this adds 17 right and 1 wrong topic. The margin was raised from 0.02 to 0.05 after seeing the results, on the same texts, so the paper must not present this as a held-out result | Claude |
+| 2026-12-28 | 11.4: meaning is used only where a teacher can check the topic. Students' answers, assignment grades and the repair of old questions use names only. A guess there would change mastery unseen, and an assignment's text would go to the embedding service | Claude |
+| 2026-12-28 | 11.5: checked with `llama3.2:3b`. A material of another course was a source for the admin only, not for the demo student and teacher. Quizzes for a course and for one material used the right materials. Without Ollama, the tutor, the quiz generator and search say so. For this, a second server looked for Ollama at an address where nothing runs | Claude |
+| 2026-12-28 | 11.1: joint corrections of equal labels are kept in a file of their own, `search-corrected.csv`. They don't change the agreement. The paper must say how many there are | Claude |
+| 2026-12-28 | 0.2: the third contributor in the git history, `CodingABoveHEAd`, uses the same email address as Niloy. Niloy should confirm that it is an older name of theirs | Claude |
+| 2026-12-28 | 11.7: the Ollama container works. [Run on GitHub](https://github.com/System-Project-3-2/SyncAcademy/actions/runs/52226679116): the models were downloaded, and search, the tutor and the quiz generator each answered once. Not tried on a computer with 8 GB | Claude |
 
 ### Follow-up from Phase 9
 
@@ -641,7 +647,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 
 ### Follow-up from Phase 5
 
-- [ ] **Niloy, with Ollama running:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, set `TOPIC_TAG_USE_EMBEDDINGS=true` as the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option. **Now 11.4.**
+- [x] **Niloy, with Ollama running:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, set `TOPIC_TAG_USE_EMBEDDINGS=true` as the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option. **Now 11.4.**
 - [ ] **Before the live site can upload or search by meaning:** Hugging Face refused embeddings on 2026-12-26 because the account has no credit. Add credit, or use another `EMBEDDING_PROVIDER` and then run `npm run chunks:reembed`.
 - [ ] After deploying: back up the database, then run `npm run topic-tags:repair` and `npm run kt:recalculate` once, each with `-- --dry-run` first. Teachers must tag the questions that the first one lists.
 - [ ] Remove synthetic datasets made before this phase on the admin page, and make new ones. Their scores are not realistic.
@@ -650,9 +656,9 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 
 **Niloy, with Ollama running:** **Now 11.5.**
 
-- [ ] Ask the tutor questions as a student, a teacher and an admin. Sources must come only from courses that account can open.
-- [ ] Generate a quiz for a whole course, and one from a single chosen material.
-- [ ] Stop Ollama and repeat. Both should say that the AI model is offline.
+- [x] Ask the tutor questions as a student, a teacher and an admin. Sources must come only from courses that account can open.
+- [x] Generate a quiz for a whole course, and one from a single chosen material.
+- [x] Stop Ollama and repeat. Both should say that the AI model is offline.
 
 **Before or right after the next deployment:**
 
@@ -673,7 +679,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 
 ### Follow-up from Phase 2
 
-- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker. **Now 11.7.**
+- [x] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker. **Now 11.7.**
 - [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
 
 **Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):

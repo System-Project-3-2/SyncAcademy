@@ -67,7 +67,8 @@ const hasAllFields = (fields, row) =>
  * Compare the two annotators.
  * @param {string} kind - search, tutor or quiz
  * @param {string[]} ids - the items that must be labelled
- * @param {{a: object[], b: object[], final: object[]}} files - rows with an `id` and the fields
+ * @param {{a: object[], b: object[], final: object[], corrected?: object[]}} files - rows with
+ *   an `id` and the fields. `final` resolves differences, `corrected` changes equal labels.
  * @returns {{ready: boolean, problem?: string, pairs: Array, agreed: Map<string, object>}}
  */
 export const combineLabels = (kind, ids, files) => {
@@ -79,6 +80,7 @@ export const combineLabels = (kind, ids, files) => {
   const missing = { a: 0, b: 0 };
   const pairs = [];
   const agreed = new Map();
+  const alike = new Set();
   let unresolved = 0;
   for (const id of ids) {
     if (!a.has(id)) missing.a += 1;
@@ -94,16 +96,26 @@ export const combineLabels = (kind, ids, files) => {
     if (isSame) agreed.set(id, first);
     else if (final.has(id)) agreed.set(id, final.get(id));
     else unresolved += 1;
+    if (isSame) alike.add(id);
   }
+
+  // Joint corrections of equal labels. Agreement is calculated from `pairs`, so they don't
+  // change it.
+  const corrections = files.corrected || [];
+  const misplaced = corrections.filter((row) => !alike.has(row.id) || !hasAllFields(fields, row));
+  const corrected = corrections.filter((row) => !misplaced.includes(row));
+  corrected.forEach((row) => agreed.set(row.id, row));
 
   const problems = [
     missing.a && `${missing.a} of ${ids.length} items not labelled by annotator a`,
     missing.b && `${missing.b} of ${ids.length} items not labelled by annotator b`,
     unresolved && `${unresolved} differences not resolved in ${kind}-final.csv`,
+    misplaced.length > 0 &&
+      `${misplaced.length} rows of ${kind}-corrected.csv are incomplete or not labelled alike by both`,
   ].filter(Boolean);
   return problems.length > 0 || ids.length === 0
     ? { ready: false, problem: problems.join("; ") || "nothing to label", pairs, agreed }
-    : { ready: true, pairs, agreed };
+    : { ready: true, pairs, agreed, corrected: corrected.length };
 };
 
 /** The values of one field that both people were asked for. */
@@ -115,7 +127,7 @@ export const pairedValues = (kind, name, pairs) => {
 
 export const readLabels = (kind) =>
   Object.fromEntries(
-    ["a", "b", "final"].map((who) => {
+    ["a", "b", "final", "corrected"].map((who) => {
       const file = inEvaluation("labels", `${kind}-${who}.csv`);
       return [who, fs.existsSync(file) ? parseCsv(fs.readFileSync(file, "utf8")) : []];
     }),

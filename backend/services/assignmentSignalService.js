@@ -21,6 +21,7 @@ const recordGrade = async (assignment, submission) => {
       .join("\n"),
     courseId: assignment.course,
     taggedBy: submission.gradedBy,
+    namesOnly: true, // also keeps the student's text away from the embedding service
   });
   if (!tags.length) return;
 

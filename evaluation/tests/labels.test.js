@@ -38,6 +38,23 @@ test("labels are ready only when both people finished and differences are resolv
   assert.equal(combineLabels("search", [], { a, b, final: [] }).ready, false);
 });
 
+test("joint corrections change equal labels only, and not the agreement", () => {
+  const files = {
+    a: [grade("x", "0"), grade("y", "1")],
+    b: [grade("x", "0"), grade("y", "0")],
+    final: [grade("y", "1")],
+  };
+  const combine = (...corrected) => combineLabels("search", ["x", "y"], { ...files, corrected });
+  const before = combine();
+  const after = combine(grade("x", "2"));
+  assert.equal(before.corrected, 0);
+  assert.equal(after.corrected, 1);
+  assert.equal(after.agreed.get("x").grade, "2");
+  assert.deepEqual(agreementRows("search", after), agreementRows("search", before));
+  assert.match(combine(grade("y", "2")).problem, /1 rows of search-corrected.csv/);
+  assert.match(combine(grade("z", "2"), grade("x", "7")).problem, /2 rows/);
+});
+
 test("fields that are not asked are not compared", () => {
   const files = {
     a: [{ id: "x", answered: "0", grounded: "2", correct: "" }],

@@ -11,7 +11,7 @@ The first public release. Changes since the course project that was handed in ea
 - Installation with Docker, demo accounts and a demo course. No outside account is needed: files can be stored locally, and embeddings can come from Ollama.
 - Four ways to rank text (`bm25`, `dense`, `gated`, `fusion`), and page or slide numbers in sources.
 - A tutor that streams its answers, labels where they come from, and can be limited to the course materials.
-- Topics suggested on upload and for generated questions, which the teacher confirms.
+- Topics suggested on upload and for generated questions, by name or else by meaning, which the teacher confirms.
 - A generator of simulated students, and an export of results without names.
 - Evaluations of search, tutor, quiz generator and recommendations, with data, labels and results.
 - An offline knowledge-tracing example in Python.
