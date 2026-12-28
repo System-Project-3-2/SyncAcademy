@@ -41,7 +41,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 |---|---|---|---|---|
 | 0 | Decisions and prerequisites | Both | none | In progress (0.1 and 0.2 done; the rest needs people) |
 | 1 | Security and access control | **Jony** | 0 (0.1 only) | Done |
-| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done, except one run of the Ollama container (see the follow-up in section 9) |
+| 2 | Installation and portability | **Niloy** | 0 (0.1, 0.2) | Done |
 | 3 | Automated tests and CI | **Jony** | 1, 2 | Done |
 | 4 | Search and AI tutor core | **Niloy** | 1, 2 | Done |
 | 5 | Learning analytics and data generator | **Jony** | 3 | Done |
@@ -50,7 +50,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
-| 11 | Release v1.0.0 | **Niloy** | 9 | In progress. 11.4 to 11.6 are done; the open tasks need people, so there is no tag yet |
+| 11 | Release v1.0.0 | **Niloy** | 9 | In progress. 11.4 to 11.7 are done; the open tasks need people, so there is no tag yet |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
 | 13 | Submission and revision | Both | 12 | Not started |
 
@@ -452,7 +452,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [x] **11.4 Topic tags:** run `npm run topic-tags:evaluate` in `backend/` with `EMBEDDING_PROVIDER=ollama`. If meaning adds clearly more right than wrong topics, make it the default and put the numbers in `docs/ANALYTICS.md`. Otherwise remove the option.
 - [x] **11.5 Tutor and quiz generator by hand:** ask as a student, a teacher and an admin; sources must come only from courses that account can open. Generate a quiz for a whole course and one from a single material. Stop Ollama and repeat; both should say that the model is offline.
 - [x] **11.6 Tutor screenshot:** replace `docs/images/student-tutor.png` with a picture that shows a real answer and its sources.
-- [ ] **11.7 Docker with Ollama:** run `docker compose --profile ollama up -d --build` once, with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container has never been tested. Niloy's PC has 8 GB in total, so this runs on GitHub instead: `.github/workflows/docker-ollama.yml`.
+- [x] **11.7 Docker with Ollama:** run `docker compose --profile ollama up -d --build` once, with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container has never been tested. Niloy's PC has 8 GB in total, so this runs on GitHub instead: `.github/workflows/docker-ollama.yml`.
 
 **C. Prepare the repository** (Niloy, unless a name is given)
 
@@ -624,6 +624,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 11.5: checked with `llama3.2:3b`. A material of another course was a source for the admin only, not for the demo student and teacher. Quizzes for a course and for one material used the right materials. Without Ollama, the tutor, the quiz generator and search say so. For this, a second server looked for Ollama at an address where nothing runs | Claude |
 | 2026-12-28 | 11.1: joint corrections of equal labels are kept in a file of their own, `search-corrected.csv`. They don't change the agreement. The paper must say how many there are | Claude |
 | 2026-12-28 | 0.2: the third contributor in the git history, `CodingABoveHEAd`, uses the same email address as Niloy. Niloy should confirm that it is an older name of theirs | Claude |
+| 2026-12-28 | 11.7: the Ollama container works. [Run on GitHub](https://github.com/System-Project-3-2/SyncAcademy/actions/runs/52226679116): the models were downloaded, and search, the tutor and the quiz generator each answered once. Not tried on a computer with 8 GB | Claude |
 
 ### Follow-up from Phase 9
 
@@ -678,7 +679,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 
 ### Follow-up from Phase 2
 
-- [ ] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker. **Now 11.7.**
+- [x] Run `docker compose --profile ollama up -d --build` once on a computer with 8 GB of memory for Docker and 15 GB of free disk space. The Ollama container itself is untested: its 3.4 GB image could not be downloaded on Niloy's PC. The same backend container was tested with Ollama running outside Docker. **Now 11.7.**
 - [ ] Before deploying the frontend, check that `REACT_APP_REMOTE_API_BASE_URL` is set in the hosting settings. The live address is no longer in the code.
 
 **Dependency findings left open** (`npm audit --omit=dev`, 2026-12-25; no critical ones in the backend):
