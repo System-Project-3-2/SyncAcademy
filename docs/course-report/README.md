@@ -7,7 +7,6 @@ SyncAcademy began as a project for the course CSE 3200 at Khulna University of E
 | File | Content |
 |---|---|
 | `report.tex`, `system_ss/` | The report and its pictures |
-| `Final_CSE-3200_report_template.pdf` | The template of the department |
 | `PROJECT_SUMMARY.md` | A summary from April 2026, with later corrections |
 
 ## Where the report differs from the software
@@ -15,7 +14,7 @@ SyncAcademy began as a project for the course CSE 3200 at Khulna University of E
 | The report says | What is true now |
 |---|---|
 | The embedding model is `all-MiniLM-L6-v2` | It is `bge-small-en-v1.5`. The other one is only compared with it in the [evaluation](../../evaluation/README.md) |
-| Topics are found by names and by similarity of meaning | By names only. Similarity is built in, but off, because nobody has measured whether it helps |
+| Topics are found by names and by similarity of meaning | By names first. Similarity is used only when no topic is named, and only where a teacher can check it. [ANALYTICS.md](../ANALYTICS.md#topic-tags) has the measurements |
 | Materials are tagged automatically | Topics are suggested, and the teacher confirms them |
 | Topic scores use exponential weights for recency | They do now, with the formula in [ANALYTICS.md](../ANALYTICS.md#mastery) |
 | Recommendations are ranked by the mean of (1 - score) over a material's topics | [Another formula](../ANALYTICS.md#weak-topics-and-recommendations) is used |
