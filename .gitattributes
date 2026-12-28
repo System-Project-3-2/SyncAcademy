@@ -5,6 +5,8 @@
 Dockerfile text eol=lf
 *.conf text eol=lf
 .nvmrc text eol=lf
+# The evaluation writes these. The same results must not show up as changed files on Windows
+evaluation/**/results/** text eol=lf
 *.pdf binary
 *.bin binary
 *.png binary
