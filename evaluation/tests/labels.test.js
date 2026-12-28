@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseCsv, toCsv } from "../lib/csv.js";
-import { blindId, combineLabels, pairedValues } from "../lib/labels.js";
+import { blindId, combineLabels, pairedValues, readAiCheck, readLabels } from "../lib/labels.js";
 import { agreementRows, quizTable, tutorTable } from "../lib/report.js";
 import { toLatex } from "../lib/tables.js";
 
@@ -53,6 +53,18 @@ test("joint corrections change equal labels only, and not the agreement", () => 
   assert.deepEqual(agreementRows("search", after), agreementRows("search", before));
   assert.match(combine(grade("y", "2")).problem, /1 rows of search-corrected.csv/);
   assert.match(combine(grade("z", "2"), grade("x", "7")).problem, /2 rows/);
+});
+
+test("the AI check only doubts equal grades, and each time suggests another one", () => {
+  const { a, b } = readLabels("search");
+  const [gradeA, gradeB] = [a, b].map((rows) => new Map(rows.map((row) => [row.id, row.grade])));
+  const doubted = readAiCheck();
+  assert.equal(new Set(doubted.map(({ id }) => id)).size, doubted.length);
+  for (const { id, grade: suggested, isSure, reason } of doubted) {
+    assert.equal(gradeA.get(id), gradeB.get(id), id);
+    assert.ok(["0", "1", "2"].includes(suggested) && suggested !== gradeA.get(id), id);
+    assert.ok(["yes", "no"].includes(isSure) && reason, id);
+  }
 });
 
 test("fields that are not asked are not compared", () => {

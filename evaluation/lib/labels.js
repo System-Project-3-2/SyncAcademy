@@ -125,10 +125,15 @@ export const pairedValues = (kind, name, pairs) => {
   return [0, 1].map((person) => both.map((pair) => pair[person][name]));
 };
 
+const readLabelFile = (name) => {
+  const file = inEvaluation("labels", `${name}.csv`);
+  return fs.existsSync(file) ? parseCsv(fs.readFileSync(file, "utf8")) : [];
+};
+
 export const readLabels = (kind) =>
   Object.fromEntries(
-    ["a", "b", "final", "corrected"].map((who) => {
-      const file = inEvaluation("labels", `${kind}-${who}.csv`);
-      return [who, fs.existsSync(file) ? parseCsv(fs.readFileSync(file, "utf8")) : []];
-    }),
+    ["a", "b", "final", "corrected"].map((who) => [who, readLabelFile(`${kind}-${who}`)]),
   );
+
+/** Equal search grades that an AI model doubted. They are never used as labels. */
+export const readAiCheck = () => readLabelFile("search-ai-check");

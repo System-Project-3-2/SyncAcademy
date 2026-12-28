@@ -1,0 +1,771 @@
+id,grade,isSure,reason
+q01|ch01-008,0,yes,About simple implementations being slow. Does not tell how an interface differs from an implementation
+q01|ch01-012,2,yes,"Says it directly: an interface describes what, an implementation how"
+q01|ch01-013,2,yes,Says what an interface leaves out and what an implementation includes
+q01|ch01-014,1,no,"Example: one interface, List, implemented in two ways"
+q01|ch01-073,0,yes,About code conventions. Does not tell how an interface differs from an implementation
+q01|ch02-000,0,yes,About arrays in general. Does not tell how an interface differs from an implementation
+q01|ch06-031,0,yes,About the cost of a binary search tree. Does not tell how an interface differs from an implementation
+q01|ch07-059,0,yes,About exercises on treaps. Does not tell how an interface differs from an implementation
+q01|ch08-031,0,yes,About exercises on scapegoat trees. Does not tell how an interface differs from an implementation
+q01|ch12-012,0,yes,About the adjacency matrix. Does not tell how an interface differs from an implementation
+q01|ch13-000,0,yes,About data structures for integers. Does not tell how an interface differs from an implementation
+q02|ch01-008,0,yes,About simple implementations being slow. Does not tell what big-O says about running time
+q02|ch01-011,0,yes,About the overview of the chapter. Does not tell what big-O says about running time
+q02|ch01-039,1,yes,Gives the definition and why it replaces exact running times
+q02|ch01-047,2,no,Says what the simplified form keeps and what it can't tell
+q02|ch01-048,2,yes,Says what equal and different big-O running times mean
+q02|ch01-050,1,no,Shows big-O predicting which function wins in the end
+q02|ch01-067,0,no,About kinds of running time. Does not tell what big-O says about running time
+q02|ch05-046,0,yes,About the analysis of linear probing. Does not tell what big-O says about running time
+q02|ch10-024,0,yes,About the meldable heap. Does not tell what big-O says about running time
+q02|ch11-045,0,yes,About the lower bound for sorting by comparisons. Does not tell what big-O says about running time
+q02|ch14-023,0,yes,About searching in a B-tree. Does not tell what big-O says about running time
+q02|ch14-056,0,yes,About the cost of B-trees. Does not tell what big-O says about running time
+q03|ch01-066,2,yes,Defines both worst-case and amortized running time
+q03|ch01-071,1,no,Says why an amortized time can be preferred to a worst-case time
+q03|ch01-077,0,yes,About the overview tables of the book. Does not tell what amortized time is or how it differs from the worst case
+q03|ch02-001,0,yes,About arrays in general. Does not tell what amortized time is or how it differs from the worst case
+q03|ch02-020,0,yes,About ArrayStack. Does not tell what amortized time is or how it differs from the worst case
+q03|ch03-040,0,yes,About the space-efficient list. Does not tell what amortized time is or how it differs from the worst case
+q03|ch03-049,0,yes,About the space-efficient list. Does not tell what amortized time is or how it differs from the worst case
+q03|ch03-071,0,yes,About exercises on linked lists. Does not tell what amortized time is or how it differs from the worst case
+q03|ch06-032,0,yes,About the cost of a binary search tree. Does not tell what amortized time is or how it differs from the worst case
+q03|ch09-001,0,no,About red-black trees in general. Does not tell what amortized time is or how it differs from the worst case
+q03|ch09-051,0,yes,About the cost of red-black trees. Does not tell what amortized time is or how it differs from the worst case
+q03|ch14-037,0,no,About adding to a B-tree. Does not tell what amortized time is or how it differs from the worst case
+q03|ch14-055,0,yes,About removing from a B-tree. Does not tell what amortized time is or how it differs from the worst case
+q04|ch01-012,0,yes,About what interfaces are. Does not tell the operations of SSet
+q04|ch01-075,0,yes,About the overview tables of the book. Does not tell the operations of SSet
+q04|ch04-051,0,yes,About history and exercises on skiplists. Does not tell the operations of SSet
+q04|ch08-026,0,yes,About scapegoat trees. Does not tell the operations of SSet
+q04|ch13-020,0,yes,About the x-fast trie. Does not tell the operations of SSet
+q04|ch13-030,0,no,About the y-fast trie. Does not tell the operations of SSet
+q04|ch13-032,0,yes,About the y-fast trie. Does not tell the operations of SSet
+q04|ch14-069,0,yes,About the history and use of B-trees. Does not tell the operations of SSet
+q05|ch01-014,0,yes,"About the Queue, Stack and Deque interfaces. Does not tell how an array stack makes room in the middle"
+q05|ch02-002,2,no,Says that elements must be shifted to make room
+q05|ch02-004,0,no,About ArrayStack. Does not tell how an array stack makes room in the middle
+q05|ch02-013,0,yes,About ArrayStack. Does not tell how an array stack makes room in the middle
+q05|ch02-025,0,yes,About ArrayQueue. Does not tell how an array stack makes room in the middle
+q05|ch02-026,0,yes,About ArrayQueue. Does not tell how an array stack makes room in the middle
+q05|ch02-029,0,yes,About ArrayQueue. Does not tell how an array stack makes room in the middle
+q05|ch02-031,0,yes,About ArrayQueue. Does not tell how an array stack makes room in the middle
+q05|ch02-050,0,no,About DualArrayDeque. Does not tell how an array stack makes room in the middle
+q05|ch02-063,0,yes,About RootishArrayStack. Does not tell how an array stack makes room in the middle
+q05|ch02-073,0,no,About RootishArrayStack. Does not tell how an array stack makes room in the middle
+q05|ch02-082,0,yes,About RootishArrayStack. Does not tell how an array stack makes room in the middle
+q05|ch02-095,0,yes,About computing logarithms and roots quickly. Does not tell how an array stack makes room in the middle
+q05|ch02-099,0,yes,About history and exercises on array lists. Does not tell how an array stack makes room in the middle
+q05|ch02-101,0,yes,About history and exercises on array lists. Does not tell how an array stack makes room in the middle
+q05|ch04-015,0,yes,About the sorted-set skiplist. Does not tell how an array stack makes room in the middle
+q05|ch10-004,0,yes,About the array-based binary heap. Does not tell how an array stack makes room in the middle
+q06|ch02-008,0,yes,About ArrayStack. Does not tell why resizing costs constant amortized time
+q06|ch02-015,2,yes,Core of the reason: at least n/2 operations lie between two resizes
+q06|ch02-058,0,yes,About DualArrayDeque. Does not tell why resizing costs constant amortized time
+q06|ch02-064,0,no,About RootishArrayStack. Does not tell why resizing costs constant amortized time
+q06|ch02-076,0,no,About RootishArrayStack. Does not tell why resizing costs constant amortized time
+q06|ch02-104,0,no,About history and exercises on array lists. Does not tell why resizing costs constant amortized time
+q06|ch03-071,0,yes,About exercises on linked lists. Does not tell why resizing costs constant amortized time
+q06|ch05-048,0,yes,About the analysis of linear probing. Does not tell why resizing costs constant amortized time
+q06|ch06-043,0,yes,About design notes and exercises on binary trees. Does not tell why resizing costs constant amortized time
+q06|ch12-010,0,yes,About the adjacency matrix. Does not tell why resizing costs constant amortized time
+q06|ch12-023,0,yes,About adjacency lists. Does not tell why resizing costs constant amortized time
+q07|ch01-004,0,yes,About simple implementations being slow. Does not tell how an array queue avoids shifting
+q07|ch01-015,0,yes,"About the Queue, Stack and Deque interfaces. Does not tell how an array queue avoids shifting"
+q07|ch01-016,0,yes,"About the Queue, Stack and Deque interfaces. Does not tell how an array queue avoids shifting"
+q07|ch01-019,0,yes,"About the Queue, Stack and Deque interfaces. Does not tell how an array queue avoids shifting"
+q07|ch01-092,0,yes,About exercises of chapter 1. Does not tell how an array queue avoids shifting
+q07|ch02-000,0,yes,About arrays in general. Does not tell how an array queue avoids shifting
+q07|ch02-005,0,yes,About ArrayStack. Does not tell how an array queue avoids shifting
+q07|ch02-026,2,yes,Explains the moving start index and the finite array with modular arithmetic
+q07|ch02-028,2,yes,"Gives the positions a[j % length], ... of the queue elements"
+q07|ch02-029,2,yes,Explains the circular array whose indices wrap around
+q07|ch02-030,2,yes,"Gives add and remove with wrap-around, without shifting"
+q07|ch02-040,0,yes,About ArrayDeque. Does not tell how an array queue avoids shifting
+q07|ch02-060,0,yes,About DualArrayDeque. Does not tell how an array queue avoids shifting
+q07|ch02-100,0,yes,About history and exercises on array lists. Does not tell how an array queue avoids shifting
+q07|ch03-004,0,yes,About singly linked lists. Does not tell how an array queue avoids shifting
+q07|ch03-069,0,yes,About exercises on linked lists. Does not tell how an array queue avoids shifting
+q07|ch10-000,0,yes,About the array-based binary heap. Does not tell how an array queue avoids shifting
+q07|ch10-004,0,yes,About the array-based binary heap. Does not tell how an array queue avoids shifting
+q08|ch01-045,0,yes,About big-O notation. Does not tell what modular arithmetic does in a circular array
+q08|ch02-026,2,yes,Says that modular arithmetic lets a finite array act as an infinite one
+q08|ch02-029,2,no,Says that indices past the end wrap around to the beginning
+q08|ch02-078,0,yes,About RootishArrayStack. Does not tell what modular arithmetic does in a circular array
+q08|ch02-095,0,yes,About computing logarithms and roots quickly. Does not tell what modular arithmetic does in a circular array
+q08|ch02-096,0,yes,About history and exercises on array lists. Does not tell what modular arithmetic does in a circular array
+q08|ch03-026,0,yes,About the space-efficient list. Does not tell what modular arithmetic does in a circular array
+q08|ch05-077,0,yes,About hash codes of arrays and strings. Does not tell what modular arithmetic does in a circular array
+q08|ch05-079,0,yes,About the history of hashing. Does not tell what modular arithmetic does in a circular array
+q08|ch05-085,0,yes,About the history of hashing. Does not tell what modular arithmetic does in a circular array
+q08|ch06-037,0,yes,About design notes and exercises on binary trees. Does not tell what modular arithmetic does in a circular array
+q08|ch11-031,0,yes,About heap sort. Does not tell what modular arithmetic does in a circular array
+q08|ch13-050,0,yes,About history and exercises on tries. Does not tell what modular arithmetic does in a circular array
+q09|ch01-019,0,yes,"About the Queue, Stack and Deque interfaces. Does not tell how the two stacks are kept balanced"
+q09|ch01-022,0,yes,About the List interface. Does not tell how the two stacks are kept balanced
+q09|ch01-023,0,yes,About the List interface. Does not tell how the two stacks are kept balanced
+q09|ch02-042,0,yes,About ArrayDeque. Does not tell how the two stacks are kept balanced
+q09|ch02-054,2,no,Says when balancing happens and that each side keeps at least n/4 elements
+q09|ch02-055,2,yes,Says that elements are moved so that each side gets half
+q09|ch02-056,2,yes,Gives the code that rebalances the two stacks
+q09|ch02-086,0,yes,About computing logarithms and roots quickly. Does not tell how the two stacks are kept balanced
+q09|ch02-096,0,yes,About history and exercises on array lists. Does not tell how the two stacks are kept balanced
+q09|ch03-008,0,yes,About singly linked lists. Does not tell how the two stacks are kept balanced
+q09|ch03-024,0,yes,About the space-efficient list. Does not tell how the two stacks are kept balanced
+q09|ch08-032,0,yes,About exercises on scapegoat trees. Does not tell how the two stacks are kept balanced
+q09|ch09-004,0,yes,About 2-4 trees. Does not tell how the two stacks are kept balanced
+q09|ch09-047,0,yes,About removing from a red-black tree. Does not tell how the two stacks are kept balanced
+q09|ch09-057,0,yes,About the history of red-black trees. Does not tell how the two stacks are kept balanced
+q09|ch10-009,0,yes,About the array-based binary heap. Does not tell how the two stacks are kept balanced
+q09|ch14-024,0,yes,About adding to a B-tree. Does not tell how the two stacks are kept balanced
+q09|ch14-058,0,yes,About the cost of B-trees. Does not tell how the two stacks are kept balanced
+q10|ch02-065,2,yes,"Says how: blocks, with at most O(sqrt n) unused places"
+q10|ch02-071,0,yes,About RootishArrayStack. Does not tell how the structure avoids waste
+q10|ch02-078,2,no,Says that at most two blocks are not completely full
+q10|ch02-082,0,no,About RootishArrayStack. Does not tell how the structure avoids waste
+q10|ch02-105,0,no,About history and exercises on array lists. Does not tell how the structure avoids waste
+q11|ch03-000,0,yes,About linked lists in general. Does not tell adding at the end of a singly linked list
+q11|ch03-005,0,yes,About singly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-007,2,yes,"Says what is set when adding at the tail, also for an empty list"
+q11|ch03-012,0,yes,About doubly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-015,0,yes,About doubly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-016,0,yes,About doubly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-020,0,yes,About doubly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-021,0,yes,About doubly linked lists. Does not tell adding at the end of a singly linked list
+q11|ch03-028,0,yes,About the space-efficient list. Does not tell adding at the end of a singly linked list
+q11|ch03-032,0,yes,About the space-efficient list. Does not tell adding at the end of a singly linked list
+q11|ch03-038,0,yes,About the space-efficient list. Does not tell adding at the end of a singly linked list
+q11|ch03-051,0,yes,About the space-efficient list. Does not tell adding at the end of a singly linked list
+q11|ch03-056,0,yes,About the space-efficient list. Does not tell adding at the end of a singly linked list
+q11|ch04-027,0,yes,About the list version of the skiplist. Does not tell adding at the end of a singly linked list
+q11|ch13-011,0,yes,About the binary trie. Does not tell adding at the end of a singly linked list
+q11|ch13-015,0,yes,About the binary trie. Does not tell adding at the end of a singly linked list
+q12|ch01-004,0,yes,About simple implementations being slow. Does not tell why the last element is slow to remove
+q12|ch02-002,0,yes,About arrays in general. Does not tell why the last element is slow to remove
+q12|ch03-000,0,yes,About linked lists in general. Does not tell why the last element is slow to remove
+q12|ch03-005,0,yes,About singly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-006,0,yes,About singly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-007,0,yes,About singly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-009,2,yes,Gives the reason: the node before the tail is only reached from the head
+q12|ch03-011,0,yes,About doubly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-014,0,yes,About doubly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-018,0,yes,About doubly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-020,0,yes,About doubly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-021,0,yes,About doubly linked lists. Does not tell why the last element is slow to remove
+q12|ch03-032,0,yes,About the space-efficient list. Does not tell why the last element is slow to remove
+q12|ch03-040,0,yes,About the space-efficient list. Does not tell why the last element is slow to remove
+q12|ch03-056,0,yes,About the space-efficient list. Does not tell why the last element is slow to remove
+q12|ch03-059,0,no,About exercises on linked lists. Does not tell why the last element is slow to remove
+q12|ch04-001,0,yes,About the structure of skiplists. Does not tell why the last element is slow to remove
+q12|ch04-030,0,yes,About the list version of the skiplist. Does not tell why the last element is slow to remove
+q12|ch04-034,0,yes,About the list version of the skiplist. Does not tell why the last element is slow to remove
+q12|ch05-006,0,yes,About hashing with chaining. Does not tell why the last element is slow to remove
+q12|ch13-017,0,yes,About the binary trie. Does not tell why the last element is slow to remove
+q12|ch13-028,0,yes,About the x-fast trie. Does not tell why the last element is slow to remove
+q12|ch13-039,0,yes,About the y-fast trie. Does not tell why the last element is slow to remove
+q13|ch03-001,0,yes,About linked lists in general. Does not tell what the dummy node is good for
+q13|ch03-009,0,yes,About singly linked lists. Does not tell what the dummy node is good for
+q13|ch03-011,2,yes,"Says that it removes the special cases, and how"
+q13|ch03-016,0,yes,About doubly linked lists. Does not tell what the dummy node is good for
+q13|ch03-022,0,yes,About the space-efficient list. Does not tell what the dummy node is good for
+q13|ch03-038,0,yes,About the space-efficient list. Does not tell what the dummy node is good for
+q14|ch01-062,0,yes,About the memory model. Does not tell how one node stores several elements
+q14|ch02-065,0,yes,About RootishArrayStack. Does not tell how one node stores several elements
+q14|ch03-000,0,yes,About linked lists in general. Does not tell how one node stores several elements
+q14|ch03-001,0,yes,About linked lists in general. Does not tell how one node stores several elements
+q14|ch03-002,0,yes,About singly linked lists. Does not tell how one node stores several elements
+q14|ch03-014,0,yes,About doubly linked lists. Does not tell how one node stores several elements
+q14|ch03-016,0,yes,About doubly linked lists. Does not tell how one node stores several elements
+q14|ch03-019,0,yes,About doubly linked lists. Does not tell how one node stores several elements
+q14|ch03-020,0,yes,About doubly linked lists. Does not tell how one node stores several elements
+q14|ch03-023,2,yes,Says that each node stores a block (array) of up to b+1 elements
+q14|ch03-025,2,yes,"Shows a node that holds a block, and how full blocks are"
+q14|ch03-056,0,yes,About the space-efficient list. Does not tell how one node stores several elements
+q14|ch03-057,0,no,About other list variants. Does not tell how one node stores several elements
+q14|ch04-007,0,yes,About the structure of skiplists. Does not tell how one node stores several elements
+q14|ch04-056,0,yes,About history and exercises on skiplists. Does not tell how one node stores several elements
+q14|ch13-002,0,yes,About data structures for integers. Does not tell how one node stores several elements
+q14|ch13-050,0,yes,About history and exercises on tries. Does not tell how one node stores several elements
+q15|ch01-081,0,yes,About the overview tables of the book. Does not tell when a linked list is the better choice
+q15|ch02-005,0,yes,About ArrayStack. Does not tell when a linked list is the better choice
+q15|ch02-024,0,yes,About ArrayQueue. Does not tell when a linked list is the better choice
+q15|ch02-064,0,no,About RootishArrayStack. Does not tell when a linked list is the better choice
+q15|ch03-001,2,yes,Gives the main advantage and disadvantage against arrays
+q15|ch03-002,0,yes,About singly linked lists. Does not tell when a linked list is the better choice
+q15|ch03-003,0,yes,About singly linked lists. Does not tell when a linked list is the better choice
+q15|ch03-010,0,yes,About doubly linked lists. Does not tell when a linked list is the better choice
+q15|ch03-016,0,yes,About doubly linked lists. Does not tell when a linked list is the better choice
+q15|ch03-020,2,yes,Says for which applications linked lists are well suited
+q15|ch03-024,0,yes,About the space-efficient list. Does not tell when a linked list is the better choice
+q15|ch03-025,0,yes,About the space-efficient list. Does not tell when a linked list is the better choice
+q15|ch03-064,0,yes,About exercises on linked lists. Does not tell when a linked list is the better choice
+q15|ch04-008,0,yes,About the structure of skiplists. Does not tell when a linked list is the better choice
+q15|ch12-024,0,yes,About adjacency lists. Does not tell when a linked list is the better choice
+q15|ch13-011,0,yes,About the binary trie. Does not tell when a linked list is the better choice
+q15|ch13-051,0,yes,About history and exercises on tries. Does not tell when a linked list is the better choice
+q16|ch04-000,0,no,About the structure of skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-010,2,yes,Gives the code and explains when to go right or down
+q16|ch04-017,0,no,About the sorted-set skiplist. Does not tell how a search in a skiplist goes
+q16|ch04-020,0,no,About the sorted-set skiplist. Does not tell how a search in a skiplist goes
+q16|ch04-022,0,yes,About the list version of the skiplist. Does not tell how a search in a skiplist goes
+q16|ch04-027,0,no,About the list version of the skiplist. Does not tell how a search in a skiplist goes
+q16|ch04-036,0,yes,About the analysis of skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-042,0,yes,About the analysis of skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-047,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-048,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-050,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-051,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-054,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch04-055,0,yes,About history and exercises on skiplists. Does not tell how a search in a skiplist goes
+q16|ch07-044,0,yes,About comparing treaps with other structures. Does not tell how a search in a skiplist goes
+q16|ch11-017,0,yes,About quicksort. Does not tell how a search in a skiplist goes
+q16|ch11-033,0,yes,About heap sort. Does not tell how a search in a skiplist goes
+q16|ch14-029,0,yes,About adding to a B-tree. Does not tell how a search in a skiplist goes
+q16|ch14-047,0,yes,About removing from a B-tree. Does not tell how a search in a skiplist goes
+q16|ch14-059,0,yes,About the cost of B-trees. Does not tell how a search in a skiplist goes
+q16|ch14-074,0,yes,About exercises on B-trees. Does not tell how a search in a skiplist goes
+q17|ch04-000,2,yes,Says that random coin tosses determine the height
+q17|ch04-003,2,yes,"Describes the experiment: toss until tails, count the heads"
+q17|ch04-007,0,yes,About the structure of skiplists. Does not tell how the height is decided
+q17|ch04-008,0,yes,About the structure of skiplists. Does not tell how the height is decided
+q17|ch04-011,2,no,Says that tossing coins determines the height of a new node
+q17|ch04-022,0,yes,About the list version of the skiplist. Does not tell how the height is decided
+q17|ch04-042,0,yes,About the analysis of skiplists. Does not tell how the height is decided
+q17|ch04-044,0,yes,About the analysis of skiplists. Does not tell how the height is decided
+q17|ch04-048,0,yes,About history and exercises on skiplists. Does not tell how the height is decided
+q17|ch04-050,0,yes,About history and exercises on skiplists. Does not tell how the height is decided
+q17|ch09-026,0,yes,About adding to a red-black tree. Does not tell how the height is decided
+q18|ch04-001,0,yes,About the structure of skiplists. Does not tell the expected length of a skiplist search path
+q18|ch04-006,2,yes,States it: at most 2 log n + O(1)
+q18|ch04-021,0,yes,About the list version of the skiplist. Does not tell the expected length of a skiplist search path
+q18|ch04-036,0,no,About the analysis of skiplists. Does not tell the expected length of a skiplist search path
+q18|ch04-042,2,yes,States it: at most 2 log n + O(1)
+q18|ch04-044,1,no,Part of the proof: at most one expected step right per level
+q18|ch04-046,2,yes,States it: at most 2 log n + O(1)
+q18|ch07-015,0,yes,About random binary search trees. Does not tell the expected length of a skiplist search path
+q18|ch07-024,0,yes,About treaps. Does not tell the expected length of a skiplist search path
+q18|ch07-034,0,yes,About treaps. Does not tell the expected length of a skiplist search path
+q18|ch07-045,0,no,About comparing treaps with other structures. Does not tell the expected length of a skiplist search path
+q19|ch03-064,0,yes,About exercises on linked lists. Does not tell how chaining handles collisions
+q19|ch05-001,1,yes,Says that the data is an array of lists
+q19|ch05-002,2,yes,Says that all items with hash value i are kept in the list t[i]
+q19|ch05-011,0,no,About multiplicative hashing. Does not tell how chaining handles collisions
+q19|ch05-018,0,yes,About a proof on multiplicative hashing. Does not tell how chaining handles collisions
+q19|ch05-037,0,yes,About the analysis of linear probing. Does not tell how chaining handles collisions
+q19|ch05-075,0,yes,About hash codes of arrays and strings. Does not tell how chaining handles collisions
+q19|ch05-078,1,yes,Says that each array entry holds a chain of elements
+q19|ch05-079,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q19|ch05-080,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q19|ch05-081,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q19|ch05-082,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q19|ch05-083,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q19|ch05-084,0,yes,About the history of hashing. Does not tell how chaining handles collisions
+q20|ch05-000,0,yes,About hash tables in general. Does not tell what multiplicative hashing is
+q20|ch05-008,2,yes,Defines it
+q20|ch05-009,2,yes,Gives the formula
+q20|ch05-013,1,yes,Shows a worked example of the hash function
+q20|ch05-049,0,yes,About tabulation hashing. Does not tell what multiplicative hashing is
+q20|ch05-053,0,no,About tabulation hashing. Does not tell what multiplicative hashing is
+q20|ch05-059,1,no,"Describes its use: multiply by z, then divide"
+q20|ch05-064,0,no,About a proof on hash codes. Does not tell what multiplicative hashing is
+q20|ch05-078,0,yes,About the history of hashing. Does not tell what multiplicative hashing is
+q21|ch01-025,0,yes,About the USet interface. Does not tell how linear probing finds an element
+q21|ch03-042,0,yes,About the space-efficient list. Does not tell how linear probing finds an element
+q21|ch04-010,0,yes,About the sorted-set skiplist. Does not tell how linear probing finds an element
+q21|ch05-000,0,yes,About hash tables in general. Does not tell how linear probing finds an element
+q21|ch05-025,0,no,About linear probing. Does not tell how linear probing finds an element
+q21|ch05-029,2,yes,"Describes find: start at hash(x), go on until x or null"
+q21|ch05-037,0,yes,About the analysis of linear probing. Does not tell how linear probing finds an element
+q21|ch05-039,0,yes,About the analysis of linear probing. Does not tell how linear probing finds an element
+q21|ch05-040,0,yes,About the analysis of linear probing. Does not tell how linear probing finds an element
+q21|ch05-082,0,yes,About the history of hashing. Does not tell how linear probing finds an element
+q21|ch07-009,0,yes,About random binary search trees. Does not tell how linear probing finds an element
+q21|ch14-017,0,yes,About searching in a B-tree. Does not tell how linear probing finds an element
+q22|ch03-021,0,yes,About doubly linked lists. Does not tell why deleted entries need a special value
+q22|ch05-000,0,yes,About hash tables in general. Does not tell why deleted entries need a special value
+q22|ch05-025,0,yes,About linear probing. Does not tell why deleted entries need a special value
+q22|ch05-026,0,no,About linear probing. Does not tell why deleted entries need a special value
+q22|ch05-028,0,yes,About linear probing. Does not tell why deleted entries need a special value
+q22|ch05-033,2,yes,Gives the reason: find is only correct because deleting never leaves null
+q22|ch05-036,0,no,About linear probing. Does not tell why deleted entries need a special value
+q22|ch05-037,0,yes,About the analysis of linear probing. Does not tell why deleted entries need a special value
+q22|ch05-039,0,yes,About the analysis of linear probing. Does not tell why deleted entries need a special value
+q22|ch05-046,0,yes,About the analysis of linear probing. Does not tell why deleted entries need a special value
+q22|ch05-047,0,yes,About the analysis of linear probing. Does not tell why deleted entries need a special value
+q22|ch05-048,0,yes,About the analysis of linear probing. Does not tell why deleted entries need a special value
+q22|ch05-082,0,yes,About the history of hashing. Does not tell why deleted entries need a special value
+q23|ch02-092,0,yes,About computing logarithms and roots quickly. Does not tell how to combine several fields into one hash code
+q23|ch05-000,0,yes,About hash tables in general. Does not tell how to combine several fields into one hash code
+q23|ch05-001,0,yes,About hash tables in general. Does not tell how to combine several fields into one hash code
+q23|ch05-007,0,yes,About hashing with chaining. Does not tell how to combine several fields into one hash code
+q23|ch05-011,0,yes,About multiplicative hashing. Does not tell how to combine several fields into one hash code
+q23|ch05-058,2,yes,Gives the method and formula for several parts
+q23|ch05-060,2,yes,Gives the code for an object with three parts
+q23|ch05-067,0,no,About hash codes of arrays and strings. Does not tell how to combine several fields into one hash code
+q23|ch05-081,0,yes,About the history of hashing. Does not tell how to combine several fields into one hash code
+q23|ch05-094,0,yes,About exercises on hashing. Does not tell how to combine several fields into one hash code
+q24|ch01-091,0,yes,About exercises of chapter 1. Does not tell a hash code for a string or an array
+q24|ch05-001,0,yes,About hash tables in general. Does not tell a hash code for a string or an array
+q24|ch05-007,0,yes,About hashing with chaining. Does not tell a hash code for a string or an array
+q24|ch05-011,0,yes,About multiplicative hashing. Does not tell a hash code for a string or an array
+q24|ch05-050,0,yes,About tabulation hashing. Does not tell a hash code for a string or an array
+q24|ch05-052,0,yes,About tabulation hashing. Does not tell a hash code for a string or an array
+q24|ch05-075,2,yes,Gives the code of a hash code for an array
+q24|ch05-078,0,yes,About the history of hashing. Does not tell a hash code for a string or an array
+q24|ch05-081,0,yes,About the history of hashing. Does not tell a hash code for a string or an array
+q24|ch05-087,0,yes,About exercises on hashing. Does not tell a hash code for a string or an array
+q24|ch05-094,0,yes,About exercises on hashing. Does not tell a hash code for a string or an array
+q25|ch05-000,0,yes,About hash tables in general. Does not tell what tabulation hashing is
+q25|ch05-001,0,yes,About hash tables in general. Does not tell what tabulation hashing is
+q25|ch05-008,0,yes,About multiplicative hashing. Does not tell what tabulation hashing is
+q25|ch05-009,0,yes,About multiplicative hashing. Does not tell what tabulation hashing is
+q25|ch05-052,2,no,Shows the code: table entries of the parts combined with xor
+q25|ch05-054,0,yes,About hash codes. Does not tell what tabulation hashing is
+q25|ch05-079,0,yes,About the history of hashing. Does not tell what tabulation hashing is
+q25|ch05-080,0,yes,About the history of hashing. Does not tell what tabulation hashing is
+q25|ch05-083,0,yes,About the history of hashing. Does not tell what tabulation hashing is
+q26|ch06-013,0,yes,About traversing binary trees. Does not tell what height or depth of a node means
+q26|ch06-039,0,yes,About design notes and exercises on binary trees. Does not tell what height or depth of a node means
+q26|ch06-046,0,yes,About design notes and exercises on binary trees. Does not tell what height or depth of a node means
+q26|ch06-047,0,no,About design notes and exercises on binary trees. Does not tell what height or depth of a node means
+q26|ch07-050,0,yes,About comparing treaps with other structures. Does not tell what height or depth of a node means
+q26|ch08-004,0,yes,About scapegoat trees. Does not tell what height or depth of a node means
+q26|ch08-006,0,yes,About scapegoat trees. Does not tell what height or depth of a node means
+q26|ch08-007,0,yes,About scapegoat trees. Does not tell what height or depth of a node means
+q26|ch08-011,0,yes,About scapegoat trees. Does not tell what height or depth of a node means
+q26|ch09-004,0,yes,About 2-4 trees. Does not tell what height or depth of a node means
+q26|ch10-009,0,yes,About the array-based binary heap. Does not tell what height or depth of a node means
+q26|ch10-023,0,yes,About the meldable heap. Does not tell what height or depth of a node means
+q26|ch14-010,0,yes,About the structure of B-trees. Does not tell what height or depth of a node means
+q26|ch14-011,0,yes,About the structure of B-trees. Does not tell what height or depth of a node means
+q27|ch03-028,0,yes,About the space-efficient list. Does not tell how to traverse without recursion
+q27|ch06-007,0,yes,About traversing binary trees. Does not tell how to traverse without recursion
+q27|ch06-010,2,yes,Explains how: decide the next node from where you came
+q27|ch06-011,2,yes,Gives the code of the traversal without recursion
+q27|ch06-016,2,no,Gives a breadth-first traversal with a loop and a queue
+q27|ch06-027,0,yes,About removing from a binary search tree. Does not tell how to traverse without recursion
+q27|ch06-028,0,yes,About removing from a binary search tree. Does not tell how to traverse without recursion
+q27|ch06-030,0,yes,About the cost of a binary search tree. Does not tell how to traverse without recursion
+q27|ch06-031,0,yes,About the cost of a binary search tree. Does not tell how to traverse without recursion
+q27|ch06-032,0,yes,About the cost of a binary search tree. Does not tell how to traverse without recursion
+q27|ch06-040,0,no,About design notes and exercises on binary trees. Does not tell how to traverse without recursion
+q27|ch07-004,0,yes,About random binary search trees. Does not tell how to traverse without recursion
+q27|ch07-025,0,yes,About treaps. Does not tell how to traverse without recursion
+q27|ch08-001,0,yes,About scapegoat trees. Does not tell how to traverse without recursion
+q27|ch09-028,0,yes,About adding to a red-black tree. Does not tell how to traverse without recursion
+q27|ch10-008,0,yes,About the array-based binary heap. Does not tell how to traverse without recursion
+q27|ch11-022,0,yes,About quicksort. Does not tell how to traverse without recursion
+q27|ch14-024,0,yes,About adding to a B-tree. Does not tell how to traverse without recursion
+q28|ch06-013,0,yes,About traversing binary trees. Does not tell how a node with two children is deleted
+q28|ch06-016,0,yes,About traversing binary trees. Does not tell how a node with two children is deleted
+q28|ch06-017,0,yes,About searching in a binary search tree. Does not tell how a node with two children is deleted
+q28|ch06-018,0,yes,About searching in a binary search tree. Does not tell how a node with two children is deleted
+q28|ch06-028,2,yes,Explains the case of two children
+q28|ch06-029,2,yes,"Gives the code, and says that the smallest value on the right replaces it"
+q28|ch06-036,0,yes,About design notes and exercises on binary trees. Does not tell how a node with two children is deleted
+q28|ch07-025,0,yes,About treaps. Does not tell how a node with two children is deleted
+q28|ch09-007,0,yes,About 2-4 trees. Does not tell how a node with two children is deleted
+q28|ch09-017,0,yes,About red-black trees and 2-4 trees. Does not tell how a node with two children is deleted
+q28|ch09-022,0,yes,About left-leaning red-black trees. Does not tell how a node with two children is deleted
+q28|ch09-038,0,yes,About removing from a red-black tree. Does not tell how a node with two children is deleted
+q28|ch09-049,0,yes,About removing from a red-black tree. Does not tell how a node with two children is deleted
+q28|ch09-053,0,yes,About the cost of red-black trees. Does not tell how a node with two children is deleted
+q28|ch10-006,0,yes,About the array-based binary heap. Does not tell how a node with two children is deleted
+q28|ch10-017,0,yes,About the meldable heap. Does not tell how a node with two children is deleted
+q28|ch10-029,0,yes,About exercises on heaps. Does not tell how a node with two children is deleted
+q28|ch11-022,0,yes,About quicksort. Does not tell how a node with two children is deleted
+q28|ch13-005,0,yes,About the binary trie. Does not tell how a node with two children is deleted
+q28|ch14-012,0,yes,About the structure of B-trees. Does not tell how a node with two children is deleted
+q28|ch14-024,0,yes,About adding to a B-tree. Does not tell how a node with two children is deleted
+q28|ch14-040,0,no,About removing from a B-tree. Does not tell how a node with two children is deleted
+q29|ch05-005,0,yes,About hashing with chaining. Does not tell how a value is added to a binary search tree
+q29|ch06-016,0,yes,About traversing binary trees. Does not tell how a value is added to a binary search tree
+q29|ch06-021,0,yes,About searching in a binary search tree. Does not tell how a value is added to a binary search tree
+q29|ch06-023,2,yes,"Explains it: search, then store at a leaf child"
+q29|ch06-024,2,yes,Gives the code
+q29|ch06-028,0,yes,About removing from a binary search tree. Does not tell how a value is added to a binary search tree
+q29|ch06-045,0,yes,About design notes and exercises on binary trees. Does not tell how a value is added to a binary search tree
+q29|ch06-046,0,yes,About design notes and exercises on binary trees. Does not tell how a value is added to a binary search tree
+q29|ch06-047,0,yes,About design notes and exercises on binary trees. Does not tell how a value is added to a binary search tree
+q29|ch07-002,0,yes,About random binary search trees. Does not tell how a value is added to a binary search tree
+q29|ch07-018,0,yes,About treaps. Does not tell how a value is added to a binary search tree
+q29|ch07-033,0,yes,About treaps. Does not tell how a value is added to a binary search tree
+q29|ch07-050,0,yes,About comparing treaps with other structures. Does not tell how a value is added to a binary search tree
+q29|ch08-006,2,no,"Says: search for x, then add a new leaf"
+q29|ch08-034,0,yes,About exercises on scapegoat trees. Does not tell how a value is added to a binary search tree
+q29|ch09-017,1,no,Says that a value is added as a new leaf
+q29|ch11-022,0,yes,About quicksort. Does not tell how a value is added to a binary search tree
+q29|ch13-011,0,yes,About the binary trie. Does not tell how a value is added to a binary search tree
+q29|ch14-018,0,yes,About searching in a B-tree. Does not tell how a value is added to a binary search tree
+q29|ch14-027,0,yes,About adding to a B-tree. Does not tell how a value is added to a binary search tree
+q29|ch14-029,0,yes,About adding to a B-tree. Does not tell how a value is added to a binary search tree
+q29|ch14-034,0,yes,About adding to a B-tree. Does not tell how a value is added to a binary search tree
+q29|ch14-037,0,yes,About adding to a B-tree. Does not tell how a value is added to a binary search tree
+q30|ch06-016,0,yes,About traversing binary trees. Does not tell why an unbalanced tree is slow
+q30|ch06-017,0,yes,About searching in a binary search tree. Does not tell why an unbalanced tree is slow
+q30|ch06-018,0,yes,About searching in a binary search tree. Does not tell why an unbalanced tree is slow
+q30|ch06-019,0,yes,About searching in a binary search tree. Does not tell why an unbalanced tree is slow
+q30|ch06-024,0,yes,About adding to a binary search tree. Does not tell why an unbalanced tree is slow
+q30|ch06-027,0,yes,About removing from a binary search tree. Does not tell why an unbalanced tree is slow
+q30|ch06-031,2,yes,"Gives the reason: it can become a long chain, with O(n) operations"
+q30|ch07-017,0,yes,About random binary search trees. Does not tell why an unbalanced tree is slow
+q30|ch07-025,0,yes,About treaps. Does not tell why an unbalanced tree is slow
+q30|ch07-050,0,yes,About comparing treaps with other structures. Does not tell why an unbalanced tree is slow
+q30|ch08-024,0,yes,About scapegoat trees. Does not tell why an unbalanced tree is slow
+q30|ch08-033,0,yes,About exercises on scapegoat trees. Does not tell why an unbalanced tree is slow
+q30|ch08-034,0,yes,About exercises on scapegoat trees. Does not tell why an unbalanced tree is slow
+q30|ch08-035,0,yes,About exercises on scapegoat trees. Does not tell why an unbalanced tree is slow
+q30|ch14-028,0,yes,About adding to a B-tree. Does not tell why an unbalanced tree is slow
+q30|ch14-037,0,yes,About adding to a B-tree. Does not tell why an unbalanced tree is slow
+q31|ch07-019,2,yes,"Describes it: search tree, random priorities, heap property"
+q31|ch07-022,2,yes,Describes it in two equal ways
+q31|ch07-025,1,no,Says what a treap can do and that it uses rotations
+q31|ch07-039,0,yes,About treaps. Does not tell what a treap is
+q31|ch07-044,0,no,About comparing treaps with other structures. Does not tell what a treap is
+q31|ch07-057,0,yes,About exercises on treaps. Does not tell what a treap is
+q31|ch07-059,0,yes,About exercises on treaps. Does not tell what a treap is
+q31|ch07-060,0,yes,About exercises on treaps. Does not tell what a treap is
+q31|ch13-034,0,yes,About the y-fast trie. Does not tell what a treap is
+q31|ch13-036,0,yes,About the y-fast trie. Does not tell what a treap is
+q32|ch07-031,2,yes,Explains it: rotate while the parent's priority is larger
+q32|ch07-033,2,no,Gives the code that rotates a new node up
+q32|ch07-036,0,no,About treaps. Does not tell how rotations restore heap order after adding
+q32|ch07-039,0,yes,About treaps. Does not tell how rotations restore heap order after adding
+q32|ch07-053,0,yes,About exercises on treaps. Does not tell how rotations restore heap order after adding
+q32|ch07-055,0,yes,About exercises on treaps. Does not tell how rotations restore heap order after adding
+q32|ch07-056,0,yes,About exercises on treaps. Does not tell how rotations restore heap order after adding
+q32|ch07-059,0,yes,About exercises on treaps. Does not tell how rotations restore heap order after adding
+q33|ch04-011,0,yes,About the sorted-set skiplist. Does not tell the expected search time in a random search tree
+q33|ch06-017,0,yes,About searching in a binary search tree. Does not tell the expected search time in a random search tree
+q33|ch06-019,0,yes,About searching in a binary search tree. Does not tell the expected search time in a random search tree
+q33|ch07-003,0,no,About random binary search trees. Does not tell the expected search time in a random search tree
+q33|ch07-004,0,no,About random binary search trees. Does not tell the expected search time in a random search tree
+q33|ch07-007,2,no,States the expected length of the search path
+q33|ch07-009,2,yes,States it: at most 2 ln n + O(1)
+q33|ch07-013,0,yes,About random binary search trees. Does not tell the expected search time in a random search tree
+q33|ch07-015,0,no,About random binary search trees. Does not tell the expected search time in a random search tree
+q33|ch07-017,2,yes,States it: O(log n) expected time
+q33|ch07-028,0,yes,About treaps. Does not tell the expected search time in a random search tree
+q33|ch10-023,0,yes,About the meldable heap. Does not tell the expected search time in a random search tree
+q34|ch08-002,0,yes,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-004,0,no,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-008,2,no,Says that the subtree of the scapegoat is rebuilt once it is found
+q34|ch08-009,2,yes,The code shows the condition: a new node is too deep
+q34|ch08-011,2,yes,"Says when the tree is rebuilt after removals, and shows a case for adding"
+q34|ch08-015,0,yes,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-020,2,yes,Gives the condition: one child has more than 2/3 of the nodes
+q34|ch08-023,0,yes,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-026,0,yes,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-027,0,yes,About scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-029,0,yes,About exercises on scapegoat trees. Does not tell when a subtree is rebuilt
+q34|ch08-031,0,yes,About exercises on scapegoat trees. Does not tell when a subtree is rebuilt
+q35|ch06-018,0,yes,About searching in a binary search tree. Does not tell how the scapegoat is found
+q35|ch08-000,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-002,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-007,2,yes,Explains it: walk up from the new node to a very unbalanced one
+q35|ch08-009,2,yes,Gives the code of the search for the scapegoat
+q35|ch08-010,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-020,1,no,States the condition that makes a node a scapegoat
+q35|ch08-022,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-025,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-026,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-027,0,yes,About scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-031,0,yes,About exercises on scapegoat trees. Does not tell how the scapegoat is found
+q35|ch08-036,0,yes,About exercises on scapegoat trees. Does not tell how the scapegoat is found
+q35|ch09-029,0,yes,About adding to a red-black tree. Does not tell how the scapegoat is found
+q35|ch14-045,0,yes,About removing from a B-tree. Does not tell how the scapegoat is found
+q36|ch09-000,0,yes,About red-black trees in general. Does not tell the colour rules
+q36|ch09-003,0,yes,About red-black trees in general. Does not tell the colour rules
+q36|ch09-011,2,yes,States both rules: black-height and no-red-edge
+q36|ch09-016,0,yes,About red-black trees and 2-4 trees. Does not tell the colour rules
+q36|ch09-018,0,yes,About red-black trees and 2-4 trees. Does not tell the colour rules
+q36|ch09-036,0,yes,About removing from a red-black tree. Does not tell the colour rules
+q36|ch09-062,0,yes,About exercises on red-black trees. Does not tell the colour rules
+q36|ch09-064,0,no,About exercises on red-black trees. Does not tell the colour rules
+q37|ch09-003,0,no,About red-black trees in general. Does not tell how the two trees correspond
+q37|ch09-009,0,yes,About 2-4 trees. Does not tell how the two trees correspond
+q37|ch09-011,0,yes,About red-black trees and 2-4 trees. Does not tell how the two trees correspond
+q37|ch09-012,0,no,About red-black trees and 2-4 trees. Does not tell how the two trees correspond
+q37|ch09-013,2,yes,Gives the transformation from one to the other
+q37|ch09-015,1,yes,Relates leaves and paths of the two trees
+q37|ch09-019,1,no,Shows a 2-4 tree split done in a red-black tree
+q37|ch09-020,0,no,About left-leaning red-black trees. Does not tell how the two trees correspond
+q37|ch09-021,0,yes,About left-leaning red-black trees. Does not tell how the two trees correspond
+q37|ch09-022,2,yes,"Says which coloured nodes stand for degree two, three and four"
+q37|ch09-026,0,yes,About adding to a red-black tree. Does not tell how the two trees correspond
+q37|ch09-056,0,no,About the history of red-black trees. Does not tell how the two trees correspond
+q37|ch09-057,0,no,About the history of red-black trees. Does not tell how the two trees correspond
+q37|ch09-063,0,no,About exercises on red-black trees. Does not tell how the two trees correspond
+q37|ch09-064,0,yes,About exercises on red-black trees. Does not tell how the two trees correspond
+q38|ch09-000,2,yes,States it: at most 2 log n
+q38|ch09-009,0,yes,About 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-010,0,yes,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-011,0,no,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-012,0,yes,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-013,0,no,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-016,2,yes,States and derives it: at most 2 log n
+q38|ch09-017,0,yes,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-019,0,yes,About red-black trees and 2-4 trees. Does not tell the height of a red-black tree
+q38|ch09-064,0,yes,About exercises on red-black trees. Does not tell the height of a red-black tree
+q39|ch09-010,0,yes,About red-black trees and 2-4 trees. Does not tell fixing colours after adding
+q39|ch09-011,0,no,About red-black trees and 2-4 trees. Does not tell fixing colours after adding
+q39|ch09-012,0,yes,About red-black trees and 2-4 trees. Does not tell fixing colours after adding
+q39|ch09-013,0,yes,About red-black trees and 2-4 trees. Does not tell fixing colours after adding
+q39|ch09-022,0,no,About left-leaning red-black trees. Does not tell fixing colours after adding
+q39|ch09-029,2,no,"Explains a part of the steps of the fix, with the figure"
+q39|ch09-032,2,yes,Gives the complete code of the fix after adding
+q39|ch09-038,0,yes,About removing from a red-black tree. Does not tell fixing colours after adding
+q39|ch09-039,0,yes,About removing from a red-black tree. Does not tell fixing colours after adding
+q39|ch09-040,0,yes,About removing from a red-black tree. Does not tell fixing colours after adding
+q39|ch09-041,0,yes,About removing from a red-black tree. Does not tell fixing colours after adding
+q39|ch09-042,0,yes,About removing from a red-black tree. Does not tell fixing colours after adding
+q39|ch09-064,0,yes,About exercises on red-black trees. Does not tell fixing colours after adding
+q40|ch06-036,0,yes,About design notes and exercises on binary trees. Does not tell where the children are in the array
+q40|ch07-020,0,yes,About treaps. Does not tell where the children are in the array
+q40|ch07-032,0,yes,About treaps. Does not tell where the children are in the array
+q40|ch08-001,0,yes,About scapegoat trees. Does not tell where the children are in the array
+q40|ch10-003,2,yes,"Gives the positions 2i+1 and 2i+2, with code"
+q40|ch10-004,0,yes,About the array-based binary heap. Does not tell where the children are in the array
+q40|ch10-013,0,yes,About the meldable heap. Does not tell where the children are in the array
+q40|ch10-014,0,yes,About the meldable heap. Does not tell where the children are in the array
+q40|ch10-017,0,yes,About the meldable heap. Does not tell where the children are in the array
+q40|ch10-027,0,yes,About other heaps. Does not tell where the children are in the array
+q40|ch11-028,0,yes,About heap sort. Does not tell where the children are in the array
+q40|ch11-029,0,yes,About heap sort. Does not tell where the children are in the array
+q40|ch11-030,0,yes,About heap sort. Does not tell where the children are in the array
+q40|ch11-031,2,yes,States the positions a[2i+1] and a[2i+2]
+q40|ch14-010,0,yes,About the structure of B-trees. Does not tell where the children are in the array
+q40|ch14-012,0,yes,About the structure of B-trees. Does not tell where the children are in the array
+q40|ch14-013,0,yes,About the structure of B-trees. Does not tell where the children are in the array
+q40|ch14-017,0,yes,About searching in a B-tree. Does not tell where the children are in the array
+q40|ch14-019,0,yes,About searching in a B-tree. Does not tell where the children are in the array
+q41|ch03-040,0,yes,About the space-efficient list. Does not tell how the smallest element is removed from a binary heap
+q41|ch06-028,0,yes,About removing from a binary search tree. Does not tell how the smallest element is removed from a binary heap
+q41|ch06-029,0,yes,About removing from a binary search tree. Does not tell how the smallest element is removed from a binary heap
+q41|ch07-020,0,yes,About treaps. Does not tell how the smallest element is removed from a binary heap
+q41|ch07-050,0,yes,About comparing treaps with other structures. Does not tell how the smallest element is removed from a binary heap
+q41|ch10-000,0,yes,About the array-based binary heap. Does not tell how the smallest element is removed from a binary heap
+q41|ch10-003,0,no,About the array-based binary heap. Does not tell how the smallest element is removed from a binary heap
+q41|ch10-006,2,yes,Explains it: move the last value to the root and swap it down
+q41|ch10-012,0,yes,About the meldable heap. Does not tell how the smallest element is removed from a binary heap
+q41|ch10-017,0,no,About the meldable heap. Does not tell how the smallest element is removed from a binary heap
+q41|ch10-032,0,yes,About exercises on heaps. Does not tell how the smallest element is removed from a binary heap
+q41|ch11-028,0,no,About heap sort. Does not tell how the smallest element is removed from a binary heap
+q41|ch11-029,1,no,Shows the same steps inside heap sort
+q41|ch11-031,0,yes,About heap sort. Does not tell how the smallest element is removed from a binary heap
+q41|ch11-033,0,yes,About heap sort. Does not tell how the smallest element is removed from a binary heap
+q41|ch11-035,0,yes,About heap sort. Does not tell how the smallest element is removed from a binary heap
+q41|ch12-027,0,yes,About breadth-first search. Does not tell how the smallest element is removed from a binary heap
+q41|ch13-028,0,yes,About the x-fast trie. Does not tell how the smallest element is removed from a binary heap
+q41|ch14-040,0,yes,About removing from a B-tree. Does not tell how the smallest element is removed from a binary heap
+q42|ch10-000,0,yes,About the array-based binary heap. Does not tell how two meldable heaps are merged
+q42|ch10-013,2,yes,Explains the recursive merge
+q42|ch10-014,2,yes,"Explains the choice of the root and the coin toss, with code"
+q42|ch10-017,0,no,About the meldable heap. Does not tell how two meldable heaps are merged
+q42|ch10-019,0,no,About the meldable heap. Does not tell how two meldable heaps are merged
+q42|ch10-024,0,no,About the meldable heap. Does not tell how two meldable heaps are merged
+q42|ch10-026,0,yes,About the meldable heap. Does not tell how two meldable heaps are merged
+q42|ch10-027,0,yes,About other heaps. Does not tell how two meldable heaps are merged
+q42|ch11-028,0,yes,About heap sort. Does not tell how two meldable heaps are merged
+q42|ch14-039,0,yes,About removing from a B-tree. Does not tell how two meldable heaps are merged
+q42|ch14-061,0,yes,About the cost of B-trees. Does not tell how two meldable heaps are merged
+q42|ch14-076,0,yes,About exercises on B-trees. Does not tell how two meldable heaps are merged
+q43|ch03-065,0,no,About exercises on linked lists. Does not tell how merge sort works or its comparisons
+q43|ch05-028,0,yes,About linear probing. Does not tell how merge sort works or its comparisons
+q43|ch11-008,1,yes,Shows an example and how the halves are merged
+q43|ch11-009,1,yes,Gives the merge code and its n-1 comparisons
+q43|ch11-010,1,no,Shows the recursion tree of merge sort
+q43|ch11-017,0,yes,About quicksort. Does not tell how merge sort works or its comparisons
+q43|ch11-037,0,yes,About the lower bound for sorting by comparisons. Does not tell how merge sort works or its comparisons
+q43|ch11-041,0,yes,About the lower bound for sorting by comparisons. Does not tell how merge sort works or its comparisons
+q43|ch11-045,0,yes,About the lower bound for sorting by comparisons. Does not tell how merge sort works or its comparisons
+q43|ch11-064,0,yes,About the history and comparison of sorting algorithms. Does not tell how merge sort works or its comparisons
+q43|ch11-069,0,yes,About exercises on sorting. Does not tell how merge sort works or its comparisons
+q43|ch11-072,0,yes,About exercises on sorting. Does not tell how merge sort works or its comparisons
+q44|ch11-017,2,yes,"Says it directly: a random pivot, then smaller, equal and larger elements"
+q44|ch11-023,2,yes,"Says it directly: a random element, smaller ones first, larger ones last"
+q44|ch11-024,0,no,About quicksort. Does not tell choosing the pivot or splitting the array
+q44|ch11-025,0,yes,About quicksort. Does not tell choosing the pivot or splitting the array
+q44|ch11-027,0,yes,About quicksort. Does not tell choosing the pivot or splitting the array
+q44|ch11-045,0,yes,About the lower bound for sorting by comparisons. Does not tell choosing the pivot or splitting the array
+q44|ch11-065,0,yes,About the history and comparison of sorting algorithms. Does not tell choosing the pivot or splitting the array
+q44|ch11-066,0,yes,About the history and comparison of sorting algorithms. Does not tell choosing the pivot or splitting the array
+q44|ch11-071,0,yes,About exercises on sorting. Does not tell choosing the pivot or splitting the array
+q45|ch11-001,2,yes,States it: roughly n log n comparisons can't be avoided
+q45|ch11-003,0,yes,About sorting in general. Does not tell the lower bound
+q45|ch11-039,0,no,About the lower bound for sorting by comparisons. Does not tell the lower bound
+q45|ch11-044,2,yes,States the theorem: at least log(n!) = n log n - O(n)
+q45|ch11-045,2,no,"States log(n!), also for randomized algorithms"
+q45|ch11-064,0,yes,About the history and comparison of sorting algorithms. Does not tell the lower bound
+q45|ch11-065,0,yes,About the history and comparison of sorting algorithms. Does not tell the lower bound
+q46|ch11-006,0,no,About merge sort. Does not tell a comparison of the three algorithms
+q46|ch11-018,0,no,About quicksort. Does not tell a comparison of the three algorithms
+q46|ch11-030,0,no,About heap sort. Does not tell a comparison of the three algorithms
+q46|ch11-045,0,no,About the lower bound for sorting by comparisons. Does not tell a comparison of the three algorithms
+q46|ch11-065,2,yes,"Has the table that compares all three, and their advantages"
+q46|ch11-069,0,yes,About exercises on sorting. Does not tell a comparison of the three algorithms
+q47|ch01-033,0,yes,About logarithms. Does not tell why counting sort can beat n log n
+q47|ch07-044,0,yes,About comparing treaps with other structures. Does not tell why counting sort can beat n log n
+q47|ch11-002,0,yes,About sorting in general. Does not tell why counting sort can beat n log n
+q47|ch11-003,2,no,Says that array indexing instead of comparisons allows O(cn)
+q47|ch11-012,0,yes,About merge sort. Does not tell why counting sort can beat n log n
+q47|ch11-013,0,yes,About merge sort. Does not tell why counting sort can beat n log n
+q47|ch11-045,0,no,About the lower bound for sorting by comparisons. Does not tell why counting sort can beat n log n
+q47|ch11-050,2,yes,Says how: elements are used as array indices
+q47|ch11-051,2,yes,Gives the reason the bound does not apply
+q47|ch11-059,0,no,About counting sort and radix sort. Does not tell why counting sort can beat n log n
+q47|ch11-062,0,yes,About counting sort and radix sort. Does not tell why counting sort can beat n log n
+q47|ch11-063,0,yes,About counting sort and radix sort. Does not tell why counting sort can beat n log n
+q47|ch11-065,0,yes,About the history and comparison of sorting algorithms. Does not tell why counting sort can beat n log n
+q47|ch11-067,0,yes,About the history and comparison of sorting algorithms. Does not tell why counting sort can beat n log n
+q47|ch11-072,0,yes,About exercises on sorting. Does not tell why counting sort can beat n log n
+q48|ch11-050,0,yes,About counting sort. Does not tell why radix sort needs a stable sort
+q48|ch11-051,0,yes,About counting sort. Does not tell why radix sort needs a stable sort
+q48|ch11-056,0,yes,About counting sort. Does not tell why radix sort needs a stable sort
+q48|ch11-057,0,no,About counting sort. Does not tell why radix sort needs a stable sort
+q48|ch11-060,0,no,About counting sort and radix sort. Does not tell why radix sort needs a stable sort
+q48|ch11-061,0,no,About counting sort and radix sort. Does not tell why radix sort needs a stable sort
+q48|ch11-062,2,yes,Gives the reason: later passes keep the order of x and y
+q48|ch11-067,0,yes,About the history and comparison of sorting algorithms. Does not tell why radix sort needs a stable sort
+q48|ch11-068,0,yes,About the history and comparison of sorting algorithms. Does not tell why radix sort needs a stable sort
+q49|ch12-015,0,yes,About the adjacency matrix. Does not tell a property of either representation
+q49|ch12-025,0,yes,About adjacency lists. Does not tell a property of either representation
+q49|ch12-026,0,yes,About breadth-first search. Does not tell a property of either representation
+q49|ch12-029,0,yes,About breadth-first search. Does not tell a property of either representation
+q49|ch12-045,0,no,About the running time and history of graph searches. Does not tell a property of either representation
+q49|ch12-046,0,no,About exercises on graphs. Does not tell a property of either representation
+q50|ch02-024,0,yes,About ArrayQueue. Does not tell how breadth-first search uses its queue
+q50|ch02-025,0,yes,About ArrayQueue. Does not tell how breadth-first search uses its queue
+q50|ch06-015,2,no,"Explains the use of the queue, for trees"
+q50|ch10-000,0,yes,About the array-based binary heap. Does not tell how breadth-first search uses its queue
+q50|ch10-001,0,yes,About the array-based binary heap. Does not tell how breadth-first search uses its queue
+q50|ch12-027,2,yes,Explains the use of the queue
+q50|ch12-028,2,no,Gives the code with the queue
+q50|ch12-035,0,yes,About depth-first search. Does not tell how breadth-first search uses its queue
+q50|ch12-038,0,yes,About depth-first search. Does not tell how breadth-first search uses its queue
+q50|ch12-042,0,yes,About depth-first search. Does not tell how breadth-first search uses its queue
+q50|ch12-043,0,yes,About the running time and history of graph searches. Does not tell how breadth-first search uses its queue
+q50|ch12-044,0,yes,About the running time and history of graph searches. Does not tell how breadth-first search uses its queue
+q51|ch12-027,0,yes,About breadth-first search. Does not tell how depth-first search finds a cycle
+q51|ch12-028,0,yes,About breadth-first search. Does not tell how depth-first search finds a cycle
+q51|ch12-035,0,no,About depth-first search. Does not tell how depth-first search finds a cycle
+q51|ch12-038,0,yes,About depth-first search. Does not tell how depth-first search finds a cycle
+q51|ch12-041,2,yes,The figure text explains it: an edge back to a node that is still grey
+q51|ch12-043,0,yes,About the running time and history of graph searches. Does not tell how depth-first search finds a cycle
+q51|ch12-044,0,yes,About the running time and history of graph searches. Does not tell how depth-first search finds a cycle
+q52|ch02-003,0,yes,About arrays in general. Does not tell the memory of an adjacency matrix
+q52|ch12-006,0,yes,About what graphs are. Does not tell the memory of an adjacency matrix
+q52|ch12-011,2,yes,States it: at least n squared bits
+q52|ch12-012,2,yes,"States it: n squared bytes, or n squared / w words"
+q52|ch12-013,2,yes,States it: O(n squared)
+q52|ch12-015,0,yes,About the adjacency matrix. Does not tell the memory of an adjacency matrix
+q52|ch12-016,0,yes,About adjacency lists. Does not tell the memory of an adjacency matrix
+q52|ch12-045,0,yes,About the running time and history of graph searches. Does not tell the memory of an adjacency matrix
+q52|ch14-037,0,yes,About adding to a B-tree. Does not tell the memory of an adjacency matrix
+q52|ch14-059,0,yes,About the cost of B-trees. Does not tell the memory of an adjacency matrix
+q52|ch14-064,0,yes,About the cost of B-trees. Does not tell the memory of an adjacency matrix
+q53|ch06-005,0,yes,About what binary trees are. Does not tell what a binary trie is
+q53|ch10-003,0,yes,About the array-based binary heap. Does not tell what a binary trie is
+q53|ch13-002,0,yes,About data structures for integers. Does not tell what a binary trie is
+q53|ch13-004,2,yes,"Defines it: integers as root-to-leaf paths, one bit per level"
+q53|ch13-007,1,no,Refers to an example and says how a value is found
+q53|ch13-020,0,no,About the x-fast trie. Does not tell what a binary trie is
+q53|ch13-021,0,no,About the x-fast trie. Does not tell what a binary trie is
+q53|ch13-050,0,yes,About history and exercises on tries. Does not tell what a binary trie is
+q53|ch13-051,2,no,Describes it as bit strings stored as root-to-leaf paths
+q54|ch01-033,0,yes,About logarithms. Does not tell how the x-fast trie speeds up its search
+q54|ch04-051,0,yes,About history and exercises on skiplists. Does not tell how the x-fast trie speeds up its search
+q54|ch06-019,0,yes,About searching in a binary search tree. Does not tell how the x-fast trie speeds up its search
+q54|ch07-044,0,yes,About comparing treaps with other structures. Does not tell how the x-fast trie speeds up its search
+q54|ch07-045,0,yes,About comparing treaps with other structures. Does not tell how the x-fast trie speeds up its search
+q54|ch07-048,0,yes,About comparing treaps with other structures. Does not tell how the x-fast trie speeds up its search
+q54|ch07-050,0,yes,About comparing treaps with other structures. Does not tell how the x-fast trie speeds up its search
+q54|ch11-002,0,yes,About sorting in general. Does not tell how the x-fast trie speeds up its search
+q54|ch11-051,0,yes,About counting sort. Does not tell how the x-fast trie speeds up its search
+q54|ch13-001,2,yes,Says it: hashing makes find run in O(log w)
+q54|ch13-002,0,no,About data structures for integers. Does not tell how the x-fast trie speeds up its search
+q54|ch13-004,0,yes,About the binary trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-005,0,yes,About the binary trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-007,0,no,About the binary trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-012,0,yes,About the binary trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-020,2,yes,"Says it: a hash table for each level, find in O(log w)"
+q54|ch13-021,2,yes,Says it: binary search on the levels of the trie
+q54|ch13-023,1,yes,Explains the test that the binary search over levels needs
+q54|ch13-028,0,yes,About the x-fast trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-035,0,yes,About the y-fast trie. Does not tell how the x-fast trie speeds up its search
+q54|ch13-050,0,yes,About history and exercises on tries. Does not tell how the x-fast trie speeds up its search
+q54|ch13-051,0,yes,About history and exercises on tries. Does not tell how the x-fast trie speeds up its search
+q54|ch14-018,0,yes,About searching in a B-tree. Does not tell how the x-fast trie speeds up its search
+q54|ch14-037,0,yes,About adding to a B-tree. Does not tell how the x-fast trie speeds up its search
+q55|ch01-000,0,yes,About why data structures matter. Does not tell why B-trees suit disks
+q55|ch01-081,0,yes,About the overview tables of the book. Does not tell why B-trees suit disks
+q55|ch03-020,0,yes,About doubly linked lists. Does not tell why B-trees suit disks
+q55|ch05-027,0,yes,About linear probing. Does not tell why B-trees suit disks
+q55|ch06-000,0,yes,About what binary trees are. Does not tell why B-trees suit disks
+q55|ch06-017,0,yes,About searching in a binary search tree. Does not tell why B-trees suit disks
+q55|ch12-026,0,yes,About breadth-first search. Does not tell why B-trees suit disks
+q55|ch14-002,1,yes,Says that disks are slow and are read in whole blocks
+q55|ch14-010,0,no,About the structure of B-trees. Does not tell why B-trees suit disks
+q55|ch14-013,0,yes,About the structure of B-trees. Does not tell why B-trees suit disks
+q55|ch14-014,2,yes,"Gives the reason: a node fits one block, so few blocks are read"
+q55|ch14-069,0,no,About the history and use of B-trees. Does not tell why B-trees suit disks
+q55|ch14-072,0,yes,About exercises on B-trees. Does not tell why B-trees suit disks
+q56|ch02-054,0,yes,About DualArrayDeque. Does not tell how a B-tree node is split
+q56|ch03-034,0,yes,About the space-efficient list. Does not tell how a B-tree node is split
+q56|ch06-004,0,yes,About what binary trees are. Does not tell how a B-tree node is split
+q56|ch07-050,0,yes,About comparing treaps with other structures. Does not tell how a B-tree node is split
+q56|ch09-009,0,no,About 2-4 trees. Does not tell how a B-tree node is split
+q56|ch09-017,0,no,About red-black trees and 2-4 trees. Does not tell how a B-tree node is split
+q56|ch09-021,0,yes,About left-leaning red-black trees. Does not tell how a B-tree node is split
+q56|ch09-022,0,yes,About left-leaning red-black trees. Does not tell how a B-tree node is split
+q56|ch09-054,0,yes,About the cost of red-black trees. Does not tell how a B-tree node is split
+q56|ch10-019,0,yes,About the meldable heap. Does not tell how a B-tree node is split
+q56|ch14-010,0,no,About the structure of B-trees. Does not tell how a B-tree node is split
+q56|ch14-011,0,yes,About the structure of B-trees. Does not tell how a B-tree node is split
+q56|ch14-014,0,yes,About the structure of B-trees. Does not tell how a B-tree node is split
+q56|ch14-024,2,yes,Describes the split: a new node takes half of the children
+q56|ch14-025,2,yes,"Goes on: the new node takes the largest keys, one key moves up"
+q56|ch14-057,0,yes,About the cost of B-trees. Does not tell how a B-tree node is split
+q56|ch14-059,2,yes,"Says that a full node becomes two, with B-1 and B keys"
+q56|ch14-060,0,no,About the cost of B-trees. Does not tell how a B-tree node is split
+q56|ch14-074,0,no,About exercises on B-trees. Does not tell how a B-tree node is split
+q57|ch10-000,0,no,About the array-based binary heap. Does not tell heap sort or how it works in place
+q57|ch10-004,0,yes,About the array-based binary heap. Does not tell heap sort or how it works in place
+q57|ch11-000,0,yes,About sorting in general. Does not tell heap sort or how it works in place
+q57|ch11-003,0,no,About sorting in general. Does not tell heap sort or how it works in place
+q57|ch11-028,2,yes,"Says that it is in place, and how it works"
+q57|ch11-029,2,yes,Describes the swaps inside the array
+q57|ch11-034,1,no,States the running time and comparisons of heap sort
+q57|ch11-057,0,yes,About counting sort. Does not tell heap sort or how it works in place
+q57|ch11-064,0,no,About the history and comparison of sorting algorithms. Does not tell heap sort or how it works in place
+q57|ch11-069,0,yes,About exercises on sorting. Does not tell heap sort or how it works in place
+q57|ch11-072,0,no,About exercises on sorting. Does not tell heap sort or how it works in place
+q58|ch05-000,0,yes,About hash tables in general. Does not tell how full a linear probing table may be
+q58|ch05-026,0,no,About linear probing. Does not tell how full a linear probing table may be
+q58|ch05-047,0,yes,About the analysis of linear probing. Does not tell how full a linear probing table may be
+q58|ch05-082,0,yes,About the history of hashing. Does not tell how full a linear probing table may be
+q58|ch12-047,0,yes,About exercises on graphs. Does not tell how full a linear probing table may be
+q59|ch01-065,0,yes,About correctness and space. Does not tell how much space a skiplist uses
+q59|ch02-077,0,yes,About RootishArrayStack. Does not tell how much space a skiplist uses
+q59|ch02-080,0,yes,About RootishArrayStack. Does not tell how much space a skiplist uses
+q59|ch04-001,0,yes,About the structure of skiplists. Does not tell how much space a skiplist uses
+q59|ch04-021,0,yes,About the list version of the skiplist. Does not tell how much space a skiplist uses
+q59|ch04-027,0,yes,About the list version of the skiplist. Does not tell how much space a skiplist uses
+q59|ch04-030,0,yes,About the list version of the skiplist. Does not tell how much space a skiplist uses
+q59|ch04-036,0,no,About the analysis of skiplists. Does not tell how much space a skiplist uses
+q59|ch04-046,2,yes,States it: expected size O(n)
+q59|ch04-047,0,yes,About history and exercises on skiplists. Does not tell how much space a skiplist uses
+q59|ch04-059,0,no,About history and exercises on skiplists. Does not tell how much space a skiplist uses
+q60|ch07-008,0,yes,About random binary search trees. Does not tell shortest paths in an unweighted graph
+q60|ch07-015,0,yes,About random binary search trees. Does not tell shortest paths in an unweighted graph
+q60|ch08-024,0,yes,About scapegoat trees. Does not tell shortest paths in an unweighted graph
+q60|ch10-028,0,no,About other heaps. Does not tell shortest paths in an unweighted graph
+q60|ch12-000,0,no,About what graphs are. Does not tell shortest paths in an unweighted graph
+q60|ch12-001,0,yes,About what graphs are. Does not tell shortest paths in an unweighted graph
+q60|ch12-032,2,yes,Explains how breadth-first search gives shortest paths
+q60|ch12-035,0,yes,About depth-first search. Does not tell shortest paths in an unweighted graph
+q60|ch12-040,0,yes,About depth-first search. Does not tell shortest paths in an unweighted graph
+q60|ch12-044,0,yes,About the running time and history of graph searches. Does not tell shortest paths in an unweighted graph
+q60|ch12-048,0,yes,About exercises on graphs. Does not tell shortest paths in an unweighted graph
+q60|ch12-049,0,yes,About exercises on graphs. Does not tell shortest paths in an unweighted graph

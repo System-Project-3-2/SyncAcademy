@@ -126,6 +126,15 @@ const describeChoice = (choice) =>
     .map(([name, value]) => `${name}=${value}`)
     .join(", ");
 
+/** Grades by question and passage. */
+const gradesByQuestion = (pool, agreed) =>
+  new Map(
+    [...pool].map(([question, passages]) => [
+      question,
+      new Map(passages.map((p) => [p, Number(agreed.get(searchId(question, p)).grade)])),
+    ]),
+  );
+
 /**
  * @param {object} params
  * @param {Array<object>} params.questions
@@ -134,12 +143,7 @@ const describeChoice = (choice) =>
  * @param {Record<string, Function>} params.searches - by embedding model
  */
 export const searchTables = async ({ questions, pool, agreed, searches }) => {
-  const gradesOf = new Map(
-    [...pool].map(([question, passages]) => [
-      question,
-      new Map(passages.map((p) => [p, Number(agreed.get(searchId(question, p)).grade)])),
-    ]),
-  );
+  const gradesOf = gradesByQuestion(pool, agreed);
   const groupsOf = (split) =>
     splitQuestions(
       questions.filter((q) => q.split === split),
@@ -230,6 +234,53 @@ export const searchTables = async ({ questions, pool, agreed, searches }) => {
       rows: tuning,
     },
   ];
+};
+
+/**
+ * Do the search results hold when grades that an AI model doubted are changed as it suggests?
+ * @param {object} params - as for searchTables, with `versions` instead of `agreed`
+ * @param {Record<string, {agreed: Map<string, object>, corrected: number}>} params.versions
+ */
+export const aiCheckTable = async ({ questions, pool, versions, searches }) => {
+  const rows = [];
+  for (const [version, { agreed, corrected }] of Object.entries(versions)) {
+    const gradesOf = gradesByQuestion(pool, agreed);
+    const test = splitQuestions(
+      questions.filter((q) => q.split === "test"),
+      gradesOf,
+    );
+    for (const [modelKey, search] of Object.entries(searches)) {
+      const scored = {};
+      for (const strategy of STRATEGY_NAMES)
+        scored[strategy] = (await scoreSetup(search, strategy, {}, test, gradesOf)).scores;
+      const others = STRATEGY_NAMES.filter((name) => name !== BASELINE);
+      const adjusted = holm(
+        others.map((name) => pairedTest(scored[name]["nDCG@10"], scored[BASELINE]["nDCG@10"])),
+      );
+      for (const strategy of STRATEGY_NAMES)
+        rows.push({
+          Grades: version,
+          "Grades changed": corrected,
+          Model: MODELS[modelKey].name,
+          Strategy: strategy,
+          n: test.answerable.length,
+          ...Object.fromEntries(
+            Object.entries(scored[strategy]).map(([metric, values]) => [
+              metric,
+              withInterval(mean(values), bootstrapInterval(values)),
+            ]),
+          ),
+          [`nDCG@10 against ${BASELINE}, p (Holm)`]:
+            strategy === BASELINE ? "-" : fixed(adjusted[others.indexOf(strategy)], 4),
+        });
+    }
+  }
+  return {
+    name: "search-ai-check",
+    caption:
+      "Search on the test questions, default settings, with the grades of the two annotators and with the changes that an AI model suggested. The AI's grades are a check, not labels",
+    rows,
+  };
 };
 
 /** One row for each tutor set-up. Refusals are what the annotators saw, not the route. */
