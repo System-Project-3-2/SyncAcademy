@@ -7,9 +7,10 @@
 import fs from "node:fs";
 import { loadPassages } from "../lib/corpus.js";
 import { inEvaluation, loadQuestions, readJson, readJsonLines } from "../lib/files.js";
-import { blindId, combineLabels, readLabels } from "../lib/labels.js";
+import { blindId, combineLabels, readAiCheck, readLabels } from "../lib/labels.js";
 import {
   agreementRows,
+  aiCheckTable,
   corpusTable,
   questionTable,
   quizFilterTable,
@@ -49,16 +50,26 @@ const addPart = async (kind, ids, isComplete, makeTables) => {
 
 const pool = await searchPool(passages, questions);
 const searchIds = [...pool].flatMap(([q, found]) => found.map((passage) => searchId(q, passage)));
-await addPart("search", searchIds, true, (agreed) =>
-  searchTables({
-    questions,
-    pool,
-    agreed,
-    searches: Object.fromEntries(
-      MODEL_KEYS.map((key) => [key, createSearch(key, passages, questions)]),
-    ),
-  }),
+const searches = Object.fromEntries(
+  MODEL_KEYS.map((key) => [key, createSearch(key, passages, questions)]),
 );
+await addPart("search", searchIds, true, (agreed) =>
+  searchTables({ questions, pool, agreed, searches }),
+);
+
+const doubted = readAiCheck();
+if (doubted.length > 0) {
+  const labels = readLabels("search");
+  const withChanges = (corrected) => combineLabels("search", searchIds, { ...labels, corrected });
+  const versions = {
+    "Two annotators": withChanges(labels.corrected),
+    "AI, where it was sure": withChanges(doubted.filter(({ isSure }) => isSure === "yes")),
+    "AI, all": withChanges(doubted),
+  };
+  const problem = Object.values(versions).find(({ ready }) => !ready)?.problem;
+  if (problem) waiting.push(`search-ai-check: ${problem}`);
+  else tables.push(await aiCheckTable({ questions, pool, versions, searches }));
+}
 
 const answers = tutorQuestions(questions).length * Object.keys(CONDITIONS).length;
 await addPart(

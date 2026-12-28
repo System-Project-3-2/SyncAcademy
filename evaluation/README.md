@@ -47,7 +47,7 @@ Two people label **on their own**. Do not compare or discuss before both are don
 
 **Equal labels can be wrong too.** To correct them, sit together and choose **both, looking again at equal labels**. Open both files, as in step 5. For search, it shows the passages that both graded "No help" or "Helps". Change only what you both find wrong, and save. The file has only the changes: put it into `labels/` as, for example, `search-corrected.csv`. The files of the two people stay as they are, and so does the agreement. The report command says how many labels were corrected.
 
-Only lower grades are looked at again in search, so corrections can only raise the scores. **Report how many there were,** and look at the passages of every question, not only at those of one strategy.
+For search, passages that both graded "Answers the question" are not shown again. **Correct in both directions,** and not only upwards: otherwise the scores rise for no good reason. **Report how many corrections there were,** and look at the passages of every question, not only at those of one strategy. No such file exists for the present results.
 
 Search has 1,387 passages. At 10 to 15 seconds each that is 4 to 6 hours per person. The tutor and quiz parts are much smaller, but each answer takes longer to check.
 
@@ -84,9 +84,36 @@ Two of the authors labelled in **two rounds**, because the rules were not clear 
 
 What to keep in mind when reading the results:
 
-- About three quarters of the search passages are graded "Helps", so Precision@5 is high for every strategy.
+- About three quarters of the search passages are graded "Helps", so Precision@5 is high for every strategy. Read it together with the check below.
 - Some passages that both graded alike may still be wrong. Only differences were discussed.
 - Agreement on whether the tutor's answers are correct is low.
+
+## Check of the search grades by an AI model
+
+**These grades are not labels, and no other table uses them.** They show how far the search results depend on grades that both people gave but that may be wrong.
+
+Claude Opus 5.6 went through the 1,231 pairs of a question and a passage that both graded "No help" or "Helps" (629 different passages), and applied the rules above. It would change 770 grades, and was sure about 650:
+
+| Change                                         | Sure | Not sure |
+| ---------------------------------------------- | ---- | -------- |
+| "Helps" to "No help"                           | 554  | 89       |
+| "No help" or "Helps" to "Answers the question" | 87   | 18       |
+| "No help" to "Helps"                           | 9    | 13       |
+
+`labels/search-ai-check.csv` has every change with a reason, and `results/search-ai-check.csv` the scores. With bge-small and default settings:
+
+| Strategy | P@5, two annotators | P@5, AI where sure | nDCG@10, two annotators | nDCG@10, AI where sure |
+| -------- | ------------------- | ------------------ | ----------------------- | ---------------------- |
+| `bm25`   | 0.835               | 0.595              | 0.760                   | 0.547                  |
+| `dense`  | 0.870               | 0.695              | 0.799                   | 0.686                  |
+| `gated`  | 0.865               | 0.695              | 0.794                   | 0.681                  |
+| `fusion` | 0.860               | 0.675              | 0.781                   | 0.639                  |
+
+- **The scores depend on the grades.** Report P@5 and nDCG@10 with both, not only the higher ones.
+- **What holds:** `gated`, `dense` and `fusion` do not differ clearly, with either model.
+- **What does not:** with the AI's changes, `bm25` has a lower nDCG@10 than `gated` with bge-small (p = 0.004 after Holm's correction, 0.009 with all 770 changes). With the annotators' grades, and with MiniLM, there is no clear difference.
+
+**Limits of this check:** the model saw the grades of the two people, and Claude also drafted the questions, so the check is not independent. It did not look at passages on which the two people first differed, or that both graded "Answers the question". One of the annotators reports agreeing with most of the first 50 changes. These cover only the first few questions, and the exact number is not recorded.
 
 ## Make new outputs
 

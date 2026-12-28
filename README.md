@@ -47,7 +47,7 @@ There are three roles: student, teacher and administrator. Students and teachers
 
 All results can be made again from this repository. The linked pages explain the method and its limits.
 
-- **Search:** four ways to rank passages were compared on 40 test questions about an open textbook. No difference between them was significant. Precision@5 is 0.87 with the default. It also shows results for almost every off-topic question, unless its limits are tuned ([details](evaluation/README.md)).
+- **Search:** four ways to rank passages were compared on 40 test questions about an open textbook. No difference between them was significant. Precision@5 is 0.87 with the default, or 0.70 when grades that an AI model doubted are changed. It also shows results for almost every off-topic question, unless its limits are tuned ([details](evaluation/README.md)).
 - **Tutor:** limited to the course materials, it refused 83% of 12 off-topic questions. But only 17% of its answers to 24 other questions were fully correct, and answers without any materials were not worse. This was measured with a small model, `llama3.2:3b`.
 - **Generated quizzes:** 44% of 32 questions had a correct key, so a teacher must check every question.
 - **Recommendations:** for simulated students, clearly better than random, newest or popular materials, and about as good as a plain average of results ([details](evaluation/recommendation/README.md)).
