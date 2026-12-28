@@ -456,11 +456,11 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **C. Prepare the repository** (Niloy, unless a name is given)
 
-- [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it.
+- [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it. **Not done by an outsider yet.** On 2026-12-29 Claude followed the guide in a fresh clone on Niloy's PC, without Docker: see the decision log.
 - [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
-- [ ] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs.
+- [ ] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs. **Jony's is added** and was checked on orcid.org. **Open:** Niloy's.
 - [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Tick this when Niloy has dealt with the points reported to them.
-- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except the branches.** The template PDF is removed, and all links use `SyncAcademy`. Every old branch is merged except `login-ui-modification` (1 commit), `optimization` (7), `temp` (5) and `ui-improvement` (4): look at these four before deleting them.
+- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except six branches.** The template PDF is removed, and all links use `SyncAcademy`. 49 merged branches were deleted on 2026-12-29. **Open:** four branches hold work that `main` lacks: `login-ui-modification` (layout of notifications), `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp` (the same, and three long texts). `development` and `frontend-core` are merged, but the live site may use the first and the second is protected on GitHub.
 - [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
 
 **D. Release** (Niloy). From here on, no other changes until the tag exists.
@@ -629,6 +629,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 11.7: the Ollama container works. [Run on GitHub](https://github.com/System-Project-3-2/SyncAcademy/actions/runs/52226679116): the models were downloaded, and search, the tutor and the quiz generator each answered once. Not tried on a computer with 8 GB | Claude |
 | 2026-12-28 | Recommendations: a dismissed material stays away until the student brings it back. The server reads this from the learning events, so no new data is stored. The ranking formula and its evaluation are the same. Teachers and admins no longer have the page, because they have no results of their own | Claude |
 | 2026-12-28 | 11.1 and 11.2 are skipped. The two people's labels, the AI check next to them and the present defaults (`gated`, `dense`, no self-evaluation) stay. The release doesn't wait for them. The paper still gives both P@5 values, 0.865 and 0.695 | Niloy |
+| 2026-12-29 | 11.8: a fresh clone of `a49b0d5` was installed on Niloy's PC by the guide, without Docker, with an empty database on another port and `llama3.2:3b` named. Each demo account could sign in, and search and recommendations worked. The tutor was not tried. All evaluation tables came out the same, but Git on Windows listed them as changed because of line endings. `.gitattributes` fixes that. This is not the test by an outsider, and the paper must not call it that | Claude |
 
 ### Follow-up from Phase 9
 
