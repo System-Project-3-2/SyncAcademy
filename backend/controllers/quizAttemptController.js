@@ -150,6 +150,7 @@ export const submitAttempt = async (req, res) => {
           text: `${question.questionText || ""}\n${question.explanation || ""}`,
           courseId: quiz.course,
           taggedBy: req.user._id,
+          namesOnly: true,
         });
         topicTags = inference.tags || [];
       }

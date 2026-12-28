@@ -95,7 +95,7 @@ The course card also lists the students, and lets you remove one. A course can b
 
 PDF, Word (`.docx`) and PowerPoint (`.pptx`) files up to 50 MB can be uploaded. The text is prepared for search, which can take a minute. Pictures and scanned pages have no text, so search and the tutor can't use them.
 
-**Topics matter.** Recommendations work only for materials and questions with a topic. Choose them when you upload. If you choose none, topics named in the file are suggested, and you confirm or change them afterwards.
+**Topics matter.** Recommendations work only for materials and questions with a topic. Choose them when you upload. If you choose none, topics named in the file are suggested, or else the one closest in meaning, and you confirm or change them afterwards.
 
 ### Quizzes
 

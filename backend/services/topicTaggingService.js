@@ -6,8 +6,10 @@
  * the source "auto" until a teacher confirms or changes them. Nothing is suggested when
  * no topic fits, so that the teacher is asked instead.
  *
- * TOPIC_TAG_USE_EMBEDDINGS=true also compares meanings when no topic is named. It is off
- * because its benefit hasn't been measured: see `npm run topic-tags:evaluate`.
+ * When no topic is named, the topic closest in meaning is suggested, if it is clearly
+ * closer than the others. TOPIC_TAG_USE_EMBEDDINGS=false turns this off. Meanings are less
+ * certain than names, so callers whose result no teacher sees ask for `namesOnly`.
+ * docs/ANALYTICS.md has the measurements; `npm run topic-tags:evaluate` repeats them.
  */
 import TopicAlias from "../models/topicAliasModel.js";
 import TopicTaxonomy from "../models/topicTaxonomyModel.js";
@@ -20,8 +22,9 @@ const ALIAS_CONFIDENCE = 0.8;
 // A long text mentions topics it isn't about. Those named far less often are left out.
 const MIN_SHARE_OF_MENTIONS = 0.25;
 
-// How much closer the nearest topic must be than the second to be suggested
-const MIN_MEANING_LEAD = 0.02;
+// How much closer the nearest topic must be than the second to be suggested. A wrong topic
+// is worse than none, because the teacher is asked when there is none.
+const MIN_MEANING_LEAD = 0.05;
 const MEANING_CONFIDENCE = 0.6;
 const MAX_EMBEDDED_CHARACTERS = 1800; // about as much as the embedding model reads
 
@@ -133,7 +136,8 @@ export const compareMeanings = async (text, topics) => {
 };
 
 const suggestByMeaning = async (text, topics) => {
-  if (process.env.TOPIC_TAG_USE_EMBEDDINGS !== "true" || topics.length < 2) return [];
+  if (process.env.TOPIC_TAG_USE_EMBEDDINGS?.trim().toLowerCase() === "false") return [];
+  if (topics.length < 2) return [];
   if (!normalizeText(text)) return [];
   try {
     const [first, second] = await compareMeanings(text, topics);
@@ -154,17 +158,21 @@ const toTag = (topicId, confidence, taggedBy) => ({
   taggedAt: new Date(),
 });
 
-/** @returns {Promise<{tags: Array<object>, ambiguous: boolean, candidates: Array<object>}>} */
+/**
+ * @param {boolean} [options.namesOnly] - for results that no teacher checks
+ * @returns {Promise<{tags: Array<object>, ambiguous: boolean, candidates: Array<object>}>}
+ */
 export const inferTopicTagsFromText = async ({
   text,
   courseId,
   limit = 5,
   taggedBy = null,
   topics,
+  namesOnly = false,
 }) => {
   const known = topics || (await loadTopics(courseId));
   let candidates = matchTopics(text, known, limit);
-  if (!candidates.length) candidates = await suggestByMeaning(text, known);
+  if (!candidates.length && !namesOnly) candidates = await suggestByMeaning(text, known);
   return {
     tags: candidates.map(({ topicId, score }) => toTag(topicId, score, taggedBy)),
     ambiguous: candidates.length >= 2 && candidates[0].mentions === candidates[1].mentions,
@@ -177,7 +185,13 @@ export const inferTopicTagsFromText = async ({
  * there are several, only those that the question or its source text names, or else the
  * strongest one, because one answer shouldn't count for every topic of a long material.
  */
-export const inheritTopicTags = async ({ question, materialTags, topics, taggedBy = null }) => {
+export const inheritTopicTags = async ({
+  question,
+  materialTags,
+  topics,
+  taggedBy = null,
+  namesOnly = false,
+}) => {
   const texts = [
     [question.questionText, question.explanation].filter(Boolean).join("\n"),
     question.sourceText || question.sourceChunk || "",
@@ -188,6 +202,7 @@ export const inheritTopicTags = async ({ question, materialTags, topics, taggedB
       const [best] = matchTopics(text, topics);
       if (best) return [toTag(best.topicId, best.score, taggedBy)];
     }
+    if (namesOnly) return [];
     const [nearest] = await suggestByMeaning(texts.join("\n"), topics);
     return nearest ? [toTag(nearest.topicId, nearest.score, taggedBy)] : [];
   }
