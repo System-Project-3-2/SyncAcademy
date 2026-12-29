@@ -49,7 +49,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 7 | Recommendation evaluation | **Jony** | 5 | Done |
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
-| 10 | Classroom pilot (recommended) | Both | 4, 5 | Not started |
+| 10 | Classroom pilot (recommended) | Both | 4, 5 | Skipped |
 | 11 | Release v1.0.0 | **Niloy** | 9 | In progress. 11.4 to 11.7 are done; the open tasks need people, so there is no tag yet |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
 | 13 | Submission and revision | Both | 12 | Not started |
@@ -198,7 +198,7 @@ Related SoftwareX papers to read and compare with: [VisualCodeMOOC](https://www.
 - [ ] **0.7 Database.** The Atlas host in Jony's `.env` did not resolve at first on 2026-12-25, but did later that day. Confirm that it works. Development should use a separate database from the live site.
 - [ ] **0.8 Deployed site.** Redeploy with the login fix and `NODE_ENV=production`. Review the admin accounts and remove any that nobody recognises. Rotate `JWT_SECRET`, which signs everyone out.
 - [x] **0.9 Evaluation corpus.** Choose lecture material we may redistribute, such as openly licensed textbooks or our own slides. Teachers' slides need written permission.
-- [ ] **0.10 Pilot.** Decide whether to run Phase 10, and ask early what approval KUET requires.
+- [x] **0.10 Pilot.** Decide whether to run Phase 10, and ask early what approval KUET requires. **Decided on 2026-12-29: no pilot.**
 
 **Done when:** each decision is recorded in the decision log.
 
@@ -431,7 +431,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] **10.4 Measures:** System Usability Scale, usage counts, rated tutor answers and recommendation usefulness. Do not claim learning gains without a suitable study design.
 - [ ] **10.5 Anonymise** data before analysis. Publish only what the consent allows.
 
-**If skipped:** state it as a limitation, and rely on Phases 6 to 8.
+**If skipped:** state it as a limitation, and rely on Phases 6 to 8. **Skipped by Niloy on 2026-12-29.**
 
 ---
 
@@ -445,7 +445,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 - [ ] **11.1 Correct labels:** look again at search passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep these joint corrections apart from the two people's own labels, and say in `evaluation/README.md` how they were made. Then run `npm --prefix evaluation run report`. **The labelling page has a mode for this now** ("both, looking again at equal labels"), and the report uses `search-corrected.csv`. The looking itself is for Niloy and Jony. **Niloy chose another way on 2026-12-28:** the grades of the two people stay as they are, and an AI model's doubts are reported next to them (`evaluation/README.md`, "Check of the search grades by an AI model"). **Skipped by Niloy on 2026-12-28:** nothing more is done here.
 - [ ] **11.2 Choose the defaults** from the results of 11.1: the search strategy, its thresholds (4.2), and whether to use self-evaluation (4.10). Keeping `gated` is fine, because no strategy was clearly better. Record the reasons in the decision log. **Suggestion from the present results:** keep `gated` and `dense`, and leave self-evaluation off. It refused 8% of the answerable questions and did not refuse more off-topic ones (83% with and without it). The AI check of 11.1 does not change this: `gated`, `dense` and `fusion` do not differ clearly there either. **Skipped by Niloy on 2026-12-28:** the defaults in the code stay as they are.
-- [ ] **11.3 Decide on the classroom pilot** (Phase 10). The release does not wait for it. If the pilot changes the code, release `v1.0.1`, and use that version in the paper.
+- [x] **11.3 Decide on the classroom pilot** (Phase 10). **Skipped by Niloy on 2026-12-29.** The paper says that no real class has used it in a study. The release does not wait for it. If the pilot changes the code, release `v1.0.1`, and use that version in the paper.
 
 **B. Check with Ollama running** (Niloy)
 
@@ -458,9 +458,9 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 - [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it. **Not done by an outsider yet.** On 2026-12-29 Claude followed the guide in a fresh clone on Niloy's PC, without Docker: see the decision log.
 - [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
-- [ ] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs. **Jony's is added** and was checked on orcid.org. **Open:** Niloy's.
+- [x] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs. Both are added, and the names were checked on orcid.org.
 - [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Tick this when Niloy has dealt with the points reported to them.
-- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except two branches.** The template PDF is removed, and all links use `SyncAcademy`. 53 branches were deleted on 2026-12-29. Four of them held work that `main` lacks: `login-ui-modification`, `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp`. Niloy has them in a backup file, `SyncAcademy-old-branches-2026-12-29.bundle`. **Open:** `development` and `frontend-core` are merged, but the live site may use the first and the second is protected on GitHub.
+- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except one branch.** The template PDF is removed, and all links use `SyncAcademy`. 54 branches were deleted on 2026-12-29. Four of them held work that `main` lacks: `login-ui-modification`, `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp`. Niloy has them in a backup file, `SyncAcademy-old-branches-2026-12-29.bundle`. **Open:** `frontend-core` is merged, but protected on GitHub, so an admin must unlock it.
 - [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
 
 **D. Release** (Niloy). From here on, no other changes until the tag exists.
@@ -630,6 +630,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | Recommendations: a dismissed material stays away until the student brings it back. The server reads this from the learning events, so no new data is stored. The ranking formula and its evaluation are the same. Teachers and admins no longer have the page, because they have no results of their own | Claude |
 | 2026-12-28 | 11.1 and 11.2 are skipped. The two people's labels, the AI check next to them and the present defaults (`gated`, `dense`, no self-evaluation) stay. The release doesn't wait for them. The paper still gives both P@5 values, 0.865 and 0.695 | Niloy |
 | 2026-12-29 | 11.8: a fresh clone of `a49b0d5` was installed on Niloy's PC by the guide, without Docker, with an empty database on another port and `llama3.2:3b` named. Each demo account could sign in, and search and recommendations worked. The tutor was not tried. All evaluation tables came out the same, but Git on Windows listed them as changed because of line endings. `.gitattributes` fixes that. This is not the test by an outsider, and the paper must not call it that | Claude |
+| 2026-12-29 | 11.3: no classroom pilot. The paper states this as a limitation, makes no claim about learning gains or use in a class, and relies on Phases 6 to 8 | Niloy |
 
 ### Follow-up from Phase 9
 
