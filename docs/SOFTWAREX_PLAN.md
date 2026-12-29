@@ -456,10 +456,10 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 **C. Prepare the repository** (Niloy, unless a name is given)
 
-- [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it. **Not done by an outsider yet.** On 2026-12-29 Claude followed the guide in a fresh clone on Niloy's PC, without Docker: see the decision log.
+- [ ] **11.8 Clean install test:** someone outside the team installs SyncAcademy with `docs/INSTALL.md` only, on a computer that has never run it, and makes the search tables again. Record where they get stuck, and fix it. **Skipped by Niloy on 2026-12-29.** No outsider has installed it, and the paper must not claim that. On the same day Claude followed the guide in a fresh clone on Niloy's PC, without Docker: see the decision log.
 - [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
 - [x] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs. Both are added, and the names were checked on orcid.org.
-- [ ] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Tick this when Niloy has dealt with the points reported to them.
+- [x] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Niloy has dealt with the points reported to them (2026-12-29).
 - [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except one branch.** The template PDF is removed, and all links use `SyncAcademy`. 54 branches were deleted on 2026-12-29. Four of them held work that `main` lacks: `login-ui-modification`, `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp`. Niloy has them in a backup file, `SyncAcademy-old-branches-2026-12-29.bundle`. **Open:** `frontend-core` is merged, but protected on GitHub, so an admin must unlock it.
 - [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
 
@@ -631,6 +631,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-28 | 11.1 and 11.2 are skipped. The two people's labels, the AI check next to them and the present defaults (`gated`, `dense`, no self-evaluation) stay. The release doesn't wait for them. The paper still gives both P@5 values, 0.865 and 0.695 | Niloy |
 | 2026-12-29 | 11.8: a fresh clone of `a49b0d5` was installed on Niloy's PC by the guide, without Docker, with an empty database on another port and `llama3.2:3b` named. Each demo account could sign in, and search and recommendations worked. The tutor was not tried. All evaluation tables came out the same, but Git on Windows listed them as changed because of line endings. `.gitattributes` fixes that. This is not the test by an outsider, and the paper must not call it that | Claude |
 | 2026-12-29 | 11.3: no classroom pilot. The paper states this as a limitation, makes no claim about learning gains or use in a class, and relies on Phases 6 to 8 | Niloy |
+| 2026-12-29 | 11.8: no install test by an outsider. The installation is checked by the Docker job on GitHub and by Claude's fresh clone only | Niloy |
 
 ### Follow-up from Phase 9
 
@@ -649,7 +650,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 - [x] Run `npm --prefix evaluation run report`, commit the labels and `results/`, and tick 6.2 to 6.5 and 6.8.
 - [ ] **Niloy and Jony:** look again at passages that both graded 0 or 1 but that answer the question, for example `q01|ch01-012`. Keep such joint corrections apart from the two people's own labels. **Now 11.1, skipped.**
 - [ ] From the results, decide the default search strategy (4.2) and whether to use self-evaluation (4.10). **Now 11.2, skipped.**
-- [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone. **Now 11.8.**
+- [ ] Someone who did not write the scripts reproduces the search tables from a fresh clone. **Now 11.8, skipped.**
 
 ### Follow-up from Phase 5
 
