@@ -50,7 +50,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 8 | Knowledge-tracing research pipeline | **Jony** (was Niloy) | 5 | Done, without the optional public dataset (8.6) |
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Skipped |
-| 11 | Release v1.0.0 | **Niloy** | 9 | In progress. 11.4 to 11.7 are done; the open tasks need people, so there is no tag yet |
+| 11 | Release v1.0.0 | **Niloy** | 9 | In progress. Only the demo video (11.9) is open before the tag |
 | 12 | Paper | Both | 6, 7, 8, 11 | Not started |
 | 13 | Submission and revision | Both | 12 | Not started |
 
@@ -460,13 +460,13 @@ The target is a reviewer with Docker and no accounts who has the system running 
 - [ ] **11.9 Demo video** (9.10): record a short one, and link it in the README.
 - [x] **11.10 `CITATION.cff`:** check both names, and add both ORCID iDs. **Jony** gives Niloy theirs. Both are added, and the names were checked on orcid.org.
 - [x] **11.11 Secret scan** of the full git history. A quick pattern search on 2026-12-25 found nothing, but use a dedicated tool. **Scanned** with gitleaks 8.30.1. The files of all branches on GitHub are clean. Niloy has dealt with the points reported to them (2026-12-29).
-- [ ] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. **Done except one branch.** The template PDF is removed, and all links use `SyncAcademy`. 54 branches were deleted on 2026-12-29. Four of them held work that `main` lacks: `login-ui-modification`, `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp`. Niloy has them in a backup file, `SyncAcademy-old-branches-2026-12-29.bundle`. **Open:** `frontend-core` is merged, but protected on GitHub, so an admin must unlock it.
-- [ ] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`.
+- [x] **11.12 Tidy the repository:** remove the report template PDF in `docs/course-report/` and other unrelated files, and stale branches after both owners confirm. Check that all links use the name `SyncAcademy`. The template PDF is removed, and all links use `SyncAcademy`. All branches except `main` were deleted on 2026-12-29. Four of them held work that `main` lacks: `login-ui-modification`, `optimization` (Redis, load tests, Kubernetes), `ui-improvement` (animations) and `temp`. Niloy has them in a backup file, `SyncAcademy-old-branches-2026-12-29.bundle`.
+- [x] **11.13 GitHub settings** (needs the repository admin): enable "Private vulnerability reporting", which `SECURITY.md` depends on, and require the CI checks before merging into `main`. Niloy set both on 2026-12-29. The Security page shows "Report a vulnerability". Changes may now need a pull request.
 
 **D. Release** (Niloy). From here on, no other changes until the tag exists.
 
-- [ ] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`. On 2026-12-28 they came out the same as the stored ones. 11.1 was skipped, so the labels are the same.
-- [ ] **11.15 Connect Zenodo to the repository before the release.** It archives only releases made after that.
+- [x] **11.14 Make all evaluation tables again** and commit them. CI must be green on `main`. On 2026-12-28 they came out the same as the stored ones. 11.1 was skipped, so the labels are the same. **Done on 2026-12-29:** all came out the same again. Repeat it only if code in `backend/` or `evaluation/` changes before the tag.
+- [x] **11.15 Connect Zenodo to the repository before the release.** It archives only releases made after that. Niloy switched it on. `CITATION.cff` is valid, and Zenodo reads it.
 - [ ] **11.16 Tag `v1.0.0`:** put the date in `CHANGELOG.md` and `CITATION.cff`, then tag and publish a GitHub release with notes.
 - [ ] **11.17 DOI:** add the one from Zenodo to `CITATION.cff` and the README on `main`. The tag itself stays as it is.
 - [ ] **11.18 Check the tag:** in a fresh clone of `v1.0.0`, install it and make the tables again. They must not change.
@@ -632,6 +632,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-29 | 11.8: a fresh clone of `a49b0d5` was installed on Niloy's PC by the guide, without Docker, with an empty database on another port and `llama3.2:3b` named. Each demo account could sign in, and search and recommendations worked. The tutor was not tried. All evaluation tables came out the same, but Git on Windows listed them as changed because of line endings. `.gitattributes` fixes that. This is not the test by an outsider, and the paper must not call it that | Claude |
 | 2026-12-29 | 11.3: no classroom pilot. The paper states this as a limitation, makes no claim about learning gains or use in a class, and relies on Phases 6 to 8 | Niloy |
 | 2026-12-29 | 11.8: no install test by an outsider. The installation is checked by the Docker job on GitHub and by Claude's fresh clone only | Niloy |
+| 2026-12-29 | 0.2: the GitHub account `CodingABoveHEAd` is Niloy's, so there are two contributors | Niloy |
 
 ### Follow-up from Phase 9
 
@@ -677,7 +678,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 ### Follow-up from Phase 3
 
 - [x] **Niloy, when Phase 4 is merged:** remove the Phase 4 files from `backend/.prettierignore` and run `npm run format`.
-- [ ] **On GitHub (repository admin):** require the CI checks before merging into `main`. **Now 11.13.**
+- [x] **On GitHub (repository admin):** require the CI checks before merging into `main`. **Done in 11.13.**
 
 ### Follow-up from Phase 4
 
