@@ -531,7 +531,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 | Risk | Response |
 |---|---|
-| Reviewer cannot install it | Phases 2 and 11.8, tested by an outsider |
+| Reviewer cannot install it | Phase 2, the Docker job on GitHub, and a fresh clone (11.8). Not tested by an outsider |
 | "Just another LMS" | Section 6 positioning, backed by Phases 5 to 8 |
 | Weak evaluation | Held-out test set, two annotators, confidence intervals, strong baselines |
 | New results are lower than the old report | Report them honestly; reproducible results matter more |
