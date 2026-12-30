@@ -1,0 +1,38 @@
+% Study cycle
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,backgrounds}
+\definecolor{ink}{HTML}{1F2A44}
+\definecolor{core}{HTML}{E3EBF8}
+\definecolor{swap}{HTML}{FBE3C0}
+\definecolor{outer}{HTML}{ECEDEF}
+\begin{document}
+\begin{tikzpicture}[
+  font=\small, text=ink,
+  box/.style={draw=ink, line width=.6pt, rounded corners=2pt, align=center, minimum height=13mm, minimum width=37mm, inner sep=3pt},
+  fixed/.style={box, fill=core}, open/.style={box, fill=swap}, ext/.style={box, fill=outer},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=ink, line width=.7pt},
+  both/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, draw=ink, line width=.7pt},
+  lab/.style={font=\footnotesize, text=ink, inner sep=2pt}]
+
+
+\begin{scope}[on background layer]
+  \fill[ink!5, rounded corners=3pt] (-21mm,-11mm) rectangle (159mm,14mm);
+  \fill[ink!5, rounded corners=3pt] (-21mm,-52mm) rectangle (159mm,-25mm);
+\end{scope}
+\node[lab, anchor=north west, font=\footnotesize\bfseries] at (-20mm,14mm) {Teacher};
+\node[lab, anchor=north west, font=\footnotesize\bfseries] at (-20mm,-25.5mm) {Student};
+\node[fixed] (up) at (0,0) {Shares materials,\\confirms their topics};
+\node[fixed] (quiz) at (46mm,0) {Writes a quiz or\\corrects an AI draft};
+\node[fixed] (mark) at (92mm,0) {Marks assignments,\\gives feedback};
+\node[open] (ask) at (0,-40mm) {\textbf{1. Study}\\searches, asks the tutor,\\opens the sources};
+\node[fixed] (take) at (46mm,-40mm) {\textbf{2. Practise}\\takes the quiz, sees\\the right answers};
+\node[open] (see) at (92mm,-40mm) {\textbf{3. Find gaps}\\mastery by topic,\\with the reasons};
+\node[open] (next) at (138mm,-40mm) {\textbf{4. Choose}\\recommended material,\\quick check};
+\draw[arr] (up) -- (ask); \draw[arr] (quiz) -- (take); \draw[arr] (mark) -- (see);
+\draw[arr] (ask) -- (take); \draw[arr] (take) -- (see); \draw[arr] (see) -- (next);
+\draw[arr] (next.south) -- ++(0,-11mm) -| node[lab,above,pos=.25]{until the topic is understood} (ask.south);
+\end{tikzpicture}
+\end{document}

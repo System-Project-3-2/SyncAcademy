@@ -1,0 +1,354 @@
+%% SyncAcademy, original software publication for SoftwareX.
+%% Follows the official template (version 6, March 2026):
+%% https://legacyfileshare.elsevier.com/promis_misc/softwarex-osp-template.tex
+%% Numbers come from generated/, made by build.py. \todo marks what a person must fill in.
+\documentclass[preprint,12pt,a4paper]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amssymb,amsmath,booktabs,tabularx,graphicx,float,listings,xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=2em
+\newcommand{\todo}[1]{\textcolor{red}{[TO DO: #1]}}
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+\input{generated/numbers}
+\makeatletter\newcommand{\rows}[1]{\@@input #1 }\makeatother % \input inside a table
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true, frame=lines,
+  aboveskip=8pt, belowskip=8pt, showstringspaces=false, commentstyle=\color{black!60}, morecomment=[l]{//}, morecomment=[l]{\#}}
+\journal{SoftwareX}
+
+\begin{document}
+\begin{frontmatter}
+
+\title{SyncAcademy: An open-source learning management system for measuring AI support in courses}
+
+%% ORCID iDs are entered in Editorial Manager:
+%% Jony 0009-0008-0178-9687, Chowdhury 0009-0002-9479-6451, Sadi: to be supplied
+\author[kuet]{Md. Tariful Islam Jony\corref{cor}\fnref{equal}}
+\ead{jony2107119@stud.kuet.ac.bd}
+\author[kuet]{Niloy Chowdhury\fnref{equal}}
+\author[kuet]{Nabil Faiyaz Sadi}
+\cortext[cor]{Corresponding author.}
+\fntext[equal]{These authors contributed equally to this work.}
+\affiliation[kuet]{organization={Department of Computer Science and Engineering, Khulna University of Engineering \& Technology}, city={Khulna}, country={Bangladesh}}
+
+\begin{abstract}
+SyncAcademy is an open-source learning management system for studying AI support in courses. Teachers share materials, quizzes and assignments. Students search the materials, ask a tutor that shows its sources, and get recommendations with the numbers behind them. All AI features can run on local models. Retrieval, embeddings, mastery scores and recommendations are replaceable, and the evaluation scripts call the same functions as the application. The release contains labelled questions on an open textbook, simulated students with known strengths, and scripts that rebuild the result tables. Our evaluation also shows where the system fails: with a small local model, most tutor answers were not fully correct.
+\end{abstract}
+
+\begin{keyword}
+Learning management system \sep Retrieval-augmented generation \sep Learning analytics \sep Educational recommender system \sep Simulated students \sep Reproducible evaluation
+\end{keyword}
+\end{frontmatter}
+
+\section*{Metadata}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nr.} & \textbf{Code metadata description} & \textbf{Metadata} \\
+\midrule
+C1 & Current code version & v1.0.0 \\
+C2 & Permanent link to code/repository used for this code version & \url{https://github.com/System-Project-3-2/SyncAcademy/tree/v1.0.0} \newline Archive: \todo{Zenodo DOI, after the release} \\
+C3 & Legal code license & MIT License \\
+C4 & Code versioning system used & git \\
+C5 & Software code languages, tools and services used & JavaScript (Node.js, Express, React), Python (offline analysis), MongoDB, Ollama, Docker Compose \\
+C6 & Compilation requirements, operating environments and dependencies & Docker, or Node.js 20.19+, 22.13+ or 24 with MongoDB. Ollama for the AI features. Python 3.12+ for the optional analysis. Used on Windows and Linux \\
+C7 & If available, link to developer documentation/manual & \url{https://github.com/System-Project-3-2/SyncAcademy/tree/v1.0.0/docs} \\
+C8 & Support email for questions & \href{mailto:jony2107119@stud.kuet.ac.bd}{jony2107119@stud.kuet.ac.bd} \\
+\bottomrule
+\end{tabularx}
+\caption{Code metadata (mandatory).}
+\label{tab:metadata}
+\end{table}
+
+\section{Motivation and significance}
+
+Large language models (LLMs) can explain course content and draft exercises, but they also make mistakes that students may not notice \cite{kasneci2023,ji2023}. Retrieval-augmented generation (RAG) gives the model passages from a chosen collection before it answers \cite{lewis2020}. A recent survey found 47 papers on RAG chatbots in education \cite{swacha2025}. Knowledge tracing estimates what a student knows from earlier results \cite{corbett1995,abdelrahman2023}, and educational recommender systems suggest materials or activities \cite{dasilva2023}.
+
+These parts affect each other in a real course. Retrieval depends on what a teacher uploads and what a student may open. Recommendations depend on quiz results and on whether materials and questions have the right topic. A researcher who wants to study them together needs a working course system, replaceable methods, data with a known answer, and an evaluation that measures the same code that students use.
+
+Table~\ref{tab:comparison} compares SyncAcademy with systems of different kinds, not only with direct competitors. General platforms such as Moodle and Google Classroom now include AI functions \cite{moodle,classroom}. LAMB lets teachers build assistants on their own materials and place them in an existing platform \cite{alier2025}. EduPath-MS takes data from Moodle to predict dropout and recommend content \cite{ouedrhiri2026}. OATutor is an adaptive tutor for learning research with knowledge tracing \cite{pardos2023}. RAGBOT CLI runs and evaluates RAG chatbots from the command line \cite{martinez2025}. The single course functions of SyncAcademy are not new. Moodle, for example, also has forums, quizzes and marking of PDF files in the browser \cite{moodlecode}. The difference is the combination. In the sources we read, none of these systems reports course work, a tutor on course materials, mastery scores and recommendations in one application, together with the data to test each of them.
+
+\begin{table}[!t]
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xccccccc@{}}
+\toprule
+System & \shortstack{Open\\source} & \shortstack{Course\\work} & \shortstack{Answers from\\materials} & \shortstack{Local\\LLM} & \shortstack{Topic\\mastery} & \shortstack{Material\\recomm.} & \shortstack{Simulated\\students} \\
+\midrule
+Moodle 5.2 \cite{moodle} & \yes & \yes & NR & \yes & NR & NR & NR \\
+Google Classroom \cite{classroom} & \no & \yes & \yes & NR & NR & NR & NR \\
+LAMB \cite{alier2025} & \yes & via LMS & \yes & \yes & NR & NR & NR \\
+EduPath-MS \cite{ouedrhiri2026} & \yes & via LMS & NR & NR & NR & \yes & NR \\
+OATutor \cite{pardos2023} & \yes & NR & NR & NR & \yes & NR & NR \\
+RAGBOT CLI \cite{martinez2025} & \yes & NR & \yes & NR & NR & NR & NR \\
+\textbf{SyncAcademy} & \yes & \yes & \yes & \yes & \yes & \yes & \yes \\
+\bottomrule
+\end{tabularx}
+\caption{SyncAcademy and related systems, from their public documentation and repositories, read on 30 December 2026. \yes: present. \no: absent. NR: not reported in the sources we read, which does not mean that it is absent. Via LMS: provided by a connected learning management system. Course work: materials, assignments and quizzes. For Moodle, only the core system is considered, not plugins; it can summarise and explain a page. RAGBOT CLI answers from any chosen documents.}
+\label{tab:comparison}
+\end{table}
+
+The contributions of this software are:
+\begin{itemize}
+\item one application for the whole course, from materials, discussion and quizzes to marking submitted PDFs, in which these activities supply the data for search, tutoring, mastery scores and recommendations;
+\item AI functions that can run on local models, show their sources or the numbers behind them, and leave quiz drafts and topics to the teacher;
+\item replaceable methods, evaluated through the same functions that the application uses;
+\item labelled questions, simulated students and scripts to repeat the evaluation, including the results that do not favour our system.
+\end{itemize}
+
+SyncAcademy is meant for two groups. Universities can run a course system with AI functions without sending materials to an outside service. Researchers can replace one method, repeat the evaluation, and then look at the same method in the running application. No study has used the software yet, and it has not been tested in a real class. This article therefore evaluates the software and not its effect on learning.
+
+\section{Software description}
+
+\subsection{Software architecture}
+
+Figure~\ref{fig:architecture} shows the components. A React website talks to an API built with Node.js and Express, which documents 158 operations in the OpenAPI format. The API checks the sign-in, the role (student, teacher or administrator) and access to the course. Data are stored in MongoDB, and files on the local disk or in a cloud store.
+
+Search, the tutor and the evaluation scripts rank text with one function, \texttt{retrieve()}. The evaluation gives it stored passages and vectors instead of the database, and leaves the rest unchanged. The recommendation page and its evaluation share the ranking function in the same way. So there is no separate experimental copy of a method that could drift away from the application.
+
+Uploaded PDF, Word and PowerPoint files are cut into chunks. Each chunk keeps its place in the material, the page or slide if the format has one, and the name of the embedding model. Vectors from different models are never compared. Every retrieval call first limits the search to materials that the user may open.
+
+The Docker Compose set-up starts the website, API and database, and optionally Ollama with two small models. Continuous integration runs the tests on three Node.js versions, installs the system with Docker, and rebuilds the result tables to check that they have not changed.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/architecture.pdf}
+\caption{Architecture of SyncAcademy. Orange parts are meant to be replaced, through settings or a small change in one place. Blue parts belong to the application, and grey parts are external programs or storage.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Software functionalities}
+
+\paragraph{Course work} SyncAcademy covers the daily work of a course (Table~\ref{tab:coursework}), so the AI functions use what happens in the course itself. One example is marking. A student hands in a PDF file. The teacher opens it in the browser, writes on it with a pen tool, enters marks and feedback, and saves the marked copy. When the teacher shares the copy, the student is notified and opens it in their own account. When the results are published, the marks also update the mastery scores of the topics that the assignment names. No file has to be downloaded, marked in another program or sent by email.
+
+\begin{table}[!t]
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Area & Teacher & Student \\
+\midrule
+Courses & Creates a course, shares a join code, invites co-teachers & Joins with the code \\
+Materials & Uploads PDF, Word and PowerPoint files and confirms their topics & Reads, downloads and searches them \\
+Notices and discussion & Posts and pins notices, answers questions & Comments, asks with attachments, replies, votes, accepts the reply that helped \\
+Assignments & Sets a deadline and rules for late work, marks on the PDF, decides when results appear, makes a result sheet & Submits and replaces work until the deadline, then sees marks, feedback and the marked copy \\
+Quizzes & Writes a quiz or corrects an AI draft, schedules it, sees the results & Takes it with a time limit, then sees the score and the right answers \\
+Vivas and labs & Plans an event for several courses with an examiner for each, and downloads the marks & Registers with a code \\
+Feedback & Answers messages & Writes to all teachers or privately to one \\
+\bottomrule
+\end{tabularx}
+\caption{Course functions of SyncAcademy. Administrators also manage users and can make simulated courses.}
+\label{tab:coursework}
+\end{table}
+
+\paragraph{Search} Four strategies are included: BM25 \cite{robertson2009}, cosine similarity of embeddings (\texttt{dense}), \texttt{dense} without passages that share too few words with the question (\texttt{gated}, the default), and reciprocal rank fusion \cite{cormack2009} of BM25 and \texttt{dense} (\texttt{fusion}). BM25 also works when no embedding model is available.
+
+\paragraph{Tutor} The tutor retrieves up to three passages. A relevance gate compares their similarity and shared key terms with the question, and decides whether to answer from them, to add general knowledge, or to use general knowledge or a web search alone (Fig.~\ref{fig:tutor}). The student sees the sources and a label for the origin of the answer. A setting limits the tutor to course materials, so that it declines other questions. Each answer is stored with the models, settings and a hash of the prompts that produced it.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/tutor-decisions.pdf}
+\caption{How the tutor chooses the origin of an answer. The labels in bold are shown to the student. If general knowledge is allowed, a web search is also used for questions about recent facts, and it can be switched off by limiting the tutor to materials.}
+\label{fig:tutor}
+\end{figure}
+
+\paragraph{Quiz drafts} The LLM writes multiple-choice questions from a material. A filter removes questions that share few words with their source. The teacher reviews the draft before students see it.
+
+\paragraph{Mastery scores} Quiz answers and marked assignments become learning events with a topic. The mastery $m$ of a student on a topic is a weighted average of the results $s_i \in [0,1]$ and a neutral start:
+\begin{equation}
+m = \frac{n_0 p_0 + \sum_i w_i s_i}{n_0 + \sum_i w_i}, \qquad w_i = 0.5^{\,a_i/h}\,\frac{\min(k_i, 3)}{k_i},
+\label{eq:mastery}
+\end{equation}
+where $p_0 = 0.5$, $n_0 = 2$, $a_i$ is the number of newer assessments on the topic, $h = 10$, and $k_i$ is the number of questions on the topic in the same quiz. One quiz therefore counts as at most three answers. The values are design choices and were not fitted to students.
+
+\paragraph{Recommendations} Materials are ranked by $1 - \prod_t \bigl(1 - (1 - m_t)\,c_t\bigr)$ over the student's lowest topics $t$ that the material covers, where $c_t$ is the confidence of the topic tag. The page shows $m_t$ and $c_t$ for each material, and the student can dismiss it.
+
+\paragraph{Research tools} A generator makes courses and students from a seed. Each simulated student has a true skill on each topic, which the application never reads, so estimates can be compared with the truth. Results can be exported without names, email addresses or dates. The repository also contains offline knowledge-tracing baselines in Python.
+
+\subsection{Sample code snippets analysis}
+
+A new recommender is one entry in a list of methods. It receives what the application knows about a student, and not the true skills:
+
+\begin{lstlisting}
+// evaluation/recommendation/methods.js
+mine: {
+  label: "My method",
+  // events: the student's results. materials: what can be recommended
+  // returns material ids, best first
+  rank: ({ id, materials, events, popularity }, parameters) => []
+},
+
+# compares it with all other methods in every table and figure
+npm --prefix evaluation run recommendation
+\end{lstlisting}
+
+Retrieval strategies, embedding services, vector stores and mastery formulas have similar extension points, which the developer guide explains.
+
+\section{Illustrative examples}
+
+\subsection{Everyday use by students and teachers}
+
+Figure~\ref{fig:cycle} shows how the functions form one study cycle. Learning research motivates its steps: practice tests improved later recall more than reading again \cite{roediger2006}, feedback can strongly influence learning, for better or worse \cite{hattie2007}, and open learner models show learners what a system believes about them \cite{bull2016}. SyncAcademy puts these ideas into a course, but we have not measured whether it has the same effects. Table~\ref{tab:uses} lists situations in which it can be used, together with what the user must still check.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/study-cycle.pdf}
+\caption{A study cycle in SyncAcademy. In orange steps, retrieval, mastery scores or recommendations support the student. Results of quizzes and published assignments update the mastery scores. The quick check does not.}
+\label{fig:cycle}
+\end{figure}
+
+\begin{table}[!t]
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+Situation & What SyncAcademy offers & What to keep in mind \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Student}} \\
+Cannot find where a topic is explained & Search in own words through all files of the student's courses, down to the passage and page & It also shows results when no file has the answer \\
+Is stuck when no teacher is available & Tutor with follow-up questions, links to the sources and a label for the origin of the answer & Answers can be wrong, so the source must be read \\
+Does not know what to revise before an exam & Mastery by topic, the lowest topics first, and matching materials with reasons & In simulations, it took five results per student to beat popular materials (Section~\ref{sec:rec}) \\
+Wants to test themselves & Quick check with the tutor, and the right answers after each quiz & Quick checks are not reviewed by a teacher \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Teacher or institution}} \\
+Marks many submitted files & Marking on the PDF in the browser, and the marked copy in the student's account & PDF files only; marking is done by the teacher, not by AI \\
+Has little time to write exercises & Quiz drafts from the teacher's own materials & Every question must be checked \\
+Must keep materials and student data in-house & All functions on one server, with the tutor limited to course materials & Needs a computer that can run the model \\
+\bottomrule
+\end{tabularx}
+\caption{Situations in which SyncAcademy can be used. The notes follow from the design and from the evaluation in Section~\ref{sec:evaluation}.}
+\label{tab:uses}
+\end{table}
+
+\subsection{Example: preparing with the demo course}
+
+The demo course on data structures is installed with one command. The demo student has taken a quiz with three questions on each of four topics, and got none right on sorting and one on binary search trees. Equation~\ref{eq:mastery} gives $m = (2 \cdot 0.5 + 0)/(2 + 3) = 0.20$ for sorting and $0.40$ for binary search trees. The notes on sorting are tagged with full confidence, so they are recommended first with a score of $0.80$, and the page shows these numbers (Fig.~\ref{fig:screens}c). The student then searches for ``How does a hash table handle collisions?'' (Fig.~\ref{fig:screens}a) and asks the tutor the same question, which answers with a link to page 1 of the notes (Fig.~\ref{fig:screens}b). A teacher can draft a new quiz from the same notes, correct it and publish it. Its results update the scores. When the student submits an answer to the demo assignment, the teacher marks it on the page (Fig.~\ref{fig:screens}d), and the marked copy appears in the student's account. \todo{Mention the video here if it is submitted as an MP4 file.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/screens.png}
+\caption{SyncAcademy with the demo course. (a) Search, here with BM25. (b) A tutor answer with its source. (c) Recommendations with the mastery score and tag confidence behind them. (d) A teacher marks a submitted PDF, here a sample answer written for this picture. The navigation menu is cropped.}
+\label{fig:screens}
+\end{figure}
+
+\subsection{Example: a researcher tests a recommender}
+
+A researcher wants to know how a recommender behaves when topic tags are wrong. The steps are: clone the repository, add the method as shown above, and run one command. It needs no database, LLM or internet connection and takes about a minute. The output contains tables and figures for different numbers of results, numbers of topics, and shares of missing or wrong tags, with confidence intervals and corrected significance tests. The method can then be moved into the application and viewed with a simulated course.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+The software has 313 automated tests in JavaScript (248 for the API and services, 34 for the website and 31 for the evaluation code), and tests in Python. The evaluations below ask how well each part works and where it fails. Data, model outputs, labels and scripts are in the repository.
+
+\subsection{Search}
+
+The corpus is the open textbook \emph{Open Data Structures} \cite{morin}, cut into \nPassages{} passages. We used 60 questions that the book answers and 30 that it does not. One third was used for tuning, and the other 40 and 20 for testing. Two authors graded \nPairs{} pairs of a question and a passage as no help, partly helpful or answering the question. The pairs are the first ten results of every tested set-up, so recall can only be judged within this pool. Both helpful grades count as relevant for precision at 5 (P@5), and nDCG@10 \cite{jarvelin2002} weights them. We compared the strategies with paired randomisation tests and Holm's correction, for a BGE \cite{xiao2024} and a MiniLM \cite{wang2020} embedding model.
+
+The rules for grading were not clear at first, and Cohen's $\kappa$ \cite{cohen1960} was 0.25. After clarifying them, both authors revised their own grades separately, which raised it to \nKappaSearch{}, and then settled the remaining differences together. Before the revision they had seen how often they disagreed and, for some questions, in which direction. The second value is therefore not fully independent. The files of the first round were not kept. Of the final grades, \nGradePartly\% are ``partly helpful'' and \nGradeFully\% ``answers the question''.
+
+With so many partly helpful passages, P@5 may look better than the search is. We therefore let an LLM (Claude Opus 5.6) review the \nAiSeen{} pairs that both authors had graded equally as no help or partly helpful. It would change \nAiDoubted{} of them and was sure about \nAiSure{}, mostly from helpful to no help. This check is not independent, because the model saw the grades and had also drafted the questions. We use it only to see how much the results depend on the grading.
+
+\begin{table}[!t]
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Authors' grades} & \multicolumn{2}{c}{After AI check} & \multicolumn{2}{c}{Off-topic (\%)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Embedding & Strategy & P@5 & nDCG@10 & P@5 & nDCG@10 & Default & Tuned \\
+\midrule
+\rows{generated/search.tex}
+\bottomrule
+\end{tabular*}
+\caption{Search with 40 test questions, with 95\% bootstrap intervals. After AI check: with the \nAiSure{} changes about which the model was sure. Off-topic: share of 20 off-topic questions for which any result was shown, with default and tuned thresholds. BM25 uses no embeddings, so its rows are equal.}
+\label{tab:search}
+\end{table}
+
+With our grades, no strategy differed significantly from the default (Table~\ref{tab:search}). The AI check lowers all scores. With these changes, BM25 had a lower nDCG@10 than \texttt{gated} for BGE-small ($p = \nAiBmP$), but not for MiniLM. The default thresholds let almost every off-topic question through with BGE-small. Thresholds tuned on the development questions reduced this for the embedding strategies, but may not fit other courses.
+
+\subsection{Tutor and quiz drafts}
+
+We tested the tutor with Llama 3.2 3B \cite{grattafiori2024}, a model that runs on a laptop without a graphics card, on 24 of the answerable and 12 of the off-topic questions. The same two authors judged the answers and the quiz questions, also in two rounds, but here only one of them revised the first labels. Final agreement was moderate for grounding ($\kappa = \nKappaGrounded$, first 0.39) and low for correctness ($\kappa = \nKappaCorrect$, first 0.00).
+
+\begin{table}[!t]
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Answerable ($n = 24$)} & Off-topic ($n = 12$) \\
+\cmidrule(lr){2-4}\cmidrule(l){5-5}
+Set-up & Declined & Grounded & Correct & Declined \\
+\midrule
+\rows{generated/tutor.tex}
+\bottomrule
+\end{tabular*}
+\caption{Tutor with Llama 3.2 3B: percentages with 95\% Wilson intervals. Grounded and correct mean fully so, as shares of the answers given. The first three set-ups use only course materials. All answers were compared with the same passages of the book, also in the set-up without retrieval. In the self-check, the model reviews its own answer, and answers that it rejects count as declined.}
+\label{tab:tutor}
+\end{table}
+
+Table~\ref{tab:tutor} shows a trade-off to examine rather than a success. With the relevance gate, the tutor declined \nGateRefused\% of the off-topic questions but only \nGateCorrect\% of its answers were fully correct. Without the gate, these values were \nFreeRefused\% and \nFreeCorrect\%. Without any retrieval, \nNoneCorrect\% of the answers were correct. The samples are small and the intervals overlap, so we do not rank the set-ups. They do show that adding course materials did not make this small model reliable. Similar failure points have been described for other RAG systems \cite{barnett2024}.
+
+For quiz drafts, the model produced \nQuizN{} usable questions from 40 passages. The marked answer was correct in \nQuizKey\% of them ($\kappa = \nKappaKey$, first 0.56), and \nQuizAll\% met all four criteria. The word filter kept \nQuizKept{} questions, of which \nQuizKeyKept\% had a correct key. It is not a quality check, and a teacher must review every question. On a laptop with an AMD Ryzen 7 4700U and 8~GB of memory, embedding a question and ranking the \nPassages{} passages took about \nSearchMs~ms, while the first word of a tutor answer took a median of \nFirstWord~s and the whole answer \nWholeAnswer~s.
+
+\subsection{Recommendations and mastery scores}
+\label{sec:rec}
+
+Real students' true skills are unknown, so we used simulated ones: 30 seeds with 100 students each, six topics per course and 35 results per student. Materials on a student's two truly weakest topics count as relevant. How often a material was opened is also simulated, and in a way that favours popular materials: each student mostly opens those on their weakest topic. SyncAcademy reached an nDCG@5 of \nRecOurs, against \nRecRandom{} for random and \nRecPopular{} for the most popular materials ($p < 0.001$). Its first recommendation was on the truly weakest topic for \nFirstOurs\% of the students, compared with \nFirstRandom\% for a random material. It was not better than ranking by a student's plain average (\nRecAverage, $p = \nRecAverageP$). Figure~\ref{fig:recommendation} shows two limits: with at most three results per student, popular materials are the better choice, with four there is no clear difference, and from five SyncAcademy is ahead (\nFiveOurs{} against \nFivePopular). Also, wrong topic tags do more harm than missing ones. With half of the materials tagged wrongly, nDCG@5 falls to \nRecWrongTags.
+
+We also predicted the next result of simulated students. The mastery score reached an area under the ROC curve of 0.65, and gradient boosting on more features 0.69. All these results depend on the assumptions of the generator. They show that the calculation finds weaknesses under known conditions, and not that students learn more.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/recommendation.pdf}
+\caption{Quality of recommendations for simulated students (30 seeds, 95\% bootstrap intervals). (a) By number of results per student. (b) SyncAcademy with 35 results, when some materials or questions have no topic tag or a wrong one.}
+\label{fig:recommendation}
+\end{figure}
+
+\section{Impact}
+
+\textbf{New research questions.} Because search, tutoring, assessment and recommendation work on the same course, SyncAcademy makes it possible to study how they affect each other. Examples are:
+\begin{itemize}
+\item When does a relevance gate protect students from unsupported answers, and when does it remove useful ones?
+\item How much of a tutor's quality comes from retrieval, and how much from the language model, if both run locally?
+\item How many results, and how accurate topic tags, does a course need before personal recommendations are better than popular ones?
+\item Do students use the numbers behind a recommendation, and does this change what they study?
+\end{itemize}
+The first three can be studied with the included data. The last one needs a study with students. The software stores the events for it, and the documentation describes the steps for consent, a fixed set-up and export.
+
+\textbf{Existing research questions.} Existing methods for ranking, mastery and recommendation can be compared under the same conditions, because SyncAcademy provides a baseline with fixed data, stored model outputs and simple reference methods. The simple methods matter: in our tests a plain average was as good as the weighted score, and answers without retrieval were not clearly worse. A study that leaves out such baselines could claim a benefit that is not there. Work on the quality of generated questions \cite{grevisse2024} and on LLM assistants over a semester \cite{lyu2024} could use the platform as a test environment whose model and prompts are recorded with every answer.
+
+\textbf{Practice.} Having all parts in one place is useful because each part feeds the next. A student finds the right page, asks about it, practises, sees the marked work and decides what to study next with one account (Fig.~\ref{fig:cycle}), and does not have to copy files or results from one tool to another. A teacher uploads a material and confirms its topics once, and search, the tutor, quiz drafts and recommendations all use it. Marks are entered once, and for assignments that name a topic they also reach the mastery scores. An institution manages one set of accounts and access rules, so the tutor and search open only what the student may see. This may matter most where classes are large, individual help is scarce, or course materials may not be sent to a commercial service, because the software is free and can run on the institution's own computer. The evaluation also turns into advice for a course: confirm the topic tags, do not rely on personal recommendations before a student has several results (five in our simulations), check every generated question, and tell students to open the sources. These are expected uses. Whether they save time or improve learning has to be studied with students.
+
+\textbf{Use so far.} Version 1.0.0 is the first public release. We have no evidence yet of use outside our team, of commercial use or of an effect on learning. The parts can also be reused separately: the generator, the labelling page, the graded question set and the evaluation scripts do not need the website.
+
+\paragraph{Limitations} The corpus is one English textbook on one subject. The questions were drafted by an LLM, two of the authors made the labels, and agreement on the tutor's answers was low. Only one small language model was tested. The students in the recommendation study are simulated, and the assumptions about their learning were not checked against real data. The installation has been checked automatically and by the authors, but not by an outside user. No outside expert has reviewed the security, and prompts that mark uploaded text as data reduce the risk of hidden instructions but do not remove it.
+
+\section{Conclusions}
+
+SyncAcademy combines a course system with search, a tutor, quiz drafts, mastery scores and recommendations that can run locally and be replaced one by one. Its evaluation uses the application's own functions and can be repeated from the repository. The results support using it as a research platform and as a course system with a teacher in control. They do not support using a small local model as an unsupervised tutor. Next steps are a study with real students, larger language models, materials from other subjects and labels by independent annotators.
+
+\section*{CRediT authorship contribution statement}
+\todo{All three authors must check this.}
+\textbf{Md. Tariful Islam Jony:} Conceptualization, Methodology, Software, Validation, Data curation, Visualization, Writing -- original draft. \textbf{Niloy Chowdhury:} Conceptualization, Methodology, Software, Validation, Data curation, Writing -- review \& editing. \textbf{Nabil Faiyaz Sadi:} Supervision, \todo{add only what applies, for example Writing -- review \& editing}.
+
+\section*{Ethics statement}
+No students or other participants took part in this work. Student data are simulated or belong to demo accounts. Two of the authors labelled the search results, answers and quiz questions.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. \todo{All authors confirm.}
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors. \todo{Confirm.}
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+During the preparation of this work the authors used Claude (Anthropic) to write and review parts of the software and its documentation, to draft the evaluation questions, to check the search grades as described in Section~4.1, and to draft and edit the text and figures of this article. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication. \todo{True only after every author has read and checked everything.}
+
+\section*{Data availability}
+The source code, questions, labels, model outputs, simulated data generator and result tables are in the repository (Table~\ref{tab:metadata}) \cite{syncacademy}. The textbook is available from its author under CC BY 2.5 Canada \cite{morin}.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

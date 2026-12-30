@@ -1,0 +1,37 @@
+% Tutor decisions
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,backgrounds,shapes.geometric}
+\definecolor{ink}{HTML}{1F2A44}
+\definecolor{core}{HTML}{E3EBF8}
+\definecolor{swap}{HTML}{FBE3C0}
+\definecolor{outer}{HTML}{ECEDEF}
+\begin{document}
+\begin{tikzpicture}[
+  font=\small, text=ink,
+  box/.style={draw=ink, line width=.6pt, rounded corners=2pt, align=center, minimum height=13mm, minimum width=36mm, inner sep=3pt},
+  fixed/.style={box, fill=core}, open/.style={box, fill=swap}, ext/.style={box, fill=outer},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=ink, line width=.7pt},
+  both/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, draw=ink, line width=.7pt},
+  lab/.style={font=\footnotesize, text=ink, inner sep=2pt}]
+
+
+\tikzset{ask/.style={draw=ink, line width=.6pt, fill=white, diamond, aspect=2.3, align=center, inner sep=1pt}}
+\node[fixed, minimum width=34mm] (q) at (0,0) {\textbf{Question}\\(a follow-up is\\completed first)};
+\node[open, minimum width=38mm] (r) at (46mm,0) {\textbf{Retrieval}\\only from courses\\of this user};
+\node[ask] (g) at (97mm,0) {Do the passages\\cover it?};
+\node[ask] (m) at (97mm,-37mm) {Materials\\only?};
+\node[fixed, minimum width=44mm] (a) at (158mm,14mm) {Answer with sources\\\textbf{From your materials}};
+\node[fixed, minimum width=44mm] (p) at (158mm,-10mm) {Answer with sources\\\textbf{and General knowledge}};
+\node[ext, minimum width=44mm] (d) at (158mm,-37mm) {\textbf{Declines}, without\\using the model};
+\node[fixed, minimum width=44mm] (k) at (46mm,-37mm) {\textbf{General knowledge}\\or \textbf{Web search}};
+\draw[arr] (q) -- (r); \draw[arr] (r) -- (g);
+\draw[arr] (g.north) |- node[lab,above,pos=.75]{yes} (a.west);
+\draw[arr] (g.east) -- node[lab,above]{partly} (130mm,0) |- (p.west);
+\draw[arr] (g) -- node[lab,right]{no} (m);
+\draw[arr] (m) -- node[lab,above]{yes} (d);
+\draw[arr] (m) -- node[lab,above]{no} (k);
+\end{tikzpicture}
+\end{document}

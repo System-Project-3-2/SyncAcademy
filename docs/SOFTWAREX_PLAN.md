@@ -51,7 +51,7 @@ Say to Claude: **"Implement Phase N from docs/SOFTWAREX_PLAN.md"**.
 | 9 | Documentation | **Jony** | 4, 5, 6, 7, 8 | Done, except what needs people (moved to Phase 11) |
 | 10 | Classroom pilot (recommended) | Both | 4, 5 | Skipped |
 | 11 | Release v1.0.0 | **Niloy** | 9 | In progress. Only the demo video (11.9) is open before the tag |
-| 12 | Paper | Both | 6, 7, 8, 11 | Not started |
+| 12 | Paper | **Jony** | 6, 7, 8, 11 | In progress. A full draft is in `paper/`; the open tasks need people |
 | 13 | Submission and revision | Both | 12 | Not started |
 
 ### Ollama work belongs to Niloy
@@ -481,7 +481,7 @@ The target is a reviewer with Docker and no accounts who has the system running 
 
 ## Phase 12: Paper
 
-**Owner:** Both. **Location:** `paper/`, using the official template from 0.4.
+**Owner:** Jony, who took over Niloy's part on 2026-12-30. Everyone checks the text. **Location:** [`paper/`](../paper/README.md). Red "TO DO" marks in the PDF are for the authors.
 
 | Section | Lead | Content |
 |---|---|---|
@@ -494,13 +494,15 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | Impact | Jony | New questions it enables, reuse, honest evidence of use |
 | Limitations and conclusions | Both | Simulated learners, small corpus, model size, single institution |
 
-- [ ] **12.1 Confirm section names and limits** against the template before writing.
-- [ ] **12.2 Claims table.** Link every factual claim to a file, script or citation. Remove any claim without one.
-- [ ] **12.3 References.** Open and check every reference. Never accept one from an AI tool unchecked.
-- [ ] **12.4 Feature comparison** using each product's official documentation, with the access date.
-- [ ] **12.5 Declarations:** AI use, competing interests, funding, author contributions, data availability, ethics if Phase 10 ran.
-- [ ] **12.6 Internal review.** Fill in the official review form as a strict reviewer, then fix every weak answer.
+- [x] **12.1 Confirm section names and limits** against the template before writing. Version 6 of March 2026: 4,000 words, 6 pages of text, 6 figures, 6 keywords, about 100 words in the abstract, and five required sections. "Evaluation" is an extra section, as in a SoftwareX article accepted in December 2026.
+- [x] **12.2 Claims table.** Link every factual claim to a file, script or citation. Remove any claim without one. See `paper/CLAIMS.md`.
+- [ ] **12.3 References.** Open and check every reference. Never accept one from an AI tool unchecked. Claude took the details from Crossref and arXiv. **Open:** an author opens each one, and reads EduPath-MS in full.
+- [x] **12.4 Feature comparison** using each product's official documentation, with the access date.
+- [ ] **12.5 Declarations:** AI use, competing interests, funding, author contributions, data availability, ethics if Phase 10 ran. Drafted. **Open:** all three authors confirm them.
+- [x] **12.6 Internal review.** Fill in the official review form as a strict reviewer, then fix every weak answer. See `paper/REVIEW.md`; what remains needs people or new data.
 - [ ] **12.7 Supervisor review**, a language check and a similarity check.
+- [ ] **12.8 After the release:** the DOI and the number of tests, then run `python paper/build.py` and build the PDF again.
+- [ ] **12.9 Small trial with classmates (optional).** Jony asks the supervisor whether it is possible and whether KUET must approve it. If it takes place, its results go into the paper, and the statements on use, limitations and ethics change with them. It can show whether the system is easy to use, not whether students learn more.
 
 **Do not:** reuse numbers from the course report, copy its text unedited, claim "first" or "novel" without evidence, or say "hallucination-free".
 
@@ -633,6 +635,9 @@ The target is a reviewer with Docker and no accounts who has the system running 
 | 2026-12-29 | 11.3: no classroom pilot. The paper states this as a limitation, makes no claim about learning gains or use in a class, and relies on Phases 6 to 8 | Niloy |
 | 2026-12-29 | 11.8: no install test by an outsider. The installation is checked by the Docker job on GitHub and by Claude's fresh clone only | Niloy |
 | 2026-12-29 | 0.2: the GitHub account `CodingABoveHEAd` is Niloy's, so there are two contributors | Niloy |
+| 2026-12-30 | 0.3: the authors are Jony, Niloy and Nabil Faiyaz Sadi, in this order. Jony and Niloy contributed equally. Niloy and the supervisor must still agree | Jony |
+| 2026-12-30 | Jony is the corresponding author. The paper presents the combination of course work, AI functions and test data as the contribution, not single course functions, because Moodle has those too | Jony, Claude |
+| 2026-12-30 | Paper: weak results are reported as they are. The paper presents a platform for measuring AI support, not a good tutor or a better mastery score | Claude |
 
 ### Follow-up from Phase 9
 
@@ -641,7 +646,7 @@ Moved to Phase 11, which Niloy does. The two code tasks are done (see the decisi
 ### Follow-up from Phase 7
 
 - [x] Recommend materials on the lowest topics even when they are above 0.5. Decided by Jony (see the decision log).
-- [ ] Phase 12: convert the SVG figures to PDF for the paper.
+- [x] Phase 12: convert the SVG figures to PDF for the paper. `paper/build.py` draws them again from the same tables.
 
 ### Follow-up from Phase 6
 
