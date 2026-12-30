@@ -7,14 +7,17 @@ abstract: >-
   course materials, answers questions from them, estimates mastery for each topic and
   recommends materials. It includes simulated students and repeatable evaluations.
 authors:
-  - given-names: Niloy
-    family-names: Chowdhury
-    affiliation: Khulna University of Engineering & Technology
-    orcid: https://orcid.org/0009-0002-9479-6451
   - given-names: Md. Tariful Islam
     family-names: Jony
     affiliation: Khulna University of Engineering & Technology
     orcid: https://orcid.org/0009-0008-0178-9687
+  - given-names: Niloy
+    family-names: Chowdhury
+    affiliation: Khulna University of Engineering & Technology
+    orcid: https://orcid.org/0009-0002-9479-6451
+  - given-names: Nabil Faiyaz
+    family-names: Sadi
+    affiliation: Khulna University of Engineering & Technology
 version: 1.0.0
 license: MIT
 repository-code: https://github.com/System-Project-3-2/SyncAcademy
